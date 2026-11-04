@@ -1,9 +1,6 @@
 import { expect } from 'chai';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { documentLinks } from '../../scripts/status/document-links.mjs';
 import { enumerateRefs } from '../../scripts/status/refs.mjs';
 
@@ -273,57 +270,38 @@ describe('status markdown: links and structure', () => {
     ]);
   });
 
-  it('routes round links to deduplicated record anchors from each source directory', () => {
-    const root = mkdtempSync(join(tmpdir(), 'status-links-'));
-    const first = '2026-10-12-01-rnd0000-note-first.md';
-    const second = '2026-10-12-02-rnd0000-note-second.md';
-    const head = '# Record\n\n## Shared title\n\n### Later title\n';
-    const one = '## Shared title\n\nRound one.\n';
-    const two = '## Later title\n\nRound two.\n';
-
-    try {
-      mkdirSync(join(root, 'plan/rounds'), { recursive: true });
-      writeFileSync(join(root, 'PLAN.md'), head);
-      writeFileSync(join(root, 'plan/rounds', first), one);
-      writeFileSync(join(root, 'plan/rounds', second), two);
-      const links = documentLinks(root, [
-        { file: 'PLAN.md', to: 'plan.html' },
-        { file: 'docs/feature-direction.md', to: 'direction.html' },
-      ]);
-      const { html } = renderMarkdown(head + one + two, { root });
-
-      for (const [href, source, anchor] of [
-        [`plan/rounds/${first}`, 'EXECUTIVE_SUMMARY.md', 'shared-title-1'],
-        [`../plan/rounds/${first}`, 'src/README.md', 'shared-title-1'],
-        [second, 'PLAN.md', 'later-title-1'],
-        [first, `plan/rounds/${second}`, 'shared-title-1'],
-      ]) {
-        const target = links(href, source);
-        expect(target).to.equal(`plan.html#${anchor}`);
-        expect(html).to.include(`id="${target.split('#')[1]}"`);
-        const rendered = renderMarkdown(`[round](${href})`, {
-          root,
-          pageFor: (href) => links(href, source),
-        });
-        expect(rendered.html).to.include(`href="${target}"`);
-      }
-
-      expect(links('../../docs/feature-direction.md', 'PLAN.md')).to.equal(
-        'direction.html',
-      );
-      expect(links('docs/feature-direction.md#figures')).to.equal(
-        'direction.html#figures',
-      );
-      expect(links('missing.md', 'PLAN.md')).to.equal(null);
-      expect(links(`https://example.com/plan/rounds/${first}`)).to.equal(null);
-      expect(links('#local')).to.equal(null);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
+  it('renders retired work-tracking references as text', () => {
+    const links = documentLinks(ROOT, []);
+    for (const href of [
+      '../PLAN.md',
+      '../DEVELOPMENT_PROCESS.md',
+      '../EXECUTIVE_SUMMARY.md',
+      '../plan/rounds/deleted.md',
+      '../docs/features.csv',
+      '../docs/feature-direction.md',
+    ]) {
+      expect(links(href, 'src/README.md')).to.equal(false);
+      const rendered = renderMarkdown(`[old record](${href})`, {
+        root: ROOT,
+        sectioned: false,
+        pageFor: (href) => links(href, 'src/README.md'),
+      });
+      expect(rendered.html).to.equal('<p>old record</p>\n');
     }
+    const rendered = renderMarkdown('`PLAN.md`', {
+      root: ROOT,
+      pageFor: links,
+      sectioned: false,
+    });
+    expect(rendered.paths).to.eql([]);
+    expect(rendered.html).to.equal('<p><code>PLAN.md</code></p>\n');
+    expect(links('missing.md')).to.equal(null);
+    expect(links('https://example.com/plan/record')).to.equal(null);
+    expect(links('#local')).to.equal(null);
   });
 
   it('links documentation sources to the built repository revision', () => {
-    const documents = [{ file: 'PLAN.md', to: 'plan.html' }];
+    const documents = [];
     const links = documentLinks(ROOT, documents, 'abc123');
     const href = '../../documentation/api-coverage.md#prose-coverage-matrix';
     const expected = [
@@ -331,26 +309,26 @@ describe('status markdown: links and structure', () => {
       'documentation/api-coverage.md#prose-coverage-matrix',
     ].join('/');
 
-    expect(links(href, 'PLAN.md')).to.equal(expected);
+    expect(links(href, 'docs/agents/testing.md')).to.equal(expected);
 
     const { html } = renderMarkdown(`[coverage](${href})`, {
       root: ROOT,
-      pageFor: (path) => links(path, 'PLAN.md'),
+      pageFor: (path) => links(path, 'docs/agents/testing.md'),
     });
 
     expect(html).to.include(`href="${expected}" rel="noreferrer"`);
 
     const fallback = documentLinks(ROOT, documents);
-    expect(fallback(href, 'PLAN.md')).to.equal(
+    expect(fallback(href, 'docs/agents/testing.md')).to.equal(
       expected.replace('/blob/abc123/', '/blob/v4/'),
     );
     const missing = '../../documentation/not-a-page.md';
 
-    expect(fallback(missing, 'PLAN.md')).to.equal(null);
+    expect(fallback(missing, 'docs/agents/testing.md')).to.equal(null);
 
     const { html: missingHtml } = renderMarkdown(`[missing](${missing})`, {
       root: ROOT,
-      pageFor: (path) => fallback(path, 'PLAN.md'),
+      pageFor: (path) => fallback(path, 'docs/agents/testing.md'),
     });
 
     expect(missingHtml).to.include(`href="${missing}"`);
@@ -361,7 +339,7 @@ describe('status markdown: links and structure', () => {
     ];
     const published = documentLinks(ROOT, publishedDocuments, 'abc123');
 
-    expect(published(href, 'PLAN.md')).to.equal(
+    expect(published(href, 'docs/agents/testing.md')).to.equal(
       'coverage.html#prose-coverage-matrix',
     );
 
@@ -370,18 +348,18 @@ describe('status markdown: links and structure', () => {
     const tableJson =
       '../../benchmark/published/table-view/round84-10k-run1.json';
 
-    expect(links(tableReadme, 'PLAN.md')).to.equal(
+    expect(links(tableReadme, 'docs/agents/testing.md')).to.equal(
       'https://github.com/cytoscape/cytoscape.js/blob/abc123/' +
         'benchmark/published/table-view/README.md#measurements',
     );
-    expect(links(tableJson, 'PLAN.md')).to.equal(
+    expect(links(tableJson, 'docs/agents/testing.md')).to.equal(
       'https://github.com/cytoscape/cytoscape.js/blob/abc123/' +
         'benchmark/published/table-view/round84-10k-run1.json',
     );
     expect(
       links(
         '../../benchmark/published/table-view/not-published.json',
-        'PLAN.md',
+        'docs/agents/testing.md',
       ),
     ).to.equal(null);
   });

@@ -49,45 +49,11 @@ import { planGoldens, GOLDENS_CSS } from './status/goldens-page.mjs';
 import { planSchemas, SCHEMAS_CSS } from './status/schemas-page.mjs';
 import { planBenchmarks, BENCH_CSS } from './status/bench-pages.mjs';
 import { indexPage, INDEX_CSS } from './status/index-page.mjs';
-import { readInventory, checkCoverage } from './status/feature-inventory.mjs';
-import { featuresPage, FEATURES_CSS } from './status/features-page.mjs';
-import { assemble as assemblePlan } from './plan-record.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The documents the site publishes, in the order the index lists them. */
 export const DOCUMENTS = [
-  // first, and in the nav: it is the page a reader who has never seen this
-  // project should open, and the only one written for them
-  {
-    file: 'EXECUTIVE_SUMMARY.md',
-    to: 'summary.html',
-    nav: 'summary',
-    title: 'Executive summary',
-    blurb:
-      'Where v4 stands — the five-minute version of the development record.',
-  },
-  {
-    file: 'docs/feature-direction.md',
-    to: 'direction.html',
-    nav: 'features',
-    title: 'Feature direction',
-    blurb: 'Priorities, evidence and proposals beyond the v3 baseline.',
-  },
-  {
-    file: 'PLAN.md',
-    to: 'plan.html',
-    nav: 'plan',
-    title: 'Development record',
-    blurb:
-      'Every round, its plan, what it found and the controls that proved it.',
-    // Round 108.2 split the record into one file per section; the page
-    // stays one continuous document, assembled from `PLAN.md` plus every
-    // section file in order.  `assemble()` is the same function the split
-    // was verified with, so what this renders is byte-identical to the
-    // pre-split file.
-    assemble: assemblePlan,
-  },
   {
     file: 'src/README.md',
     to: 'design.html',
@@ -205,35 +171,6 @@ export function buildPlan({
     pageFor,
   };
 
-  // A malformed inventory must stop publication, not become an unavailable
-  // card beside a seemingly healthy site. The CSV is the reviewed source.
-  const featureCsv = readFileSync(join(root, 'docs/features.csv'), 'utf8');
-  const features = readInventory(root, featureCsv);
-  checkCoverage(features, generate(), root);
-  ops.push(write('features.csv', featureCsv));
-  ops.push(
-    write(
-      'features.html',
-      page({
-        title: 'Feature status — cytoscape.js v4',
-        body: featuresPage(features, mdCtx),
-        active: 'features',
-        state,
-        wide: true,
-      }).replace('</style>', `${FEATURES_CSS}</style>`),
-    ),
-  );
-  parts.push({
-    id: 'features',
-    title: 'Feature status',
-    href: '/features.html',
-    blurb:
-      'Every public API and style property, with v3 gaps, replacements and a CSV download.',
-    available: true,
-    reason: null,
-    badges: [`${features.length} features`],
-  });
-
   // -- the documents --
   if (!skip.has('docs')) {
     for (const doc of DOCUMENTS) {
@@ -244,17 +181,14 @@ export function buildPlan({
         continue;
       }
 
-      const md = doc.assemble ? doc.assemble(root) : readFileSync(path, 'utf8');
+      const md = readFileSync(path, 'utf8');
       const { html, toc, paths } = renderMarkdown(md, {
         ...mdCtx,
         pageFor: (href) => pageFor(href, doc.file),
       });
-      // a spelling in `HISTORICAL_PATHS` is quoted rather than pointed at
-      // and can never resolve, and one in `PLANNED_PATHS` is a planned
-      // round naming its files ahead of landing — warning about either on
-      // every build only teaches the reader to skip the warning (round 57.6)
+      // Historical spellings are quotations rather than broken pointers.
       const unresolved = paths.filter(
-        (p) => p.resolved == null && p.historical == null && p.planned == null,
+        (p) => p.resolved == null && p.historical == null,
       );
 
       if (unresolved.length > 0) {
@@ -464,16 +398,6 @@ export function buildPlan({
       reason: goldens.reason,
       badges: goldens.available ? [`${goldens.count} images`] : [],
     });
-  }
-
-  // The executive summary leads: it is the only page written for a reader who
-  // has not seen this project, so it should be the first card as well as the
-  // first document.  The harness follows, being the one that shows rather than
-  // tells.
-  const summaryAt = parts.findIndex((p) => p.id === 'summary.html');
-
-  if (summaryAt > 0) {
-    parts.unshift(...parts.splice(summaryAt, 1));
   }
 
   // -- the landing page, last: it reports on every part above --

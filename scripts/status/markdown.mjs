@@ -96,10 +96,6 @@ const GLOB = /[*?]|\/$/;
  * @type {Record<string, string>}
  */
 export const HISTORICAL_PATHS = {
-  'src/gpu/README.md':
-    "round 42's record of the promotion out of src/gpu/ — the file is src/README.md now",
-  'playwright-tests/webgpu.spec.js':
-    'round 42.1 renamed it to renderer.spec.js; the record names both sides of the rename',
   'typescript/tests/gpu.test-d.ts':
     'quoted by AGENTS.md and round 43.9 as a spelling the round-42 sweep missed — the point is that it was wrong',
   'test/modules/gpu-import-graph.mjs':
@@ -107,81 +103,8 @@ export const HISTORICAL_PATHS = {
   'test/gpu-':
     'AGENTS.md quotes it as the *substitution* the round-42 sweep grepped for, which is why it missed the two spellings above',
   'typescript/tests/gpu': 'the other half of that quoted substitution',
-  'src/cx_to_cy_canvas.js':
-    "another repo's file — the CX converter round 81 reverse-engineered the annotation dialect from; cited as a source, not pointed at",
-  'test/layout.mjs':
-    "the cyext scaffold template's own spec file (round 71) — a file of the *generated* extension package, not this repo's test/",
-  'src/render/wgsl.mts':
-    "round 52's record names the tag's home as it was; round 131.1 moved it to src/gpu/ with the rest of the device tier",
   'src/render/cpu-pick.mts':
     "the CPU node pick's home until round 75.4 moved it below the renderer tier (src/cpu-pick.mts) for the headless cy.nodeAt; round 97's record and 76/81's plans quote it as it was",
-  'playwright-tests/quiet-reporter.js':
-    "round 101's plan named .js; the round shipped .mjs (tsx treats a .js in this no-type package as CJS) and the record quotes both spellings",
-};
-
-/**
- * Files a **planned** round names before they exist.  A plan that spells
- * out its files is more checkable, not less, so these are exempt from the
- * unresolved-path warning — but on the same maintained-allowlist terms as
- * `HISTORICAL_PATHS`, checked in both directions by
- * `test/modules/status-site.test.mjs`:
- *
- *   - an entry no document mentions any more **fails** (the plan was
- *     edited; the exemption goes with it);
- *   - an entry that starts **resolving fails** — the round landed, the
- *     path is a live pointer now, and leaving the entry would hand its
- *     exemption to the next unrelated typo of the same spelling.
- *
- * So the lifecycle is enforced, not hoped for: plan names the file here,
- * round lands the file, the gate goes red until the entry is removed.
- *
- * @type {Record<string, string>}
- */
-export const PLANNED_PATHS = {
-  // round 74's five entries left on 2026-09-18, the day it landed: the
-  // files exist, so the resolve check would have gone red — the
-  // lifecycle working as designed
-  // rounds 77/78 — SVG export and headless figures
-  'src/svg-export.mts': 'planned by round 77 (SVG vector export)',
-  'playwright-tests/svg-parity.spec.js':
-    'planned by round 77 (SVG vector export)',
-  'test/svg-export-headless.mjs':
-    'planned by round 78 (headless Node image generation)',
-  // round 79's entry left on 2026-09-28, the day it landed
-  // round 81 — the annotations layer
-  'src/store/annotation-table.mts':
-    'planned by round 81 (the annotations layer)',
-  'src/render/annotation-pipeline.mts':
-    'planned by round 81 (the annotations layer)',
-  'src/annotation-cx.mts': 'planned by round 81 (the annotations layer)',
-  // round 83 — GPU edge bundling
-  'src/algorithms/edge-bundling.mts': 'planned by round 83 (GPU edge bundling)',
-  'src/algorithms/algo-gpu-bundling.mts':
-    'planned by round 83 (GPU edge bundling)',
-  // round 85 (the layouts round) began landing 2026-08-31: its
-  // src/layout/radial.mts and test/layout-radial.test.mjs entries left this
-  // list when the files began resolving — the documented lifecycle.
-  // round 87 (layout mechanics) began landing 2026-08-31: its
-  // src/layout/pack.mts entry left this list when the file began
-  // resolving — the documented lifecycle, same as rounds 98/101 below.
-  // round 89 — pointer cursors
-  // round 98 (the cross-runtime smoke tier) landed 2026-08-28: its
-  // test/runtimes/smoke.mjs entry left this list when the file began
-  // resolving — the documented lifecycle, same as round 101's below.
-  // rounds 102–107 — the ecosystem rounds (round 104 landed 2026-09-29:
-  // its src/render/label-declutter.mts entry left this list when 104.1
-  // made the file resolve; round 105 the same day: its
-  // benchmark/bundles.mjs entry left when 105.1 made it resolve)
-  // round 101 (quiet verification) landed 2026-08-24: its three .mjs
-  // entries left this list when the files began resolving, exactly the
-  // lifecycle documented above; the planned-but-renamed .js spelling
-  // moved to HISTORICAL_PATHS.
-  // round 131 (use-case bundles) landed 2026-09-28: its nine entries left
-  // this list as 131.2–131.6 made the files resolve
-  // round 107 (id-keyed reconcile) landed 2026-09-28: its
-  // src/store/patch.mts entry left this list when the file began resolving
-  // round 150's two entries (the R reference script and its fixture) left
-  // on 2026-10-27, the day they landed
 };
 
 /**
@@ -262,9 +185,8 @@ export function resolveRepoPath(path, root) {
  * @param maxDepth — deepest heading level in the TOC
  * @returns `{ html, toc, title, paths }` — `paths` is every rooted repo path
  *   found in a code span with whether it resolved and, when it did not, the
- *   `HISTORICAL_PATHS` reason it is quoted rather than broken or the
- *   `PLANNED_PATHS` round that names it ahead of landing; the build warns
- *   on the ones with none of the three
+ *   `HISTORICAL_PATHS` reason it is quoted rather than broken. Retired
+ *   work-tracking references are omitted; other unresolved paths warn.
  */
 export function renderMarkdown(
   md,
@@ -323,30 +245,22 @@ export function renderMarkdown(
       const raw = token.text;
       const safe = esc(raw);
 
-      if (!ROOTED.test(raw) || GLOB.test(raw)) {
+      if (pageFor(raw) === false || !ROOTED.test(raw) || GLOB.test(raw)) {
         return `<code>${safe}</code>`;
       }
 
       const hit = resolveRepoPath(raw, root);
       const historical = HISTORICAL_PATHS[raw];
-      const planned = PLANNED_PATHS[raw];
 
       paths.push({
         path: raw,
         resolved: hit,
         historical: historical ?? null,
-        planned: planned ?? null,
       });
 
-      // a quoted or planned spelling is still marked in the page — the
-      // reader should be able to see that it names nothing yet — but it is
-      // not a *warning*, and the title says which of the three it is
+      // A historical spelling is quoted, with its reason, rather than linked.
       if (historical != null && hit == null) {
         return `<code class="path-historical" title="${esc(historical)}">${safe}</code>`;
-      }
-
-      if (planned != null && hit == null) {
-        return `<code class="path-planned" title="${esc(planned)}">${safe}</code>`;
       }
 
       if (hit == null) {
@@ -368,8 +282,9 @@ export function renderMarkdown(
 
     link(token) {
       const page = pageFor(token.href);
-      const href = page ?? token.href;
       const text = this.parser.parseInline(token.tokens);
+      if (page === false) return text;
+      const href = page ?? token.href;
       const external = /^https?:/.test(href);
 
       return `<a href="${esc(href)}"${external ? ' rel="noreferrer"' : ''}>${text}</a>`;

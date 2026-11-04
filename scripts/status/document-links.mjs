@@ -1,36 +1,19 @@
 // Resolve source-document links to the pages and anchors the site publishes.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { Marked } from 'marked';
 
-import { readSections, ROUNDS_DIR } from '../plan-record.mjs';
-import { slugify } from './markdown.mjs';
+// Retired site document citations render as plain text.
+const RETIRED_DOCUMENTS = new Set([
+  'PLAN.md',
+  'DEVELOPMENT_PROCESS.md',
+  'EXECUTIVE_SUMMARY.md',
+  'docs/feature-direction.md',
+  'docs/features.csv',
+]);
 
+/** Resolve a published link; false retires it to text, null leaves it alone. */
 export function documentLinks(root, documents, sha = null) {
   const pages = new Map(documents.map((doc) => [doc.file, doc.to]));
-  const rounds = ROUNDS_DIR.replaceAll('\\', '/');
-  const seen = new Map();
-  const marked = new Marked({ gfm: true });
-  const headings = (text) => {
-    const entries = [];
-    marked.walkTokens(marked.lexer(text), (token) => {
-      if (token.type === 'heading') {
-        entries.push(slugify(token.text, seen));
-      }
-    });
-    return entries;
-  };
-
-  // Slugs share the complete record's counter, including headings preceding
-  // a round and repeated subsection titles within earlier rounds.
-  const head = join(root, 'PLAN.md');
-  if (existsSync(head)) headings(readFileSync(head, 'utf8'));
-  for (const section of readSections(root)) {
-    const file = `${rounds}/${section.file}`;
-    const [anchor] = headings(readFileSync(join(root, file), 'utf8'));
-    pages.set(file, `plan.html#${anchor}`);
-  }
-
   return (href, source = '') => {
     if (
       /^[a-z]+:/i.test(href) ||
@@ -48,14 +31,11 @@ export function documentLinks(root, documents, sha = null) {
 
     const candidates = [posix.join(posix.dirname(source), path)];
 
-    // PLAN.md includes round text whose relative links were authored under
-    // plan/rounds/. Root-relative source paths are also used throughout it.
-    if (source === 'PLAN.md') candidates.push(posix.join(rounds, path));
     candidates.push(posix.normalize(path));
 
     for (const candidate of [...new Set(candidates)]) {
-      // Relative source links can contain ../ (round files live below
-      // plan/rounds/), but a published link must stay inside the checkout.
+      // Relative source links can contain ../ (agent notes live below
+      // docs/agents/), but a published link must stay inside the checkout.
       // Reject paths that would escape before joining them to the root.
       if (
         candidate === '..' ||
@@ -65,19 +45,14 @@ export function documentLinks(root, documents, sha = null) {
         continue;
       }
 
+      if (RETIRED_DOCUMENTS.has(candidate) || candidate.startsWith('plan/')) {
+        return false;
+      }
+
       const page = pages.get(candidate);
       if (page != null) return fragment ? page.split('#')[0] + fragment : page;
 
-      if (
-        candidate === 'docs/features.csv' &&
-        existsSync(join(root, candidate))
-      ) {
-        return fragment ? `features.csv${fragment}` : 'features.csv';
-      }
-
-      // planDebug mirrors these top-level files byte-for-byte at the same
-      // path.  Link the source round to that published copy, not to a dead
-      // relative path from the assembled plan.html page.
+      // The harness mirrors top-level browser assets at the same paths.
       if (
         candidate.startsWith('debug/') &&
         posix.dirname(candidate) === 'debug' &&
@@ -103,7 +78,7 @@ export function documentLinks(root, documents, sha = null) {
         existsSync(join(root, candidate))
       ) {
         // The status preview does not publish the full documentation tree.
-        // Keep links from the development record useful by pointing at the
+        // Keep technical-document links useful by pointing at the
         // corresponding repository source, pinned to the built commit when
         // it is known and otherwise using the v4 development branch.
         const ref = sha ?? 'v4';

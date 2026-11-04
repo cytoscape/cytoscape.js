@@ -21,11 +21,11 @@ import {
   markupRefs,
   networkRefs,
 } from '../../scripts/status/refs.mjs';
+import { documentLinks } from '../../scripts/status/document-links.mjs';
 import { goldenTitles } from '../../scripts/status/goldens-page.mjs';
 import featureScenes from '../../debug/feature-scenes.js';
 import {
   HISTORICAL_PATHS,
-  PLANNED_PATHS,
   renderMarkdown,
   resolveRepoPath,
 } from '../../scripts/status/markdown.mjs';
@@ -427,20 +427,22 @@ describe('status site: what the runtime asks for', function () {
     );
   });
 
-  it('round-document links reach headings in the assembled record', function () {
-    const record = plan.ops.find((op) => op.to === 'plan.html').text;
-    const anchors = new Set(
-      [...record.matchAll(/<h[1-6] id="([^"]+)"/g)].map((match) => match[1]),
+  it('omits work-tracking pages, downloads, navigation and cards', function () {
+    const retired = new Set([
+      'summary.html',
+      'plan.html',
+      'direction.html',
+      'features.html',
+      'features.csv',
+    ]);
+    expect(plan.ops.filter((op) => retired.has(op.to))).to.eql([]);
+    expect(
+      plan.parts.filter((part) => retired.has(part.href.replace(/^\//, ''))),
+    ).to.eql([]);
+    const links = enumerateRefs(plan.ops).filter(
+      (ref) => !ref.external && retired.has(ref.resolved),
     );
-    const links = plan.ops
-      .filter((op) => op.kind === 'write' && op.to.endsWith('.html'))
-      .flatMap((op) => markupRefs(op.text))
-      .filter(({ url }) => /^\/?plan\.html#/.test(url));
-
-    expect(links.length, 'no round links were exercised').to.be.greaterThan(0);
-    for (const { url } of links) {
-      expect(anchors.has(url.split('#')[1]), url).to.equal(true);
-    }
+    expect(links).to.eql([]);
   });
 
   it('lists every off-site url rather than letting one be added silently', function () {
@@ -866,18 +868,14 @@ describe("status site: the documents' paths (round 57.6)", function () {
   // are: an entry nothing mentions is dead, and an entry that resolves is
   // no longer historical.
 
-  // Round 108.2: read each document the way the build does.  `PLAN.md` is
-  // assembled from `plan/rounds/*` now, and a spec that read the head alone
-  // would see 8% of the record — which is how the two-direction exemption
-  // check would start reporting every round's quoted spelling as dead.
-  const textOf = (d) =>
-    d.assemble ? d.assemble(ROOT) : readFileSync(join(ROOT, d.file), 'utf8');
+  const textOf = (d) => readFileSync(join(ROOT, d.file), 'utf8');
 
   const rendered = DOCUMENTS.filter((d) => existsSync(join(ROOT, d.file))).map(
     (d) => ({
       file: d.file,
       ...renderMarkdown(textOf(d), {
         root: ROOT,
+        pageFor: (href) => documentLinks(ROOT, DOCUMENTS)(href, d.file),
       }),
     }),
   );
@@ -888,12 +886,7 @@ describe("status site: the documents' paths (round 57.6)", function () {
     expect(warnings.filter((w) => /documented path/.test(w))).to.eql([]);
   });
 
-  // both allowlists ride the same two-direction checks: `HISTORICAL_PATHS`
-  // (quoted spellings) and `PLANNED_PATHS` (files a planned round names
-  // before they exist).  For a planned entry the resolve check is the
-  // lifecycle: the round lands, the file exists, and the gate goes red
-  // until the entry is removed — so an exemption cannot outlive its reason
-  const EXEMPT = { ...HISTORICAL_PATHS, ...PLANNED_PATHS };
+  const EXEMPT = HISTORICAL_PATHS;
 
   it('every exempt spelling is still quoted by some document', function () {
     const quoted = new Set(rendered.flatMap((r) => r.paths.map((p) => p.path)));
@@ -918,31 +911,21 @@ describe("status site: the documents' paths (round 57.6)", function () {
     ).to.eql([]);
   });
 
-  it('no spelling sits on both lists — a path cannot be quoted and planned', function () {
-    expect(
-      Object.keys(HISTORICAL_PATHS).filter((k) => PLANNED_PATHS[k] != null),
-    ).to.eql([]);
-  });
-
   it('marks a quoted spelling differently from a broken one', function () {
     const md = [
-      'A retired name: `src/gpu/README.md`.',
+      'A retired name: `typescript/tests/gpu.test-d.ts`.',
       '',
       'A broken one: `src/does-not-exist.mts`.',
-      '',
-      'A planned one: `src/svg-export.mts`.',
     ].join('\n');
 
     const { html } = renderMarkdown(md, { root: ROOT });
 
     expect(html).to.contain('path-historical');
     expect(html).to.contain('path-missing');
-    expect(html).to.contain('path-planned');
 
-    // the control: without the allowlists the three are indistinguishable,
+    // the control: without the allowlist these are indistinguishable,
     // so the reason strings have to reach the page
-    expect(html).to.contain(HISTORICAL_PATHS['src/gpu/README.md']);
-    expect(html).to.contain(PLANNED_PATHS['src/svg-export.mts']);
+    expect(html).to.contain(HISTORICAL_PATHS['typescript/tests/gpu.test-d.ts']);
   });
 });
 

@@ -197,7 +197,11 @@ describe('packaging: the tarball', () => {
     // exactly the class of exclusion that has to be asserted rather than
     // assumed.  The control is live: create a file under `.claude/` and
     // re-run pack — it fails without the `.npmignore` entry.
-    const hits = files.filter((f) => f.startsWith('.claude'));
+    const hits = files.filter((f) =>
+      ['.agents/', '.claude/', '.codex/', '.cursor/'].some((dir) =>
+        f.startsWith(dir),
+      ),
+    );
 
     expect(
       hits,

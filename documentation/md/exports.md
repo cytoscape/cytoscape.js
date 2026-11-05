@@ -40,6 +40,6 @@ also reject if it cannot produce the requested image.
 The current APIs are raster PNG and JPEG. **TODO_PROVISIONAL —** SVG and its
 image/font options are a planned contract, not implemented export methods; see
 [provisional directions](provisional.md#layout-assessment-and-export) and the
-[6 October alpha contract's 12 October SVG interview section](../../plan/rounds/2026-10-06-01-rnd0000-note-alpha-contract-interview.md#svg-interview-decisions-and-font-considerations-2026-10-12).
+6 October alpha contract's 12 October SVG interview section.
 No PDF export is planned in core; the decision is to treat PDF as an
 SVG-to-PDF application recipe after SVG exists.

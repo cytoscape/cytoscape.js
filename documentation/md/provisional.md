@@ -1,6 +1,6 @@
 # Provisional directions and open contracts
 
-This page records design directions already present in the plan and interview
+This page records design directions already present in the work record and interview
 record. Every `TODO_PROVISIONAL` item is not an implemented API. It intentionally
 names the remaining holes instead of filling them with guessed signatures,
 defaults or behavior. Runtime documentation belongs in the generated API
@@ -23,8 +23,8 @@ compound parents and annotations; integer/fraction and finite-value rules;
 zero normalization; reads, writes and repeated-entry behavior; algebra and
 aggregates; per-membership metadata; valid member kinds and cycles; drawing and
 topology; movement/layout interaction; and JSON/wire/patch/clone staging.
-Source: [11 October alpha interview follow-up, membership model](../../plan/rounds/2026-10-11-01-rnd0000-note-alpha-interview-open-questions.md#membership-model-provisional-direction-further-review-required)
-and [11 October provisional multiset direction](../../plan/rounds/2026-10-08-01-rnd0000-note-annotation-use-cases-and-overlapping-membership.md#provisional-multiset-direction-11-october).
+Source: 11 October alpha interview follow-up, membership model
+and 11 October provisional multiset direction.
 
 ## Annotations and editing
 
@@ -47,8 +47,8 @@ thresholds, and app-update conflict review. The source records explicitly mark
 these as questions, so this page supplies no method names or event payload
 shapes.
 
-Sources: [annotation use cases and overlapping membership](../../plan/rounds/2026-10-08-01-rnd0000-note-annotation-use-cases-and-overlapping-membership.md)
-and [alpha follow-up questions, annotations/editing](../../plan/rounds/2026-10-11-01-rnd0000-note-alpha-interview-open-questions.md#annotation-objects-placement-and-shared-apis).
+Sources: annotation use cases and overlapping membership
+and alpha follow-up questions, annotations/editing.
 
 ## Rendering and style proposals
 
@@ -64,8 +64,8 @@ its schema, report fields and reason codes are not fully fixed.
 Holes: label property name and accepted mappings/transitions; CJK legal-break
 mode, registration/fallback and resource limits; bundle persistence choice,
 arrowhead property spelling, report schema and validation. Source:
-[11 October follow-up, bundling and fonts](../../plan/rounds/2026-10-11-01-rnd0000-note-alpha-interview-open-questions.md#benchmarks-styles-and-bundling)
-and [layout/font/export follow-up](../../plan/rounds/2026-10-11-01-rnd0000-note-alpha-interview-open-questions.md#layouts-fonts-and-exports).
+11 October follow-up, bundling and fonts
+and layout/font/export follow-up.
 
 ## Layout assessment and export
 
@@ -105,8 +105,8 @@ and per-feature fidelity tolerances. A per-character advance callback cannot
 express pair kerning, and SVG viewer text may shape differently from current
 GPU labels. External font libraries remain app-owned.
 
-Sources: [11 October layout and export questions](../../plan/rounds/2026-10-11-01-rnd0000-note-alpha-interview-open-questions.md#layouts-fonts-and-exports)
-and [6 October alpha contract, 12 October SVG interview section](../../plan/rounds/2026-10-06-01-rnd0000-note-alpha-contract-interview.md#svg-interview-decisions-and-font-considerations-2026-10-12).
+Sources: 11 October layout and export questions
+and 6 October alpha contract, 12 October SVG interview section.
 
 ## Runtime scope
 
@@ -125,5 +125,5 @@ renderer support. The existing worker-backed source path uses Node's
 `worker_threads`; no Bun-specific worker backend was added. Browser tests and
 WebGPU renderer behavior remain in Playwright. Alpha publication remains a
 planned npm release action; JSR may be reconsidered after alpha. Sources:
-[12 October interview, Bun and runtime scope](../../plan/rounds/2026-10-12-01-rnd0000-note-bun-documentation-and-table-benchmark-interview.md#bun-and-runtime-scope-99)
-and [round 99 Bun implementation and verification](../../plan/rounds/2026-08-19-03-rnd0099-landed-native-bun-verification-and-deno-withdrawal.md).
+12 October interview, Bun and runtime scope
+and round 99 Bun implementation and verification.

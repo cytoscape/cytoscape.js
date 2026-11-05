@@ -17,8 +17,8 @@ yarn add cytoscape@4.0.0-alpha.1
 bun add cytoscape@4.0.0-alpha.1
 ```
 
-Sources: [release engineering plan, alpha version](../../plan/rounds/2026-08-04-16-rnd0050-plan-release-engineering.md)
-and [12 October publication decision](../../plan/rounds/2026-10-12-01-rnd0000-note-bun-documentation-and-table-benchmark-interview.md#bun-and-runtime-scope-99).
+Sources: release engineering plan, alpha version
+and 12 October publication decision.
 
 v4 drops Deno from its support scope. Bun 1.4.0 and 1.4.3 pass the full
 repository verification composite, `npm run -s test:bun`. The public
@@ -35,8 +35,8 @@ These results cover Bun verification, not Bun WebGPU compute or browser
 renderer support. The existing worker-backed source path uses Node's
 `worker_threads`; this adds no Bun-specific worker backend. Browser tests and
 WebGPU renderer behavior remain in Playwright. JSR remains a post-alpha
-consideration. Sources: [12 October interview](../../plan/rounds/2026-10-12-01-rnd0000-note-bun-documentation-and-table-benchmark-interview.md#bun-and-runtime-scope-99)
-and [round 99 Bun implementation and verification](../../plan/rounds/2026-08-19-03-rnd0099-landed-native-bun-verification-and-deno-withdrawal.md).
+consideration. Sources: 12 October interview
+and round 99 Bun implementation and verification.
 
 Import the full entry in a browser application that can provide WebGPU:
 

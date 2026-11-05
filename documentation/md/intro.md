@@ -41,7 +41,7 @@ until after alpha. Publication itself has not happened. Bun remains in scope,
 **TODO_PROVISIONAL —** complete Node-tier verification under Bun is required
 but remains planned work. Deno support is dropped from v4 documentation and
 planned support. See the
-[authoritative interview](../../plan/rounds/2026-10-12-01-rnd0000-note-bun-documentation-and-table-benchmark-interview.md)
+authoritative interview
 for the release and runtime decision.
 
 This prototype does not yet have its v4 reference site integrated. This source

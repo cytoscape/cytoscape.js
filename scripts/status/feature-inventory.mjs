@@ -67,7 +67,7 @@ export function parseCsv(input) {
   return rows;
 }
 
-/** Source references are repository-relative paths, optionally followed by :line. */
+/** References are repository-relative paths, optionally followed by :line. */
 export function readInventory(
   root,
   csv = readFileSync(join(root, 'docs/features.csv'), 'utf8'),

@@ -31,7 +31,6 @@ parity harness keep working against it.
 | Path | What it is |
 | --- | --- |
 | `src/` | v4's source — the columnar core, the WebGPU renderer, layouts, algorithms |
-| `src/README.md` | the maintained scope / deviations / design-decisions doc |
 | `test/`, `test/modules/` | v4's `node:test` suites |
 | `test/soak/` | the robustness tier — leaks, sustained churn, wire-format fuzzing, multi-instance isolation |
 | `playwright-tests/` | v4's browser coverage: the `renderer` project, and `visual` (goldens + live v3-vs-v4 parity diffs) |
@@ -41,7 +40,7 @@ parity harness keep working against it.
 | `v3/` | Cytoscape.js v3, self-contained — its own `package.json`, build, tests and documentation site |
 | `MIGRATING.md` | the v3 → v4 porting guide (ships in the package) |
 | `CHANGELOG.md` | the 4.0 changelog (ships in the package) |
-| `PLAN.md` | the development record: every round's plan and outcome |
+| `documentation/` | v4's authored documentation |
 | `AGENTS.md` | contributor guidelines |
 
 ## Usage
@@ -89,7 +88,6 @@ recipe tables per v3 selector form, a measured property-by-property diff
 (v4 accepts 153 of v3's 291 style property names), the event names that
 register and then silently never fire, and the behaviours that compile and
 then differ. [`CHANGELOG.md`](CHANGELOG.md) is the summary.
-`src/README.md` records every decision and every accepted deviation.
 
 ## Development
 
@@ -121,8 +119,7 @@ The v3-vs-v4 parity diffs in the `visual` Playwright project need v3's UMD
 bundle, so run `cd v3 && npm run build:umd` before them; the specs fail with
 that instruction rather than skipping.
 
-See `AGENTS.md` for the full contributor guide and `PLAN.md` for the
-development record.
+See `AGENTS.md` for the full contributor guide.
 
 ## License
 

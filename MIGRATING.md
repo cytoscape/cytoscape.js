@@ -7,9 +7,8 @@ have blocked the design, or because v4 has one name for the concept where v3
 had two.
 
 This guide is the porting reference: what changed, what it changed *to*, and
-what has no replacement. It is written from the decided-design ledger in
-`src/README.md`, and every property and default named here was **measured
-against the running library** rather than transcribed.
+what has no replacement. Every property and default named here was
+**measured against the running library** rather than transcribed.
 
 > **v4 is not released yet.** For production use `cytoscape@3` and
 > [js.cytoscape.org](https://js.cytoscape.org).
@@ -729,8 +728,9 @@ instances are not emitters.
 - **`cy.patch( payload )` for data refreshes** (round 107) — replaces the
   hand-written remove / add / `data()` diff an app runs on every re-query,
   in any of the three input forms. At 100k elements and 90% id overlap it
-  is several times cheaper than destroy-and-recreate (see `src/README.md`
-  for the numbers and the overlap below which recreating wins), and a
+  is several times cheaper than destroy-and-recreate (see
+  `documentation/md/performance.md` for the numbers and the overlap below
+  which recreating wins), and a
   payload equal to the state costs one scan and fires no element event.
 - **`cy.clone( { container, style, follow: true } )` for a second view**
   (round 106) — a minimap, an overview, a side-by-side comparison. v3
@@ -840,6 +840,5 @@ Decided against, not pending:
 
 ---
 
-For the reasoning behind any decision here, `src/README.md` is the maintained
-record and `PLAN.md` is the development log. Both are in the repository, not
-in the published package.
+For the reasoning behind a decision here, see `documentation/` and
+`docs/agents/`. Both are in the repository, not in the published package.

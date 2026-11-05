@@ -39,11 +39,7 @@ deleting a word of them.
 - **`schemas/` holds the shipped JSON schemas** (round 79), hand-written
   and gated both ways by `test/modules/schemas.test.mjs`: a new style
   property, layout option or factory option goes into its schema too.
-- **`src/README.md` is v4's maintained scope / deviations / design
-  decisions doc**, and **`PLAN.md` plus `plan/` is the
-  development record** — start there, not with v3's site.  The record is
-  one file per section under `plan/rounds/`, indexed in
-  `plan/INDEX.md`.
+- Current behavior is documented in `documentation/` and `docs/agents/`.
 - **`documentation/` holds v4-authored Markdown prose and API-parity audit
   sources.** It is separate from frozen `v3/documentation/`.
 - Searches exclude `v3/` by default (the root `.ignore`), because it was
@@ -113,7 +109,6 @@ drift.
 | `npm run watch` | — | the dev harness at http://localhost:3333/ |
 | `npm run -s gpu` | ~5 s | if/what GPU the harness browser reaches — **run before claiming SwiftShader-only** |
 | `npm run status` / `status:serve` | — | the status site (port 3335) |
-| `npm run plan:index` | — | regenerate `plan/INDEX.md` after adding a round |
 
 First run in a fresh checkout: `npm install` at the root, and `cd v3 && npm
 ci` **only** for the full browser suite — the Node and Bun test tiers
@@ -125,7 +120,7 @@ builds itself.
 ## Development flow
 
 - Read the repo docs for the area you are changing before starting
-  significant work: `src/README.md`, then the relevant `docs/agents/` note.
+  significant work: the relevant `docs/agents/` note, then the work item.
 - Make your changes; run the narrowest useful loop while iterating
   (`npm run -s verify`), and the relevant verification from the routing
   table before handing work back.
@@ -135,13 +130,10 @@ builds itself.
   shipped three defects that a person found in one sitting.
 - **Commit in isolated commits, with detailed messages.**  Docs travel
   with the code in the same commit.
-- **Closing a round?**  Sweep the round's file in `plan/rounds/` and
-  `src/README.md`, run `npm run plan:index`, then **rewrite
-  `EXECUTIVE_SUMMARY.md` from the record** — the status site publishes it,
-  so a stale summary is the most public thing this repo can get wrong.
-  Check `git worktree list` and remove the round's worktree: one left
-  behind put 141 of 278 files into `npm pack` and turned `test:modules`
-  red.
+- **Closing work?**  Record its outcome in the commit message and sweep
+  the affected docs for stale claims.  Check `git worktree list` and remove its
+  worktree: one left behind put 141 of 278 files into `npm pack` and turned
+  `test:modules` red.
 
 ## Code standards
 
@@ -160,8 +152,9 @@ builds itself.
 5. For renderer, gesture or grab-state changes, verify behaviour in
    `debug/` — see the flow above.
 6. Keep docs in sync with API or behaviour changes: for v4 that means the
-   JSDoc on the source, `src/README.md` and `docs/features.csv` (feature
-   status, limitations and replacements).  v3's markdown under
+   JSDoc on the source, `documentation/`, `docs/agents/` and
+   `docs/features.csv` (feature status, limitations and replacements).
+   v3's markdown under
    `v3/documentation/md/` is only for v3 changes.
 7. Avoid introducing new build tools, frameworks or repo-wide conventions
    unless the task explicitly requires it.

@@ -19,7 +19,7 @@ agent that breaks it gets a red test instead of a silent drift.
 3. [Fast, narrow feedback loops](#3-fast-narrow-feedback-loops)
 4. [Quiet twins: zero-byte green runs](#4-quiet-twins-zero-byte-green-runs)
 5. [Conventions enforced by specs](#5-conventions-enforced-by-specs)
-6. [The development record (`PLAN.md`, `plan/`)](#6-the-development-record-planmd-plan)
+6. [Recording changes](#6-recording-changes)
 7. [Maintained prose an agent reads before working](#7-maintained-prose-an-agent-reads-before-working)
 8. [Process rules written for autonomous work](#8-process-rules-written-for-autonomous-work)
 9. [Encoded testing lessons: the "control"](#9-encoded-testing-lessons-the-control)
@@ -78,7 +78,7 @@ was lost.  Each opens with a title and a "read this before…" sentence.
 | `testing.md` | The suites, CI shape, Playwright frame/worker pitfalls, goldens and parity, soak and fuzzing, the throw gate, "specs that test what they say", the quiet twins |
 | `rendering.md` | Minified WGSL/GLSL rules, the `debug/` harness and its fixtures, "something has to open the page", GPU adapter verification, worker-font and columnar-payload pitfalls |
 | `benchmarking.md` | Suites, `--repeat 3`, harness fingerprints, `--jobs`, pinned Node, rows that measured nothing, `__name`/tsx distortion, v3-side fairness |
-| `documentation.md` | `docs/features.csv`, the JSDoc gates (`@throws`/`@param`/`@returns`), stranded doc blocks, `EXECUTIVE_SUMMARY.md` rules, "a plan's claims are claims to re-measure" |
+| `documentation.md` | `docs/features.csv`, the JSDoc gates (`@throws`/`@param`/`@returns`), stranded doc blocks, "a plan's claims are claims to re-measure" |
 
 - **Why it helps:** each note is a body of *measured* failures ("rows that
   measured nothing", "a golden only sees what is not painted over"), so an
@@ -96,8 +96,7 @@ was lost.  Each opens with a title and a "read this before…" sentence.
 
 ### 1.5 Pointers from human docs
 
-`README.md` and `CONTRIBUTING.md` both point to `AGENTS.md` and
-`src/README.md`, so agents that start from the README land in the same place.
+`README.md` and `CONTRIBUTING.md` both point to `AGENTS.md`, so agents that start from the README land in the same place.
 
 ---
 
@@ -127,22 +126,7 @@ was lost.  Each opens with a title and a "read this before…" sentence.
 
 See §4.  A green `test:node` was ~3,800 lines of context; its quiet twin is 0.
 
-### 2.4 The record split into small files
-
-- **What:** `PLAN.md` was a 1.5 MB append log.  Since round 108.2 each round
-  is its own file in `plan/rounds/` (193 today); `PLAN.md` keeps only the
-  standing sections (process rules, open calls).  `plan-record.mjs` gates
-  "PLAN.md itself readable in one sitting" with a byte budget.
-- **Why it helps:** an agent reads or amends one round's file without loading
-  the history; edits are small and local instead of blind appends.
-
-### 2.5 Generated index instead of browsing
-
-`plan/INDEX.md` (generated) lists every section with round, date, kind and
-title, plus a derived landed/planned table — one read answers "what's the
-state of round N?".
-
-### 2.6 v3 API as JSON
+### 2.4 v3 API as JSON
 
 `v3/documentation/docmaker.json` is pointed to as the greppable v3 API, so a
 parity question is one targeted search, not a site crawl.
@@ -210,7 +194,6 @@ no v3 install so an accidental dependency fails loudly.
   --verbose`, `node scripts/bench-coverage.mjs --verbose`,
   `node --import tsx scripts/golden-coverage.mjs --verbose` — the audits as
   readable lists.
-- `npm run plan:index -- --check` — is the index current?
 
 ---
 
@@ -256,129 +239,18 @@ allowlist of quoted historical spellings that must *not* resolve; **every npm
 script named exists**; the verification scripts an agent is meant to run are
 actually routed; each note opens with a title and a reason to read it.
 
-### 5.2 The record — `test/modules/plan-record.test.mjs`
+### 5.2 Retired documents — `test/modules/retired-documents.test.mjs`
 
-Filename shape `YYYY-MM-DD-NN-rndRRRR-kind-slug.md`, contiguous `NN` per date;
-headings must not repeat what the filename says; every file starts with its
-`##` heading; `plan/INDEX.md` matches the files; every section linked once;
-`PLAN.md` within its size budget; a `plan` file can't declare its own landing
-and a round can't be both `plan` and `landed`; the derived landed/planned
-table is published; every section has a `**Depends on:**` line naming only
-*earlier* nodes; `debug/network-plan.json` is current.
-
-### 5.3 Module boundaries — `test/modules/import-graph.test.mjs`
-
-Nothing under `src/` imports outside `src/`; a slim entry
-(`src/headless.mts`, `src/headless-gpu.mts`) must not reach a higher tier,
-type imports included.
-
-### 5.4 String vocabularies — `test/modules/string-keys.test.mjs`
-
-Column ids, style property names, reserved data keys and group names must be
-the constants (`COL.*`, `PROP.*`, `DATA_*`, `GROUP_*`), never literals, under
-`src/`.  The walker is comment/string/regex-aware, carries planted controls,
-and **pins how many files it walked** so a scanner that stops early can't pass.
-
-### 5.5 Docs on the source
-
-- `test/jsdoc-coverage.test.mjs` + `scripts/jsdoc-coverage.mjs` — every public
-  member documented; `@throws` required where the body throws, `@param` where
-  it takes arguments, `@returns` gated.
-- `test/modules/jsdoc-returns.test.mjs`, `jsdoc-stranded.mjs` (report-only
-  stranded-block detector), `internal-tag.mjs` (`@internal` stripping from the
-  `.d.ts`).
-- `test/docs-generate.test.mjs` — the API model generator against the shipped
-  declaration.
-
-### 5.6 Error contract — `npm run test:throws`
-
-`scripts/throw-coverage.mjs` gates at **zero tolerance**: every Node-reachable
-`throw new` in `src/` must be fired by a spec in `test/`; exemptions
-(`UNREACHABLE`/`MISATTRIBUTED`) need a reason and must still point at a throw.
-
-### 5.7 Inventories held to the code
-
-| Spec | Holds |
-| --- | --- |
-| `test/modules/schemas.test.mjs` | hand-written `schemas/*.json` both ways against `PROP`, the compiler and `public-types.mts` — a new style property/layout option/factory option fails until it is in the schema |
-| `test/modules/feature-inventory.test.mjs` | `docs/features.csv` coverage against the generated API and style registries |
-| `test/modules/migration-guide.test.mjs` | `MIGRATING.md`'s property table against the running library |
-| `test/modules/layout-options-panel.test.mjs` | the debug page's options table against every layout option interface |
-| `test/modules/gesture-inventory.test.mjs` | every emitted gesture event is inventoried; cited spec titles exist |
-| `test/modules/gesture-traces.test.mjs` | trace scripts, records, inventory and comparator agree |
-| `test/modules/golden-coverage.test.mjs` | pins how many style properties no golden exercises |
-| `test/modules/bundle-size.test.mjs` | slim-build size budget and per-artifact ratchet |
-| `test/modules/packaging.test.mjs` | what `npm pack` ships, and that the manifest points at real files |
-| `test/modules/debug-harness*.test.mjs` | every debug fixture exists at the fetched path and every sheet compiles against its data (`-compile`); the harness's sheets, labels, wire round-trip, event log, toggles and layout section |
-| `test/modules/runtime-smoke.test.mjs` | the cross-runtime smoke never soft-skips; its controls fail |
-| `test/modules/status-site.test.mjs` | the status site's intended output |
-| `test/modules/wgsl-minify.test.mjs`, `wgsl-identifiers.mjs`, `const-inline.mjs` | the shader build transforms |
-
-### 5.8 Lint and format are tools, not taste
-
-oxlint (`.oxlintrc.json`, explicit rule list) and oxfmt (`.oxfmtrc.json`
-overrides only `singleQuote` and `printWidth: 80`).  `AGENTS.md` says
-"formatting is oxfmt's, not yours: run `npm run format`", removing style
-judgement from agent output.  TypeScript runs `strict`.
+Rejects new references to retired documents, so a citation
+cannot point at a file that no longer exists.
 
 ---
 
-## 6. The development record (`PLAN.md`, `plan/`)
+## 6. Recording changes
 
-Designed so many agent sessions, over months, can continue one project
-coherently.
-
-### 6.1 One file per round section
-
-`plan/rounds/YYYY-MM-DD-NN-rndRRRR-kind-slug.md`.  The filename carries date,
-order, round number and **kind** (`plan`, `landed`, `note`); the heading
-carries only the title.  A planned round's file is renamed `plan`→`landed`
-when it ships, so the record's state is readable from `ls`.
-
-### 6.2 Derived state, never typed
-
-`npm run plan:index` (`scripts/plan-index.mjs`, `scripts/plan-record.mjs`)
-generates `plan/INDEX.md`: every section, plus which rounds have landed vs are
-planned — derived from filenames, so it cannot go stale.
-
-### 6.3 Dependency lines and the `plan-deps` scene
-
-Every section carries `**Depends on:** 30, 112, 2026-08-06-02` (or `none`):
-real prerequisites, not mentions.  `plan:index` turns them into
-`debug/network-plan.json`, drawn by the debug harness as the `plan-deps`
-scene.  An agent can see what a round rests on before changing its premise.
-
-### 6.4 `PLAN.md`: standing sections only
-
-The intro (including an explicit warning that a record of closed rounds
-"reads optimistically by construction"), the **Process** rules (§8), and
-**"Open calls for the maintainer"**: scope calls and *contradictions between
-code and the decided-design ledger*.
-
-### 6.5 Interview notes and the open-questions register
-
-Maintainer decisions from design interviews are recorded as `note` sections
-(`2026-10-03 alpha design interview`, `2026-10-06 alpha contract interview`),
-with a topic-organised register of what is still unanswered
-(`2026-10-11 … open questions`).  `PLAN.md` states that explicit interview
-answers supersede older alternatives.  An agent can distinguish "decided"
-from "proposed" from "open".
-
-### 6.6 `EXECUTIVE_SUMMARY.md`
-
-The five-minute version, by calendar week, in outcomes not file names;
-rewritten from the record when a round closes.  Rules: **restate, don't
-append**; **re-measure every figure**; an item leaves the open table when
-*decided*, not when scheduled.  It carries its own "How to maintain this file"
-section.  It is published on the status site, so `AGENTS.md` calls a stale
-one "the most public thing this repo can get wrong".
-
-### 6.7 Commit messages as record
-
-Commits are isolated and detailed: what changed, why, which gates were added,
-what was validated and what *couldn't* be (e.g. "visual report review was
-unavailable because the computer connector exposes no browser").  Agent
-commits carry a `Claude-Session:` trailer linking the session.
+Use isolated commits. Describe what changed, why it changed and which
+checks ran. The debug harness's `plan-deps` scene uses
+`debug/network-plan.json`, a frozen dependency-graph fixture.
 
 ---
 
@@ -386,8 +258,9 @@ commits carry a `Claude-Session:` trailer linking the session.
 
 | File | Role |
 | --- | --- |
-| `src/README.md` (~8,900 lines) | v4's scope, deviations from v3 and design decisions, by subsystem and round — "the best thing to read before changing anything" |
-| `docs/features.csv` (~960 rows) | Feature inventory: status, limitations, replacements, a cited `Reference`; published as the status site's Features page |
+| `documentation/` | v4's behaviour, for users |
+| `docs/agents/*.md` | v4's design and the lessons behind it, for contributors |
+| `docs/features.csv` (~960 rows) | Feature inventory: status, limitations, replacements, a cited `Reference` |
 | `docs/feature-direction.md` | What "Proposed" in the CSV means (analysis, not approval) |
 | `MIGRATING.md`, `CHANGELOG.md` | Shipped with the package; the former is spec-checked |
 | `schemas/*.json` | Machine-readable contracts for elements, stylesheets, layouts, options |
@@ -402,20 +275,20 @@ that tripped on stale ones.
 
 ## 8. Process rules written for autonomous work
 
-From `PLAN.md`'s Process list and `AGENTS.md`'s Development flow:
+From `AGENTS.md`'s Development flow:
 
 - **Isolated commits as you go**, detailed messages, never leave a round
   uncommitted.
-- **Docs travel with the code, every commit** — `src/README.md`, the round
-  file, JSDoc, `docs/features.csv`, schemas.
+- **Docs travel with the code, every commit** — `documentation/`,
+  `docs/agents/`, JSDoc, `docs/features.csv`, schemas.
 - **A closing docs sweep ends every round** — grep for staleness markers
-  ("open", "remains", "not yet", stale counts), sweep `PLAN.md` too, then run
-  `plan:index` and rewrite `EXECUTIVE_SUMMARY.md`.
+  ("open", "remains", "not yet", stale counts), then record the outcome in
+  the commit message.
 - **Check `git worktree list` when closing** — an abandoned agent worktree once
   put 141 of 278 files into `npm pack` and turned `test:modules` red.
 - **Log a contradiction; never silently patch it.**  Keeping or removing
   public API is the maintainer's call even when a ledger entry seems to
-  authorise it; it goes in "Open calls for the maintainer".
+  authorise it; it goes to the maintainer as an open decision.
 - **Renderer, gesture or grab-state changes: open the page** — round 43
   shipped three defects a person found in one sitting.
 - **Run the routed verification before handing back**; call out public-API,
@@ -468,9 +341,8 @@ halves are exported and spec'd headless.
 ### 10.2 The status site (`npm run status`, `status:serve` → :3335)
 
 A deployable snapshot of the branch: the harness, the benchmark archive and
-cross-commit comparisons, the generated API reference, the repo documents
-including `EXECUTIVE_SUMMARY.md`, the features page, the schemas page, the
-golden gallery, and a machine-readable `status/version.json`.  Split into a
+cross-commit comparisons, the generated API reference, the repo documents,
+the schemas page, the golden gallery, and a machine-readable `status/version.json`.  Split into a
 pure `buildPlan()` and a writing `executePlan()` so it is testable.
 
 ### 10.3 Visual goldens and live v3 parity (Playwright `visual`)
@@ -542,7 +414,7 @@ cross-commit comparison with frozen v3 rows as a noise control.  An agent's
 | tsx's `__name` distorting hot-path benchmarks | Re-measure through the built bundle |
 | Importing `benchmark/graph.mjs` evaluates v3 | `bench-size.mjs` exists for constants |
 | Unanchored ignore pattern swallowing `scripts/status/` | Anchored `/status`, lesson in `testing.md` |
-| Editing generated files | `build/`, `dist/`, `plan/INDEX.md`, goldens: regenerate via scripts only |
+| Editing generated files | `build/`, `dist/`, goldens: regenerate via scripts only |
 | Over-trusting the record | "A plan's statements are claims to re-measure" |
 | Historical Deno GPU smoke found a panic on zero-byte `writeBuffer` | The GPU upload path skips empty writes; see the round 131 record |
 
@@ -552,8 +424,9 @@ cross-commit comparison with frozen v3 rows as a noise control.  An agent's
 
 - **`.gitignore`** ignores `/.claude/worktrees/` (and notes Codex's
   equivalent).
-- **`.npmignore`** excludes `.claude` with the reason (a 352 MB abandoned
-  worktree), plus `AGENTS.md`, `CLAUDE.md`, `PLAN.md`, `plan/`, `docs/`;
+- **`.npmignore`** excludes `.agents`, `.claude`, `.codex` and `.cursor` with
+  the reason (a 352 MB abandoned worktree), plus `AGENTS.md`, `CLAUDE.md`,
+  `docs/`;
   `test/modules/packaging.test.mjs` gates the pack contents.
 - **`.claude/settings.local.json`** sets the Concise output style.
 - **Worktree cleanup** is a closing-sweep rule (§8).

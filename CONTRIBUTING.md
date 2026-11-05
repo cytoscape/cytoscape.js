@@ -42,7 +42,7 @@ Neither is needed for the Node tier (`npm run test:node`), which runs against a 
 
 ### Where things live
 
-`src/` is v4's source; `src/README.md` is its maintained scope and design-decisions document, and the best thing to read before changing anything there.  [`AGENTS.md`](AGENTS.md) is the working handbook for this repository — the tooling, the invariants, and a long list of mistakes worth not repeating.  The root [README](README.md) has the repository layout.
+`src/` is v4's source; [`documentation/`](documentation/README.md) describes its behaviour and [`docs/agents/`](docs/agents/architecture.md) its design, and both are worth reading before changing anything there.  [`AGENTS.md`](AGENTS.md) is the working handbook for this repository — the tooling, the invariants, and a long list of mistakes worth not repeating.  The root [README](README.md) has the repository layout.
 
 Source files are TypeScript ESM (`.mts`) and **import each other with `.mjs` specifiers** — `./store/graph-store.mjs` resolves to `store/graph-store.mts`.  That is deliberate; please don't "fix" it in either direction.  Nothing under `src/` imports from outside `src/`, and a spec enforces it.
 
@@ -90,7 +90,7 @@ Rendering changes also deserve a look at `npm run watch` before you open the pul
 
 v4 documents itself in **JSDoc on the source**: prose about what a member does belongs in a doc comment next to it.  Coverage is enforced — a public member without a comment, or without `@param`/`@returns`/`@throws` where those apply, fails the build.  Use standard tags only.
 
-Keep [`src/README.md`](src/README.md) in step with behaviour changes, and [`MIGRATING.md`](MIGRATING.md) and [`CHANGELOG.md`](CHANGELOG.md) in step with anything a v3 user would notice — both ship in the package.  v3's documentation site under `v3/documentation/` is v3's, and is generated; don't add v4 pages to it or edit its HTML directly.
+Keep [`documentation/`](documentation/README.md) in step with behaviour changes, and [`MIGRATING.md`](MIGRATING.md) and [`CHANGELOG.md`](CHANGELOG.md) in step with anything a v3 user would notice — both ship in the package.  v3's documentation site under `v3/documentation/` is v3's, and is generated; don't add v4 pages to it or edit its HTML directly.
 
 ## Benchmarks
 

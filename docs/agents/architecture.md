@@ -17,7 +17,7 @@ routes, these files explain.
 
 ## `src/` — v4's source
 
-- `src/`: v4's source — the columnar core and WebGPU renderer (issue #3486).  `src/README.md` is the maintained scope and design-decisions doc; `PLAN.md` (repo root) records each development round and the standing process rules (docs travel with every commit; a closing docs sweep ends every round).
+- `src/`: v4's source — the columnar core and WebGPU renderer (issue #3486).  Current behaviour is in `documentation/` and these notes.
   - `src/core.mts`, `src/collection.mts`: the core facade and the collection API.  Since round 130 each keeps the class — every signature and doc — and delegates its bodies to `src/core/` (batching, elements, query, events, viewport, export, graph-data, serialize, lifecycle, patch, clone, load) and `src/collection/` (see below).
   - `src/store/`: the columnar model — tables, indexes, sidecars, dirty tracking.  `graph-store.mts` is the facade; its curve reads, scans, compound hierarchy, compaction, mutation, layer/channel/image/label/position/flag writers are functions over the store in `src/store/graph-store/` (round 130), and `consumers.mts` there is the store half of the dirty stream's consumer cursors (round 106: the renderer's `takeDelta()` is the primary cursor; any other reader registers its own with `registerConsumer()`).
   - `src/render/`: the WebGPU frame graph, pipelines, shaders, culling, picking.  `renderer.mts` is the facade; the frame, scene, pick, export, force, targets, pipelines and lifecycle bodies are functions over the renderer in `src/render/renderer/` (round 130).
@@ -62,7 +62,7 @@ routes, these files explain.
   - `scripts/quiet-run.mjs`: the round-101 capture wrapper behind the `:quiet` scripts for tools with no quiet mode (rolldown, oxlint, tsc, playwright install) — green prints nothing, red replays the captured output byte-for-byte and preserves the exit code.  Its `node:test` twin is `test/quiet-reporter.mjs` (failures-only reporter; note in its header why it replays the failing *file's* output, not the failing test's) and its Playwright twin is `playwright-tests/quiet-reporter.mjs`.
   - `scripts/theme.mjs`: the design tokens and `esc`, shared by the benchmark report and the status site so the two read as one system.
   - `scripts/wgsl-minify.mjs`: the round-52 build transform behind the WGSL note in `docs/agents/rendering.md` — `minifyWgslTemplate`/`transformWgslTags` are pure and spec'd (`test/modules/wgsl-minify.test.mjs`); `wgslMinifyPlugin()` is what `rolldown.config.mjs` wires into every bundle.  Round 126 added float-literal shortening and the `glsl` tag.
-  - `scripts/const-inline.mjs`: the round-126 build transform that runs before it, on the AST — `COL.X`/`PROP.X`/`TWEEN_COL.X` become their string literals (PLAN.md item 63: the tables no longer ship), and a module-level number interpolated into a `wgsl`/`glsl` literal is spliced into its text.  Spec'd by `test/modules/const-inline.test.mjs`, which evaluates every inlined shader module against the original.
+  - `scripts/const-inline.mjs`: the round-126 build transform that runs before it, on the AST — `COL.X`/`PROP.X`/`TWEEN_COL.X` become their string literals (the tables no longer ship), and a module-level number interpolated into a `wgsl`/`glsl` literal is spliced into its text.  Spec'd by `test/modules/const-inline.test.mjs`, which evaluates every inlined shader module against the original.
 
 ## `.github/workflows/`
 

@@ -10,7 +10,7 @@ claim that a published v4 site exists.
 The pages under `md/` cover the twelve non-demo sections in v3's frozen
 docmaker: introduction, getting started, notation, core, collection, selectors,
 style, events, layouts, animations, extensions and performance. `provisional.md`
-records only design directions already present in the plan/interview; it marks
+records only design directions the maintainer has already set; it marks
 each one and keeps unresolved contract details visible. It describes no
 callable API. `loading.md` and `exports.md` provide additional v4 detail for
 progressive ingestion and the implemented PNG/JPEG exporters; `style-properties.md`

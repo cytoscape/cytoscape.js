@@ -409,6 +409,17 @@ Node-only properties such as charts, images, text-events, label-priority, and
 shape-polygon-points are rejected in edges; route and endpoint-label properties
 are edge-only.
 
+## Curved edge limits
+
+Edge endpoints use an approximation of the node's shape rather than exact
+per-shape intersection. On a 40×24 node, ellipse, circle and rectangle are
+exact; round-rectangle is off by up to 2.247 model pixels at a corner, and
+triangle by 8.453 at the leaf, the polygon tier's worst case. Multi-point
+curves take at most 8 controls and 11 segment points. Weights clamp to
+[-1, 2]. An `unbundled-bezier` loop uses `control-point-distances[0]` as its
+loop distance, falling back to the step size when unset, and segment- or
+taxi-styled loops render as loops.
+
 ## v3 properties outside this v4 surface
 
 This is not a compatibility list for all v3 styling. v4 does not provide

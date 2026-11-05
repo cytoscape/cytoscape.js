@@ -67,3 +67,27 @@ chunk stream; wrap that payload in a one-item iterable such as
 The method appears in the generated API reference. These named types are
 defined in [`src/core/load.mts`](../../src/core/load.mts); read them for the
 source-level TypeScript contract.
+
+## Sizing a load
+
+Use 5–20 chunks, with a small first chunk. A chunk costs about 1.5 ms of fixed
+overhead headless, plus a frame in a page. Node references repeat ids across
+chunks: +6% vertex-closed and +12% nodes-first at 10 chunks. There is no size
+hint, because pre-sizing the store did not change the total and made the first
+frame slower.
+
+For ndex-x-large (19.6k nodes, 465k edges) from a wire payload, in milliseconds
+to the first frame and to the whole graph:
+
+| Link | Scene | First | Whole |
+| --- | --- | ---: | ---: |
+| none | monolithic | 902 | 902 |
+| none | vertex-closed, 10 chunks | 374 | 1,107 |
+| 100 Mbit/s | monolithic | 1,960 | 1,960 |
+| 100 Mbit/s | vertex-closed, 10 chunks | 110 | 1,210 |
+| 20 Mbit/s | monolithic | 6,176 | 6,176 |
+| 20 Mbit/s | vertex-closed, 10 chunks | 350 | 5,667 |
+
+With the whole payload in hand, the first frame comes about 2× sooner and the
+whole graph about 23% later. Over a link, progressive loading wins both,
+because ingest overlaps the transfer.

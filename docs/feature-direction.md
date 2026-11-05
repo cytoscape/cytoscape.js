@@ -193,6 +193,41 @@ JSON), 80 (charts), 82 (convex then concave hulls), and 148 (miniatures).
 The alpha interview in the plan record records the decisions and deferrals;
 this sequence does not replace the remaining alpha gates above.
 
+## Recorded design inputs
+
+- **WebGL2 feasibility**. Per pipeline, WebGL2
+  binds data textures read with `texelFetch`, measured free against instanced
+  attributes. The compute cull becomes a vertex-stage collapse, +0.03–0.33 ms
+  of GPU from 100k to 800k elements with no CPU walk. The edge pick goes through
+  an `R32UI` tile, a PBO ring and a fence, no slower than WebGPU's. Mapper
+  evaluation, tweens, force and the algorithm tier fall back to the CPU paths
+  they already have. Capability selection would take WebGPU only on a
+  non-fallback adapter that yields a device, which is why tween pipelines are
+  not warmed at init.
+- **Undo in core**. A core snapshot would make the take about 25×
+  cheaper, but not the restore, which must rebuild the id map, adjacency,
+  hierarchy, blob pools and label sidecars. An inverse log is far cheaper per
+  transaction (ten node removals record in ~150 µs), but every mutator must
+  record its inverse, and per-element events cannot carry one today because
+  they fire after the write with no old value. That is where transaction hooks
+  in the core would have to go.
+- **Viewport counts:** `cy.viewportCounts()` reads four words back. The visible
+  list as a Collection (#2283) would be a readback of the compacted slot lists,
+  with a compaction-order contract to define.
+- **Sheet replacement:** a replace changing a property with no narrow writer
+  (`width`, `height`, the label family, shapes, curve properties, the edge
+  opacity cluster) still takes its group through the full pass, 235 ms for an
+  edge `width` on ndex-x-large. Each new writer must write every column its
+  property affects.
+- **Progressive ingest:** a layout is refused while a load runs, and a queued
+  layout is unbuilt. `cy.patch()` refuses node references, even in `'merge'`
+  mode.
+- **Low-overlap patch:** a bulk removal and a contiguous re-add would move the
+  ~70% crossover.
+- **Following clones:** a clone syncs per burst, about 50 ms at 100k elements,
+  shares no view state and duplicates the model, about 50 MB per 100k elements.
+  A clone of a worker-hosted instance is an untested combination.
+
 ## Maintaining the review
 
 Each inventory row cites its implementation, scoped plan or this proposal

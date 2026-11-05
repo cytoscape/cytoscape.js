@@ -97,3 +97,38 @@ Overlapping membership and annotations are not part of the implemented graph
 model. A provisional design note records directions and open questions in
 [provisional behavior](provisional.md); it must not be read as an additional
 element kind or an API contract.
+
+## What each form carries
+
+| | Ids, data, positions, parents, endpoints | `selected`, `selectable` | `locked`, `grabbable`, `pannable` | Bypasses |
+| --- | :-: | :-: | :-: | :-: |
+| Wire (`serialize()`) | yes | yes | **no** | no |
+| `json()` element form | yes | yes | yes | no |
+| `cy.clone()` | yes | yes | yes | yes, in the carried sheet |
+
+A clone also carries graph `data()`, the sheet, the viewport, the gating flags,
+every interaction setting and the construction options minus `elements`,
+`container` and `layout`. It does not carry scratch, listeners, running
+animations or layouts, or transient hover, active and grabbed state.
+
+## Where typing stops
+
+Typed element data does not reach:
+
+- columnar and wire payloads, because an `ArrayBuffer` carries no type;
+- the `'data(name)'` label string, because a style value is any string. The
+  `{ data }` mapper is the typed form;
+- a condition's value (`eq`, `gt`, `in`), which is not correlated with its
+  field's type;
+- algorithm and layout callbacks and results, which take and return plain
+  `Collection`s. Clustering results are typed;
+- `json()` and `jsons()`, which stay `Record<string, unknown>`;
+- `isNode()`, which does not narrow, because it answers for the first element.
+
+## JSON schemas
+
+The schemas in `schemas/` are open where the runtime ignores unknown keys:
+element definitions, mapper objects, layout options and factory options. They
+are closed where it throws: the sheet's keys, a group's property names and a
+bypass entry. Where the runtime coerces a form the declaration does not name,
+the declaration is the contract and the schema follows it.

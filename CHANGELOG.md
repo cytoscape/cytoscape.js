@@ -217,8 +217,8 @@ that compile and then behave differently.
   dragged — its own subtree with it — and the parent re-derives about
   the stayers and the movers (v3's rule).
 - **Layout cleanup** (round 114): every layout reads one set of node
-  dimensions, labels included by default (`nodeDimensionsIncludeLabels`
-  now defaults to `true`); locked nodes hold their place against
+  dimensions, with labels included on request
+  (`nodeDimensionsIncludeLabels`, default `false`); locked nodes hold their place against
   position writes, position tweens and every layout, and are obstacles
   for overlap avoidance; `force` gains `animateLive` (the streaming
   run), `avoidOverlap` and `avoidOverlapPadding`, and its `animate:

@@ -513,7 +513,7 @@ app trips on after everything else works.
 | `triangle-cross` arrowhead | accepted as a separate edge-width bar | **throws as an unsupported arrow shape** since round 146; migrate to `triangle-tee`, whose bar uses `max(0.1 × arrowSize, edgeWidth)` and keeps its front at `-0.4 × arrowSize` |
 | Hollow `triangle-tee` / `circle-triangle` end arrows | component outlines | supported since round 146; their parts are outlined independently and coverage is combined once |
 | `outerWidth()` with a border | includes the miter overshoot | plain border-inclusive `outerHalf`, so parent boxes can sit sub-pixel smaller |
-| Compound auto-sizing | can include labels | reads child **body** extents only (`compound-sizing-wrt-labels: 'include'` throws) |
+| Compound auto-sizing | can include labels | reads child **body** extents by default; `compound-sizing-wrt-labels: 'include'` adds their labels |
 | `:selected` / `:parent:selected` | default-sheet blocks any later block beats | the same rule, as a `{ when: { selected: true } }` condition in v4's default stylesheet — so naming `background-color` yourself still replaces it, exactly as in v3 |
 | Comparing elements from two instances | answered, inconsistently — `same()` was false but `union()` of 2 + 2 gave 2 and `difference()` gave 0 | **throws.** Element identity is a slot in one store, so v4 refuses rather than inventing a cross-instance identity |
 | The expensive whole-graph algorithms | synchronous | **async** — `pageRank`, `floydWarshall`, `betweennessCentrality`, `closenessCentralityNormalized`, `markovClustering`, `affinityPropagation`, `kMeans`, `kMedoids`, `fuzzyCMeans` and `hierarchicalClustering` return promises; `await` the call, then use the result exactly as in v3 |
@@ -569,7 +569,7 @@ partition — `pageRank`, `katzCentrality`, `floydWarshall`, weighted
 `neighborhoodSimilarity`, `motifCensus`, `simRank`,
 `effectiveResistance`, `markovClustering`, `affinityPropagation` —
 on one worker**, and `'auto'` takes that lane wherever neither the GPU
-nor the pool runs, from a per-family size (64–2048 nodes): the calling
+nor the pool runs, from a per-family size (32–32,768 nodes): the calling
 thread stays free for the run's whole length, and the answer is
 bit-identical to `'cpu'` (the same kernel function runs on both
 sides).  Since round 134 the same holds for `kMeans`, `kMedoids`,

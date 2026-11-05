@@ -23,6 +23,23 @@ depends on id overlap and on which fields changed, so compare it with
 recreation for the application's actual workload instead of treating it as a
 universal faster path.
 
+At 100k elements, in milliseconds, with recreate rows that vary by ~40% run to
+run because of GC placement:
+
+| Id overlap | Recreate (wire) | App-side diff | `patch` (wire) |
+| ---: | ---: | ---: | ---: |
+| 90% | 167.4 | 265.6 | 96.2 |
+| 80% | 236.5 | 314.4 | 145.2 |
+| 70% | 161.2 | 369.2 | 197.9 |
+| 50% | 168.1 | 498.4 | 310.6 |
+| 10% | 230.2 | 777.7 | 522.2 |
+
+A payload equal to the state costs 18–24 ms, one scan. The crossover is about
+70% id overlap: above it a patch is cheaper and keeps every survivor's state;
+below it, a refresh with no state worth keeping should reload (recreating is
+1.8× cheaper at 50% and 2.3× at 10%). A diff written over the public API is
+slower than recreating at every overlap.
+
 ## Queries and collections
 
 Structured query objects test indexed flags and data columns without making a
@@ -72,3 +89,36 @@ dirty style updates, export/readback, memory and allocations. The repository's
 benchmarks record those costs for concrete workloads; their reports are
 measurements of those machines and fixtures, not a performance guarantee or a
 public pass/fail budget.
+
+## Scale limits
+
+Measured on an RX 580 through Chromium, with n = m/4 and each scene in a fresh
+browser (`benchmark/scale-ceiling.mjs`):
+
+| Scene (nodes × edges) | Init | VRAM | JS heap | GPU frame | Outcome |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 1,048,576 × 4,194,305 | 4.0 s | 1,357 MB | 2.47 GB | 23.8 ms | rendered |
+| 2M × 8M | 7.9 s | 1,466 MB | 3.24 GB | 48.4 ms | rendered |
+| 4,194,240 × 16,776,960 | 17.9 s | 2,926 MB | 6.02 GB | 106.2 ms | rendered |
+| 4,194,240 × 16,776,961 | 17.9 s | — | 6.02 GB | — | `cy.ready` rejects with `GpuUnfitError` |
+| 1M × 3M, labelled | 4.4 s | 1,306 MB | 1.81 GB | 32.8 ms | rendered |
+| 2.5M × 2.5M, labelled | 8.3 s | 1,247 MB | 2.94 GB | 30.2 ms | rendered, labels degraded |
+
+The ceiling is 16,776,960 elements per group, and the same number of glyphs per
+label stream, which is about 2M labelled nodes. It is one dispatch's reach,
+65,535 workgroups × 256, rather than a memory limit. A node slot costs 164
+bytes and an edge slot 132. Custom polygons have no such guard: 8-point polygons
+reach their pool's limit at about 1M nodes.
+
+What cannot fit or failed to allocate stops drawing once, with a `gpuerror`
+carrying `degraded`, and the frame stays valid. The order is:
+
+1. `'labels'`: a glyph stream past its limit stops uploading and every label
+   pass stands down. Laid dimensions still reach the model.
+2. `'charts'`, `'images'`, `'curves'`: an oversized blob is replaced by a
+   placeholder and its pass is skipped.
+3. `'gradients'`: gradients draw solid.
+
+A refused core column has nothing to degrade to. The scene holds its last frame
+(`'frames'`), a pending pick or count answers null and an export rejects, until
+a re-mount.

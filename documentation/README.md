@@ -13,7 +13,8 @@ style, events, layouts, animations, extensions and performance. `provisional.md`
 records only design directions the maintainer has already set; it marks
 each one and keeps unresolved contract details visible. It describes no
 callable API. `loading.md` and `exports.md` provide additional v4 detail for
-progressive ingestion and the implemented PNG/JPEG exporters; `style-properties.md`
+progressive ingestion and the implemented PNG/JPEG exporters; `environments.md`
+records the supported environments and their measured limits; `style-properties.md`
 and `layout-options.md` carry the corresponding exhaustive property/default
 and built-in option references.
 

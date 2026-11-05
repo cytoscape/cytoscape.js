@@ -15,6 +15,18 @@ the fixtures need their own controls.
 - **Round 126 measured the next step away: no identifier renaming, no WGSL-aware minifier.**  Every candidate needs a *complete* module (miniray 0.3.1 also cannot parse `array<atomic<u32>>` and panics in its dead-code pass; wgslender 1.4.1 handled all 23 complete shaders), and expanding each shader into its complete module duplicates the fragments (`COMMON`, `SDF`, the curve and arrow code) this representation ships once: the full minified bundle grew +49,960 bytes raw / +12,752 gzipped at best.  Renaming only function locals, fragments kept shared, measured −11% raw but +10% gzipped on the corpus — descriptive names repeat, and gzip was already taking them.  What shipped instead: float literals shortened (`1.0` -> `1.`), and `scripts/const-inline.mjs` splicing an interpolated module-level number (`${SHAPE_SHIFT}u`) into the text as the runtime join would, so the minifier collapses around it.  Re-measure before re-opening; the record is `plan/rounds/*rnd0126*`.
 - **GLSL takes the same transform under a `glsl` tag** (round 126, for the WebGL2 renderer of round 137): block comments do not nest, and a preprocessor line keeps its newline with every whitespace run inside it kept as one space (`#define F(x)` and `#define F (x)` differ).  glslx 0.4.5 was measured against GLSL ES 3.00 and is **not** usable as written — it rejects uniform blocks, `switch` and `uintBitsToFloat`, and renames uniforms and inputs by default — even its `internal-only` mode renames a uniform struct's members, which WebGL looks up by name (`getUniformLocation(p, 'frame.viewport')`).
 
+## Picking resolves in three stages, cheapest first
+
+1. **Nodes pick synchronously on the CPU.**  Positions are CPU-canonical, and a columnar scan replicating the shader's semantics (flooring, plain-disc LOD, shape inside-tests, topmost-slot-wins) answers in ~0.1 ms with no GPU work.
+2. **The last GPU pick tile doubles as a cache.**  While the cursor stays inside it and neither the viewport nor any pick-affecting geometry changed, edge and background answers are instant.  Colour- and opacity-only changes keep the cache.
+3. **Otherwise the GPU draws a 64×64 cursor-centred tile, edges only.**  A pick-specific Frame uniform turns the cull's viewport test into cursor-region culling, O(region) not O(scene).  The tile is read back through a ring of 3 staging buffers, latest wins.  A frame that finds the ring exhausted defers the request to the next frame with a free slot, which adds bounded latency but never a spurious `null`.  `stats().pickDeferrals` counts it.
+
+On ndex-x-large at dpr 2: node hovers ~0 ms, cold background or edge ~7 ms, cached ~0.2 ms.
+
+## The curve budget is priced
+
+`CURVE_SEGS` is 32 quads per curved edge.  24 left 0.384% mismatch with v3 on a many-point round route at zoom 3; 32 takes that to 0.003% while the 25k curved scene stays under the frame budget (9.6 → 13.2 ms on an RX 580).  48 cost 25.7 ms for no measurable gain and was declined, and the dash arc-length loop is O(`CURVE_SEGS`²) per edge.  Interior counts cap at 8 controls and 11 segment points (`MAX_MULTI_CTRL`).  Edge boundaries reuse the arrow shader's approximation tier, and two-sided bands in `test/curve-geometry.test.mjs` fail the build if a deviation moves in either direction.
+
 ## `debug/` — the manual harness
 
 The status site publishes technical documentation and runnable previews.

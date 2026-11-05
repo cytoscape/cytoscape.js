@@ -56,6 +56,18 @@ cy.batch(() => {
 });
 ```
 
+A `cy.load()` is not a transaction: it spans macrotasks and has its own
+lifecycle. Layouts, animations and gestures write outside any batch unless the
+app wraps them. `cy.style(sheet)` in a batch applies at the flush, but the wire
+format carries no style, so an app undoing sheet changes keeps its own sheet
+history.
+
+Snapshot undo takes two lines: `cy.on('batchstart', () =>
+stack.push(cy.serialize()))`, and `cy.patch(stack.pop())` to undo. At 100k
+elements it costs about 27 ms per transaction and 3 MB per history step, and
+restoring costs 18–31 ms. That suits discrete editor actions, but not one
+transaction per pointer move.
+
 ## Core data, viewport and events
 
 `cy.data()` is the graph-level data sidecar; `cy.scratch()` is transient

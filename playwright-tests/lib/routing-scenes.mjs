@@ -451,7 +451,7 @@ const compounds = () => {
       'parent-parent',
       'leaf-parent',
     ],
-    // `border-width: 0` on both sides is not decoration.  src/README.md
+    // `border-width: 0` on both sides is not decoration.  A known deviation
     // attributes v4's smaller parent boxes to v3's node bb picking up the
     // border's miter-corner overshoot, so the obvious reading of any gap
     // here is "that known deviation".  Pinning the border to zero removes

@@ -231,9 +231,9 @@ for (const b of BUNDLES) {
 {
   // stale-bundle warning (the PLAN-documented footgun, in mtime form)
   // Only files that *compile into* the bundle count.  Walking everything under
-  // src/ meant `src/README.md` — which this repo's process rules require
-  // updating on essentially every commit — made the next benchmark run warn
-  // that its bundle was stale when nothing about the code had moved.  A
+  // src/ meant a Markdown file there, updated on essentially every commit,
+  // made the next benchmark run warn that its bundle was stale when nothing
+  // about the code had moved.  A
   // warning that cries wolf on every docs commit is a warning nobody reads.
   // Each bundle is checked against *its own* source tree: comparing v3's
   // UMD against v4's src/ warned on every v4 commit while v3 — frozen

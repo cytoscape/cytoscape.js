@@ -10,8 +10,7 @@ returned in round 63, as the `bypasses` sheet section) — and
 until this file they were pinned by three specs in the algorithms files.
 A decision nothing asserts is a decision that comes back by accident.
 
-Each spec below cites the ledger entry it pins (src/README.md's
-"Design decisions" section and PLAN.md's decided-drops triage).
+Each spec below cites the decided drop it pins.
 
 Three of these rejections did not exist before this pass; the survey
 that produced this file is what found them.  A v3-style

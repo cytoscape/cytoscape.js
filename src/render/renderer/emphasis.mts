@@ -25,7 +25,7 @@ and pass 2 only elements with it, so nothing draws twice and nothing is
 missed.  The second tier gets a fresh depth attachment, because the
 first tier's node prepass would otherwise kill an emphasized edge under
 a dimmed node — the emphasized set is raised above the rest, the one
-boolean elevated tier src/README.md's z-index record logged as the only
+boolean elevated tier the z-index decision logged as the only
 stacking v4 would take.
 */
 

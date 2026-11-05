@@ -276,15 +276,16 @@ describe('status markdown: links and structure', () => {
       '../PLAN.md',
       '../DEVELOPMENT_PROCESS.md',
       '../EXECUTIVE_SUMMARY.md',
+      'README.md',
       '../plan/rounds/deleted.md',
       '../docs/features.csv',
       '../docs/feature-direction.md',
     ]) {
-      expect(links(href, 'src/README.md')).to.equal(false);
+      expect(links(href, 'src/core.mts')).to.equal(false);
       const rendered = renderMarkdown(`[old record](${href})`, {
         root: ROOT,
         sectioned: false,
-        pageFor: (href) => links(href, 'src/README.md'),
+        pageFor: (href) => links(href, 'src/core.mts'),
       });
       expect(rendered.html).to.equal('<p>old record</p>\n');
     }

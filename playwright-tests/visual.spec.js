@@ -5781,7 +5781,7 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    // Known systematic difference (recorded in src/README.md): v3's
+    // Known systematic difference: v3's
     // node bb includes the border's miter-corner overshoot
     // (~(sqrt(2)-1) x border/2 per side on cornered shapes), which
     // compounds pick up as slightly larger parent boxes when children
@@ -7200,8 +7200,7 @@ test.describe('v3-vs-v4 render parity', () => {
     // offset with ROUNDED corners (the recorded round-13 B5 ring-shape
     // deviation), so no dash coordinate can align geometrically
     // different corner paths — those shapes are covered by the
-    // `border-styles` golden instead, and the deviation is recorded in
-    // src/README.md.  This scene pins the family that CAN match.
+    // `border-styles` golden instead.  This scene pins the family that CAN match.
     const elements = [
       { data: { id: 'a' }, position: { x: -50, y: -30 } },
       { data: { id: 'b', wide: 1 }, position: { x: 50, y: -30 } },

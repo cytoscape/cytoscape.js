@@ -216,8 +216,7 @@ compare('cy.fit() x 20 (store scan)', 'call', 20, (cy) => {
 
 // `elementsInBox` takes four numbers, not a box object.  Until round
 // 33.5 this row passed an object, which silently answers the *empty*
-// collection — so the 3.29x premium first published here (and quoted in
-// src/README.md) was measured on a degenerate call that never ran the
+// collection — so the 3.29x premium first published here was measured on a degenerate call that never ran the
 // curve-vs-rect test it names.  Fixed and re-measured; see the round-33.5
 // record in PLAN.md.
 compare('elementsInBox x 20 (half the graph)', 'call', 20, (cy) => {

@@ -1,7 +1,6 @@
 /*
 Round 100.2: the cross-runtime smoke on embedded engines — the release-time
-re-run of the support matrix's Tier-3 rows (`src/README.md`, "Supported
-environments").
+re-run of the support matrix's Tier-3 rows (`documentation/md/environments.md`).
 
     node test/runtimes/engines.mjs --qjs=<path> --hermes=<path> --graaljs=<path>
 

@@ -55,13 +55,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The documents the site publishes, in the order the index lists them. */
 export const DOCUMENTS = [
   {
-    file: 'src/README.md',
-    to: 'design.html',
-    nav: 'design',
-    title: 'Scope and design decisions',
-    blurb: 'What v4 does, what it deliberately does not, and why.',
-  },
-  {
     file: 'MIGRATING.md',
     to: 'migrating.html',
     nav: null,

@@ -81,9 +81,9 @@ export const NO_STATIC_PIXELS = {
   'background-image-crossorigin':
     'a fetch mode — the goldens load same-origin images, where it moves nothing',
   'mid-source-arrow-width':
-    'a hollow stroke width — mid heads are always filled (PLAN.md item 21), and v3 also strokes only a hollow head',
+    'a hollow stroke width — mid heads are always filled, and v3 also strokes only a hollow head',
   'mid-target-arrow-width':
-    'a hollow stroke width — mid heads are always filled (PLAN.md item 21), and v3 also strokes only a hollow head',
+    'a hollow stroke width — mid heads are always filled, and v3 also strokes only a hollow head',
 };
 
 /**
@@ -419,9 +419,9 @@ export const UNMOVABLE = {
  */
 export const INTENDED_DECORATION = {
   'feature-arrows-scalars edges/mid-source-arrow-width':
-    'This row’s match-line mid arrow is filled; mid-arrow width only strokes hollow heads, and v4 mid heads are always filled (src/README.md:8241-8250; PLAN.md item 21).',
+    'This row’s match-line mid arrow is filled; mid-arrow width only strokes hollow heads, and v4 mid heads are always filled.',
   'feature-arrows-scalars edges/mid-target-arrow-width':
-    'This row’s match-line mid arrow is filled; mid-arrow width only strokes hollow heads, and v4 mid heads are always filled (src/README.md:8241-8250; PLAN.md item 21).',
+    'This row’s match-line mid arrow is filled; mid-arrow width only strokes hollow heads, and v4 mid heads are always filled.',
   'feature-arrows-shapes nodes/text-max-width':
     'The arrow-shape fixture captions are short, explicitly line-broken group/value labels; each rendered line is below the scene’s 115 px maximum (debug/feature-scenes-graph.js).',
   'feature-compounds-hulls-exclude nodes/text-max-width':
@@ -441,7 +441,7 @@ export const INTENDED_DECORATION = {
   'feature-compounds-padding-sides nodes/text-max-width':
     'The parent caption is explicitly split into two short lines, both below the 150 px limit (debug/feature-scenes-compounds.js).',
   'feature-compounds-padding-sides parents/padding':
-    'The sides fixture authors padding: 0 and then supplies all four side values; resetting the shorthand to its default 10 leaves those explicit sides in place (debug/feature-scenes-compounds.js; src/README.md:4325).',
+    'The sides fixture authors padding: 0 and then supplies all four side values; resetting the shorthand to its default 10 leaves those explicit sides in place (debug/feature-scenes-compounds.js).',
   'feature-compounds-padding-width-paddingRelativeTo-average nodes/text-max-width':
     'The parent’s “18% padding” and relative-to captions are explicitly split into short lines under 150 px (debug/feature-scenes-compounds.js).',
   'feature-compounds-padding-width-paddingRelativeTo-height nodes/text-max-width':
@@ -455,7 +455,7 @@ export const INTENDED_DECORATION = {
   'feature-compounds-padding-width nodes/text-max-width':
     'The parent’s “18% padding” and relative-to captions are explicitly split into short lines under 150 px (debug/feature-scenes-compounds.js).',
   'feature-edges-loops edges/curve-style':
-    'Every edge in this fixture is a self-loop; v4 constructs loops as loops under every declared curve-style (src/README.md:3836-3844).',
+    'Every edge in this fixture is a self-loop; v4 constructs loops as loops under every declared curve-style.',
   'feature-emphasis-declutter-dimOpacity-0 nodes/label-priority':
     'The overlapping pair is outside the emphasized neighborhood and dim-opacity 0 makes both labels transparent, so their priority cannot change this image (debug/feature-scenes-compounds.js).',
   'feature-emphasis-declutter-dimOpacity-0 nodes/text-max-width':
@@ -505,11 +505,11 @@ export const INTENDED_DECORATION = {
   'feature-shapes-underlays nodes/text-max-width':
     'Each underlay sample has a short two-line shape caption that fits within the authored 125 px maximum (debug/feature-scenes-paint.js).',
   'label-border-styles edges/mid-source-arrow-width':
-    'Mid heads are always filled and width only strokes hollow heads; v4 never renders a hollow mid head (src/README.md:8241-8250; PLAN.md item 21).',
+    'Mid heads are always filled and width only strokes hollow heads; v4 never renders a hollow mid head.',
   'label-border-styles edges/mid-target-arrow-width':
-    'Mid heads are always filled and width only strokes hollow heads; v4 never renders a hollow mid head (src/README.md:8241-8250; PLAN.md item 21).',
+    'Mid heads are always filled and width only strokes hollow heads; v4 never renders a hollow mid head.',
   'self-loops edges/curve-style':
-    'All edges are self-loops; v4 constructs loops as loops under every declared curve-style (src/README.md:3836-3844).',
+    'All edges are self-loops; v4 constructs loops as loops under every declared curve-style.',
 };
 
 /** Every degrade record on disk, sorted by golden name. */

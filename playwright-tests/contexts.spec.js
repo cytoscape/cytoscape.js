@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 Round 100.2: the model tier in the browser's page-less contexts — a
 dedicated worker, a shared worker and a service worker.
 
-Round 100's support matrix (`src/README.md`, "Supported environments")
+Round 100's support matrix (`documentation/md/environments.md`)
 claims T0 — the headless core — in each of them, and this is the gate
 that makes the claim CI's rather than the round's: each context imports
 the page's own bundle and runs the cross-runtime smoke's value

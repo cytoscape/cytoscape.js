@@ -145,7 +145,6 @@ export const NAV = [
   { id: 'debug', href: '/debug/index.html', label: 'Harness' },
   { id: 'benchmark', href: '/benchmark/index.html', label: 'Benchmarks' },
   { id: 'api', href: '/api.html', label: 'API' },
-  { id: 'design', href: '/design.html', label: 'Design' },
   { id: 'goldens', href: '/goldens.html', label: 'Goldens' },
 ];
 

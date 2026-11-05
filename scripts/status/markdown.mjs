@@ -103,8 +103,6 @@ export const HISTORICAL_PATHS = {
   'test/gpu-':
     'AGENTS.md quotes it as the *substitution* the round-42 sweep grepped for, which is why it missed the two spellings above',
   'typescript/tests/gpu': 'the other half of that quoted substitution',
-  'src/render/cpu-pick.mts':
-    "the CPU node pick's home until round 75.4 moved it below the renderer tier (src/cpu-pick.mts) for the headless cy.nodeAt; round 97's record and 76/81's plans quote it as it was",
 };
 
 /**
@@ -139,8 +137,8 @@ export function slugify(text, seen) {
  *
  * @param tokens — marked's top-level token list
  * @param seen — the shared slug counter; pass the same map to the renderer
- * @param maxDepth — 3 by default; `src/README.md` needs h3 to be navigable at
- *   all, its longest h2 section being about a third of the file
+ * @param maxDepth — 3 by default; a long document needs h3 to be navigable at
+ *   all
  */
 export function buildToc(tokens, seen, { maxDepth = 3 } = {}) {
   return tokens

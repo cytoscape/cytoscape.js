@@ -148,8 +148,8 @@ describe('packaging: the tarball', () => {
   });
 
   it('ships the two documents an upgrading consumer needs (round 47)', () => {
-    // These are the other side of the exclusion below: `PLAN.md` and
-    // `AGENTS.md` are the repo's record and must not ship, while the
+    // These are the other side of the exclusion below: `AGENTS.md` is for
+    // contributors and must not ship, while the
     // migration guide and the changelog are exactly what someone who just
     // ran `npm install cytoscape@4` and found their selectors throwing needs
     // to have locally.
@@ -211,11 +211,9 @@ describe('packaging: the tarball', () => {
 
   it('ships exactly the markdown a consumer needs, and nothing else', () => {
     // An **allowlist**, deliberately, and the reason is round 46.5: this spec
-    // used to name the documents that must *not* ship, so
-    // `EXECUTIVE_SUMMARY.md` — a project record in the same category as
-    // `PLAN.md` — shipped to npm the moment it was written, and this spec
-    // stayed green because the new file was not on a list nobody thought to
-    // extend.  `.npmignore` is a denylist too, so the default for any new
+    // used to name the documents that must *not* ship, so a new project
+    // record shipped to npm the moment it was written, and this spec stayed
+    // green because the file was not on a list nobody thought to extend.  `.npmignore` is a denylist too, so the default for any new
     // top-level document is to ship.
     //
     // Inverted: a document added at the root now fails here until someone
@@ -226,7 +224,6 @@ describe('packaging: the tarball', () => {
       'CHANGELOG.md', // what changed in 4.0
       'MIGRATING.md', // how to port a v3 app
       'README.md', // the package front page
-      'src/README.md', // v4's scope and design decisions
     ]);
   });
 

@@ -335,8 +335,7 @@ export const CHART_BAR = 5;
  * Words before the chart values: kind (u32), size (f32), hole (f32),
  * startAngle (f32), direction (u32), opacity (f32), value count (u32),
  * and the resolved bar-domain minimum and maximum (f32). Record refs
- * address u32 words, and zero means no record. See the chart-record
- * contract in src/README.md.
+ * address u32 words, and zero means no record.
  */
 export const CHART_HEADER = 9;
 /** Words per value: one f32 value/stop and one rgba8 word. */

@@ -759,8 +759,8 @@ describe('status site: internal links', function () {
 describe('status site: the stale-bundle check', function () {
   it('counts only files that compile into the bundle', function () {
     // Found by a real false alarm: `benchmark:renderer` warned that the bundle
-    // was stale when the newest thing under src/ was `src/README.md`, a docs
-    // file this repo's process rules require touching on nearly every commit.
+    // was stale when the newest thing under src/ was a Markdown file, a docs
+    // file touched on nearly every commit.
     // A staleness warning that fires on every docs edit is one nobody reads —
     // and this module had inherited the same bug by writing the same walk.
     const dir = mkdtempSync(join(tmpdir(), 'cy-stale-'));

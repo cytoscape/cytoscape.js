@@ -1,6 +1,5 @@
 // Measures JSDoc coverage of the v4 GPU prototype (src), the authoring
-// surface the release documentation is generated from (round 26; see PLAN.md
-// and the "Documenting the source" section of src/README.md).
+// surface the release documentation is generated from (round 26).
 //
 // A *public member* is a member of an exported class whose name does not begin
 // with `_` and which is not marked `private`/`protected`, plus every top-level

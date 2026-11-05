@@ -139,8 +139,7 @@ export interface BatchPending {
 
 /**
  * The Core facade: the familiar synchronous core API over the columnar
- * store (#3486).  See src/README.md for the maintained API scope —
- * viewport, events, graph manipulation, compounds, style/mappers/
+ * store (#3486): viewport, events, graph manipulation, compounds, style/mappers/
  * transitions, layouts, animation, algorithms, image export,
  * mount/unmount.
  */
@@ -876,8 +875,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * costs one scan (~20 ms).  **Below ~70% id overlap recreating is
    * cheaper** (1.8× at 50%, 2.3× at 10%), since removals and adds run
    * per element — reload a low-overlap refresh that has no state worth
-   * keeping.  `benchmark/patch.mjs` and "Patch" in `src/README.md` have
-   * the table.
+   * keeping.  `benchmark/patch.mjs` has the table.
    *
    * @param input — the payload, in definition, columnar or wire form
    * @param options — `{ mode }`: `'reconcile'` (default) or `'merge'`
@@ -940,8 +938,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * its chunk before anything of it is added.
    *
    * **Cost** (`benchmark/progressive.mjs`, ndex-x-large, 19.6k nodes /
-   * 465k edges): see "Progressive ingest" in `src/README.md` for the
-   * first-chunk and total times by chunk count and form.
+   * 465k edges): 5–20 chunks is the useful range, with a small first
+   * chunk.
    *
    * @param source — an async iterable (or iterable) of chunks, each a
    *   definition, columnar or wire payload
@@ -1305,7 +1303,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `click`, `touchstart`, …), for which `pointer*` is the one modern
    * spelling; `mouseover`/`mouseout` do still fire.  A ported v3 handler
    * does nothing at all rather than erroring, so port event names by the
-   * vocabulary in `src/README.md` rather than by trying them.
+   * migration guide rather than by trying them.
    *
    * **Namespaces are exactly that rule, not an exception to it** (round
    * 41.2).  There is no namespace machinery: a type is matched whole, so
@@ -2625,8 +2623,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * patch — ~8 ms at 10k elements, ~50 ms at 100k from the source's
    * write to the clone's `patch` event — so a follower lags by a burst,
    * not a frame, on a large graph.
-   * `benchmark/clone.mjs` and "N viewers" in `src/README.md` have the
-   * numbers.
+   * `benchmark/clone.mjs` has the numbers.
    *
    * @param options — construction options over the carried ones, plus
    *   `follow` (`true` or `{ throttle }`)

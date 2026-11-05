@@ -29,8 +29,8 @@ the decisions a name/count comparison cannot establish. The reproducible
 `api-inventory.json` records each generated member's summary, overload and
 argument description lengths, return and throw coverage, as well as the
 normalized mapping for every v3 member name. `build-api-inventory.mjs`
-regenerates it after `npm run -s docs:api`. `src/README.md` and `MIGRATING.md`
-remain the current design and migration records.
+regenerates it after `npm run -s docs:api`. `MIGRATING.md` remains the current
+migration record.
 
 ## Prose coverage matrix
 
@@ -149,7 +149,7 @@ names or a plausible substitute do not settle the migration decision.
 | --- | --- | --- |
 | `cy.clearQueue`, `eles.clearQueue` | Decided removal: v4 has no animation queue, so there is no queued work to clear. | [Migration guide: animations](../MIGRATING.md#4-animations-sequence-by-promise-not-by-queue); [round 21](../plan/rounds/2026-08-01-11-rnd0021-landed-animation-queue-removal.md). |
 | `eles.restore`, `eles.clone` | Decided removal: removed element references are terminal; graph-level `cy.clone()` is a separate multi-view API. | [Migration guide: removed elements and not ported](../MIGRATING.md#5-removed-elements-are-terminally-dead); [round 106](../plan/rounds/2026-08-20-07-rnd0106-landed-n-viewers-by-cloning.md). |
-| `eles.addClass`, `eles.removeClass`, `eles.toggleClass`, `eles.classes`, `eles.flashClass`, `ele.hasClass` | Decided removal: v4 has no class state or class selectors. Use data, structured queries, predicates and stylesheet conditions according to the use case. | [Migration guide: classes](../MIGRATING.md#2-there-are-no-classes); [source design decisions](../src/README.md#design-decisions-v4-api-direction). |
+| `eles.addClass`, `eles.removeClass`, `eles.toggleClass`, `eles.classes`, `eles.flashClass`, `ele.hasClass` | Decided removal: v4 has no class state or class selectors. Use data, structured queries, predicates and stylesheet conditions according to the use case. | [Migration guide: classes](../MIGRATING.md#2-there-are-no-classes). |
 | `layout.on`, `layout.promiseOn`, `layout.one`, `layout.removeListener`, `layout.removeAllListeners`, `layout.emit` | Decided removal: layout handles are not event emitters; layout lifecycle events are emitted on the core. | [Round 17 event and extension contract](../plan/rounds/2026-08-01-04-rnd0017-landed-event-vocabulary-and-the-extension-contract.md); [v4 layouts](../documentation/md/layouts.md). |
 | `ani.apply`, `ani.applying` | Decided removal: animation progress is read-only and does not support scrubbing; the v4 handle exposes pause, resume and reverse. | [Round 24.3](../plan/rounds/2026-08-01-15-rnd0024-landed-style-transitions-and-animation-controls.md); [v4 animations](../documentation/md/animations.md). |
 | `cy.delay` | Open: the v3 method delayed queued viewport animations. Round 21 removed the queue and says `delay` remains, while the current v4 implementation has delay methods on collections but no core/viewport `cy.delay()`. Decide whether the viewport no-op timeline method is intentionally removed or should be restored; do not imply either answer in prose. | [v3 method](../v3/documentation/md/core/delay.md); [round 21](../plan/rounds/2026-08-01-11-rnd0021-landed-animation-queue-removal.md); current `Core`/`Collection` JSDoc in `src/core.mts` and `src/collection.mts`. |

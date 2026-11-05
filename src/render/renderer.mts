@@ -625,7 +625,7 @@ export class Renderer {
    * parents and edges by compound depth (`zsort.mts`, driven by `z-index`
    * / `z-compound-depth` — both dropped in v4, 2026-08-01), so a deeply
    * nested v3 parent can beat a shallower edge.  v4's flat tier is the
-   * deviation that follows, recorded in `src/README.md`.
+   * deviation that follows.
    */
   async pick(
     x: number,

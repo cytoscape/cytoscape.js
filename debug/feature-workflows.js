@@ -236,7 +236,7 @@
       scene: null,
       widget: null,
       evidence:
-        'src/README.md (the core ships no undo stack; an app can record transactions and replay cy.patch); plan/rounds/2026-10-18-01-rnd0149-plan-manual-feature-demos-and-golden-coverage-audit.md (do not implement an undo manager; snapshot cost is evidence only)',
+        'An app can implement undo by recording transactions and replaying cy.patch. Snapshot timings measure the cost of that approach.',
     },
     {
       family: 'layout-callback-recipes',

@@ -25,8 +25,8 @@ export function git(root, ...args) {
  * Extensions that end up in a bundle.
  *
  * The staleness comparison is only meaningful over these.  Walking *every*
- * file under `src/` counts `src/README.md`, which this repo's process rules
- * require updating on essentially every commit — so the "bundle is stale"
+ * file under `src/` counts any Markdown file there, updated on essentially
+ * every commit — so the "bundle is stale"
  * tile would light up after a docs edit, when nothing about the code had
  * moved.  `benchmark/render-bench.mjs` had the identical bug and this module
  * inherited it by writing the same walk from scratch.

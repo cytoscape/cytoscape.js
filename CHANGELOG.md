@@ -66,8 +66,7 @@ that compile and then behave differently.
   ends in `batchend` (no rollback).  They are the hooks an app's undo
   stack records against; v4 ships no stack, and `benchmark/undo-cost.mjs`
   prices the snapshot one at 100k elements (`cy.serialize()` 27 ms and
-  3.07 MB a step, `cy.patch()` back 18–31 ms) — see "Undo: the snapshot
-  price" in `src/README.md`.
+  3.07 MB a step, `cy.patch()` back 18–31 ms) — see `documentation/md/core.md`.
 - **Device limits, `GpuUnfitError` and `gpuerror`** (round 138, PLAN.md
   items 34–36).  Every device requests its adapter's own buffer and
   dispatch limits (the default 128 MiB storage binding blanked every
@@ -874,7 +873,7 @@ Accepted differences from v3's rendering and semantics — arrow tips on
 approximate boundaries for some shapes, outline
 dash phase on polygon-family shapes, a conservative edge-label bounding term, no
 decimation on the curved edge stream, and others — are enumerated in
-`src/README.md` under "Known deviations from v3". Each is recorded where the
+`MIGRATING.md`. Each is recorded where the
 feature is described, with the reason.
 
 One is worth naming here because it is visible in ordinary styling: v3 makes

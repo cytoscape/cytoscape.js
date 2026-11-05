@@ -1221,7 +1221,7 @@ export const NOT_GESTURES = {
   keyboard:
     'src/ listens for no key events; modifiers are read off pointer and wheel events',
   'v3-names':
-    'vmouse*, mousedown, click and touchstart never fire in v4 (src/README.md); mouseover / mouseout do',
+    'vmouse*, mousedown, click and touchstart never fire in v4; mouseover / mouseout do',
 };
 
 /**

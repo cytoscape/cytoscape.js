@@ -77,8 +77,7 @@ remain available too. v4 accepts arbitrary custom names, so it does not reject
 a misspelling or a name that no implementation emits. Such a listener
 registers but never fires unless application code emits that exact name. The
 curated interaction and model event names are also pinned by the gesture
-inventory in `playwright-tests/lib/gesture-traces.mjs` and the event record in
-`src/README.md`.
+inventory in `playwright-tests/lib/gesture-traces.mjs`.
 
 Namespaces are not parsed: `'tap.ns'` is one literal type, not a `tap` listener
 with namespace metadata. `emit('tap')` does not reach a `'tap.ns'` handler,

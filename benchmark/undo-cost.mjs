@@ -9,8 +9,8 @@
 //   node benchmark/undo-cost.mjs --ops 5000        # inverse-log ops per row
 //   node --import tsx benchmark/undo-cost.mjs --src   # through src/ (tsx)
 //
-// Measured for round 139 (i9-9900K, Node 24.18): the numbers and what
-// they imply are in src/README.md, "Undo: the snapshot price".
+// Measured for round 139 (i9-9900K, Node 24.18): the numbers are in
+// documentation/md/core.md, and what they imply in docs/feature-direction.md.
 //
 // The graph is round 107's shape (benchmark/patch.mjs): n nodes (a
 // quarter of the elements) and 3n edges, nodes carrying label / score /

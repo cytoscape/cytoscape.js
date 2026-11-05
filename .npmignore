@@ -39,12 +39,8 @@ tsconfig.types-test.json
 
 # repo docs that are not the package's
 /documentation
-PLAN.md
-plan
 docs
-EXECUTIVE_SUMMARY.md
 AGENT_TOOLING.md
-DEVELOPMENT_PROCESS.md
 AGENTS.md
 CLAUDE.md
 CONTRIBUTING.md

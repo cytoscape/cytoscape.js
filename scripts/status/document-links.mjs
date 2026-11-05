@@ -7,6 +7,7 @@ const RETIRED_DOCUMENTS = new Set([
   'PLAN.md',
   'DEVELOPMENT_PROCESS.md',
   'EXECUTIVE_SUMMARY.md',
+  'src/README.md',
   'docs/feature-direction.md',
   'docs/features.csv',
 ]);

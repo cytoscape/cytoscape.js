@@ -1,4 +1,4 @@
-// The renderer's side of round 138 (PLAN.md items 35–36): the device
+// The renderer's side of round 138: the device
 // pre-flight at init, the fit it reports to the model, and the
 // degradation order — what the renderer stops drawing when a buffer
 // does not fit the device or the device refuses it.

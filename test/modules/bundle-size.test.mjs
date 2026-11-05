@@ -53,8 +53,7 @@ within 0.4% of its ceiling.  The minified rows still clear theirs
 left where they are.**  The rounds since landing grew every slim build
 8–9% (rounds 132–141), so the gzip rows stood 0.2–1.4% under
 their ceilings — `cytoscape-headless.esm.min.mjs` at 177,594 of 178,000.
-Round 126's build transforms (the constant tables inlined, PLAN.md item
-63; shader constants spliced; floats shortened) took back 8.8–9.1 KB
+Round 126's build transforms (the constant tables inlined; shader constants spliced; floats shortened) took back 8.8–9.1 KB
 raw and 3.2–3.3 KB gzipped per minified artifact:
 
   cytoscape-headless.esm.min.mjs       562,015 / 174,366  (was 570,845 / 177,594)

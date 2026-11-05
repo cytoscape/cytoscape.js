@@ -4,7 +4,7 @@ Round 112.1: the DAG fixture set for the layout-quality harness.
 
   node benchmark/fixtures/dag/derive.mjs   regenerate every fixture JSON
 
-The harness ("comparable to dagre" as a measured bar, PLAN.md item 49)
+The harness ("comparable to dagre" as a measured bar)
 needs inputs whose shape is *argued for*, not assumed, so each fixture
 here is either real or a deterministic generator whose parameters are
 stated:

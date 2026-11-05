@@ -168,7 +168,7 @@ export function layoutPositions(
 
   if (options.animate) {
     const anis: AnimationHandle[] = [];
-    // round 144 (PLAN.md item 68): the tween is one column animation —
+    // round 144: the tween is one column animation —
     // every animated node's target in one array, one capture, one CPU
     // loop a tick and one GPU registration — where it was one animation
     // per node, which at 20k nodes starved the frame.  Its nodes stay

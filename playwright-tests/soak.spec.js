@@ -2,7 +2,7 @@ import { test, expect } from './lib/shared-page.mjs';
 import { soakInPage, trend } from './lib/renderer-soak.mjs';
 
 /*
-The renderer soak tier (round 138, PLAN.md item 34).  `test:soak` churns
+The renderer soak tier (round 138).  `test:soak` churns
 the model under `--expose-gc`; nothing churned the GPU side.  These specs
 churn it and read the renderer's own allocation ledger (`cy.stats().gpu`
 — every buffer and texture the device creates, counted at creation and

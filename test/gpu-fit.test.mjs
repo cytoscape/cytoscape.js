@@ -10,7 +10,7 @@ import {
 } from '../src/device-fit.mjs';
 
 /*
-Round 138 (PLAN.md items 35–36): growth past the mounted device's limits
+Round 138: growth past the mounted device's limits
 makes `cy.add()` throw a `GpuUnfitError`, the store unchanged.
 
 The renderer reports its device's fit to the core (`cy._gpuFit`) once

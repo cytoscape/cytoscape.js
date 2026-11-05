@@ -29,8 +29,7 @@
       // destroyInstance per (scene, side, labels) combination.
       //
       // Frame sampling: the drive loop calls cy.panBy() every rAF (the
-      // model behind the "continuous-pan steady state" numbers in
-      // PLAN.md).  Wall frame time is the rAF-to-rAF delta per *rendered*
+      // model behind the "continuous-pan steady state" numbers).  Wall frame time is the rAF-to-rAF delta per *rendered*
       // frame — on the gpu side rendered frames come from
       // renderer.stats().frames (backpressure may skip rAF ticks), on the
       // v3 side the synchronous canvas draw runs inside the tick, so the
@@ -529,7 +528,7 @@
           // across runs (and, in one process, across scenes) with no relation
           // to the commit, and the comparison ranked that at +152%.  The old
           // sampler was already yielding 120 of 121 frames, so the dedupe was
-          // never the cause.  PLAN.md's 65.11 entry carries the open question.
+          // never the cause.
           let lastReadings = -1;
           let lastGpu = -1;
           let warnedNoReadings = false;

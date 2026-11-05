@@ -17,7 +17,7 @@
 // to check it.  What it measures is the other half, which nothing has:
 // what the phased walk costs **when it does apply**, as the same
 // position write on an orphan node and on a node two ancestors deep, in
-// one graph.  The answer includes a finding — see the record in PLAN.md:
+// one graph.  The answer includes a finding — see the record:
 // the phased walk runs even when *nothing is listening*, so a compound
 // child does not get the listener-gated fast path that every bulk-write
 // number in mutators.mjs rests on.

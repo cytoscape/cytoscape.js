@@ -24,7 +24,7 @@ import { TWEEN_COL } from '../../src/animation.mjs';
 import { PROP } from '../../src/style-props.mjs';
 
 /*
-Round 126.5 (PLAN.md item 63): the build-time inlining of the constant
+Round 126.5: the build-time inlining of the constant
 tables and the shader constants, `scripts/const-inline.mjs`.
 
 It is a transform between the source and every bundle, so it gets the
@@ -142,7 +142,7 @@ export const NEG = -2;
 export const LIMIT = 1.5e3;
 `;
 
-describe('const-inline (round 126.5, PLAN.md item 63)', () => {
+describe('const-inline (round 126.5)', () => {
   describe('readTable', () => {
     it('reads each real table exactly as the runtime has it', () => {
       const astOf = treeAsts();

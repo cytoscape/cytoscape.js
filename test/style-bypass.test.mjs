@@ -4,8 +4,8 @@ import cytoscape from '../src/index.mjs';
 /*
 Round 63: per-element bypasses — the `bypasses` stylesheet section
 (id-keyed constants applied over the resolved sheet) and the v3 sugar
-methods over it.  The design record is the round-63 plan in PLAN.md;
-the contract in one line: a bypass beats everything (user block and
+methods over it.
+The contract in one line: a bypass beats everything (user block and
 default-sheet state conditionals included), is an id-keyed
 *declaration* (it survives remove/re-add and may name an id that does
 not exist yet), exports as its own sheet section, and is replaced by a

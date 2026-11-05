@@ -1,6 +1,5 @@
 /*
-The renderer's own GPU allocation ledger (round 138, PLAN.md items 34
-and 36).
+The renderer's own GPU allocation ledger (round 138).
 
 WebGPU exposes no memory meter — Dawn reports nothing, and radv spills
 device memory to system RAM, so real exhaustion raised no error at all

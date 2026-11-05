@@ -6,7 +6,7 @@ params) labels, and round 25.5 leans on it for a font-size tween's
 per-tick rebuild.  It was an unbounded `Map` that only a font change
 cleared — so a session that churns labels (every add brings a text the
 memo has not seen, every remove leaves one behind) grew it without end.
-The renderer soak (PLAN.md item 34) measured it: ~20 entries and ~15 KB
+The renderer soak measured it: ~20 entries and ~15 KB
 of reachable heap per churn cycle, linear over 3,000 cycles, with the
 GPU ledger flat.
 

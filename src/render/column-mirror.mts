@@ -27,7 +27,7 @@ GPU storage-buffer mirror of the CPU-canonical columns.
   frames keep their bindings valid.  `version` bumps so pipelines rebuild
   their bind groups lazily.
 
-Round 138 (PLAN.md item 36, the degradation order's third step):
+Round 138 (the degradation order's third step):
 
 - **The gradient columns are lazy.**  `node.gradient` and `edge.gradient`
   are 32 bytes a slot — the widest column in both groups, allocated for

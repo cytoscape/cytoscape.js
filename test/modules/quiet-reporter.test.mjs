@@ -12,7 +12,7 @@ to "short"), and red is asserted to carry the failing test's name and
 assertion message — a quiet reporter that swallows failures is
 strictly worse than the noise it replaced.  Run once with the
 reporter's failure branch broken (`yield` dropped from `test:fail`) to
-prove the red specs can fail; recorded in PLAN.md.
+prove the red specs can fail.
 */
 
 const REPORTER = fileURLToPath(

@@ -1,5 +1,5 @@
 // Measures how much of the v4 GPU prototype's *error contract* the Node and
-// Bun public suites actually run (round 30; see PLAN.md's round-30 plan).
+// Bun public suites actually run (round 30).
 //
 // v4 fails loudly by decided design — an unknown sheet key, an unknown style
 // property, an unknown query key and an unknown boundingBox() option all
@@ -10,7 +10,7 @@
 //
 // Since round 37.1 it is a **gate**, at the floor the fifth design sitting
 // chose: zero tolerance for a reachable site the suite never runs. The
-// call it was waiting on (PLAN.md's "Open calls for the maintainer", item 8)
+// call it was waiting on (the coverage-floor open call)
 // was taken on 2026-08-04, by which point round 36.4 had already finished the
 // browser tier, so the reading was 0 and the gate held the day it was written.
 //

@@ -1,6 +1,6 @@
 /*
 Build-time inlining of the spelled-once vocabularies and the shader
-constants (round 126; PLAN.md item 63).
+constants (round 126).
 
 The problem it answers, measured by round 127: spelling every column id
 and style property name once — `COL.NODE_POSITION`, `PROP.BACKGROUND_COLOR`
@@ -44,7 +44,7 @@ Measured at landing (2026-09-29): 1,520 table sites in the full build;
 the full minified ESM 8,908 bytes smaller raw and 3,428 gzipped, more
 than round 127's recorded cost (+8.8 KB / +2.7 KB), since the tables no
 longer ship at all.  The shader-constant splice is measured on the round
-record (`plan/rounds/*rnd0126*`).
+record.
 */
 
 import { readFileSync } from 'node:fs';

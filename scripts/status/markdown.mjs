@@ -8,18 +8,18 @@
 // Four things this does that a regex over the text could not, and the reason
 // the TOC is built from marked's token stream rather than from `/^#{2,3} /gm`:
 //
-//   1. `PLAN.md` contains a fenced block whose lines begin with `#`.  A regex
+//   1. A document can hold a fenced block whose lines begin with `#`.  A regex
 //      TOC lists it as a heading — and is *nearly* right otherwise, which is
 //      the worst failure mode there is.
-//   2. Slugs must dedupe, because that file has repeated headings, and the
+//   2. Slugs must dedupe, because a document can repeat headings, and the
 //      TOC's slug and the heading's `id` must be produced by the same call
 //      sequence or they drift apart.  One shared `seen` map is the fix.
 //   3. A rooted repo path in a code span is checked against the tree and
 //      linked — AGENTS.md's own prescription after a docs sweep missed four
 //      paths by grepping for spellings it had thought of.
-//   4. `PLAN.md` is 724 KB.  Grouping the token stream at `h2` boundaries lets
+//   4. A long document is slow to lay out.  Grouping the token stream at `h2` boundaries lets
 //      each section carry `content-visibility: auto`, so a browser skips
-//      layout and paint for the ~80 sections that are offscreen.
+//      layout and paint for the sections that are offscreen.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -109,7 +109,7 @@ export const HISTORICAL_PATHS = {
  * GitHub-shaped slug, deduped against `seen`.
  *
  * The `seen` map must be shared between the TOC and the heading renderer:
- * `PLAN.md` repeats headings, and two independent counters would number them
+ * A document can repeat headings, and two independent counters would number them
  * differently, leaving TOC entries pointing at anchors that do not exist.
  */
 export function slugify(text, seen) {
@@ -122,7 +122,7 @@ export function slugify(text, seen) {
       // one hyphen per space, not per run: GitHub does not collapse, and an
       // em dash between words leaves two spaces and so two hyphens.  Matching
       // it exactly is what makes a link written against GitHub's rendering of
-      // PLAN.md resolve here too.
+      // the same document resolve here too.
       .replace(/\s/g, '-') || 'section';
 
   const n = seen.get(base) ?? 0;
@@ -221,8 +221,8 @@ export function renderMarkdown(
     code(token) {
       const lang = (token.lang ?? '').trim().split(/\s+/)[0];
 
-      // an unlabelled fence is escaped, never guessed at.  PLAN.md's one fence
-      // has no language, and `highlightAuto` on it would colour prose as code
+      // an unlabelled fence is escaped, never guessed at: `highlightAuto` on
+      // one would colour prose as code
       if (lang !== '' && hljs.getLanguage(lang)) {
         const { value } = hljs.highlight(token.text, {
           language: lang,
@@ -237,9 +237,8 @@ export function renderMarkdown(
 
     codespan(token) {
       // `token.text` is the RAW span content — marked does not escape it, and
-      // overriding this renderer takes its escaping with it.  PLAN.md contains
-      // a code span holding `<script>`, so an unescaped one opened a real
-      // script element and every page after it stopped working.
+      // overriding this renderer takes its escaping with it.  An unescaped
+      // code span holding `<script>` opened a real script element and every page after it stopped working.
       const raw = token.text;
       const safe = esc(raw);
 
@@ -304,11 +303,8 @@ export function renderMarkdown(
 /**
  * Group the token stream at `h2` boundaries and wrap each run in a section.
  *
- * This exists for `PLAN.md` — 837 KB of rendered HTML in one page, which is
- * the right call (browser find across the whole development record is what
- * that document is *for*, and splitting it would destroy the site's only
- * search).  `content-visibility: auto` on each section is what makes one page
- * affordable: the browser skips layout and paint for everything offscreen.
+ * This exists for very long documents: each section can carry
+ * `content-visibility: auto`, so a browser skips the offscreen ones.
  */
 function sectionize(tokens, marked) {
   const groups = [];

@@ -148,7 +148,7 @@ describe('gpu/batch', function () {
 });
 
 /*
-Round 139 (PLAN.md item 41, the alpha part): the transaction events.
+Round 139: the transaction events.
 `batchstart` fires at the outermost open, `batchend` at the outermost
 close after the flush — the transaction's last event, after a patch's
 summary.  Each spec asserts an order or a count the emission decides, so

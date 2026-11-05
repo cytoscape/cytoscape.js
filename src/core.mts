@@ -562,7 +562,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   tracker already coalesces per microtask, after the batch's synchronous
   block.
 
-  Transaction events (round 139, PLAN.md item 41): the outermost pair is
+  Transaction events (round 139): the outermost pair is
   a transaction, bracketed by `batchstart` and `batchend` on the core —
   the hooks an app's undo stack records against.  batching.mts carries
   the ordering contract.
@@ -1439,7 +1439,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * none: `cy.emit( 'myevent' )` runs handlers registered for `'myevent'`,
    * and the same holds on elements.  Names v4 itself never emits are
    * therefore legal to register and simply never fire — see `on()` for which
-   * those are, and PLAN.md's open-call record for why no denylist exists.
+   * those are.
    *
    * @param events — one or more space-separated event names, or an event
    *   props object

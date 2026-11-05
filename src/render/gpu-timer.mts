@@ -46,8 +46,8 @@ export class GpuTimer {
    * Stated precisely, because 65.11 first claimed more than this: on the
    * scenes measured, the value-keyed sampler was already yielding ~one sample
    * per frame (120 of 121), so removing it did *not* explain the peak-slot
-   * device row's flip between 0.46 and 1.17 ms.  That remains open; see
-   * PLAN.md's 65.11 entry, whose leading hypothesis is that `read()` below
+   * device row's flip between 0.46 and 1.17 ms.  The leading hypothesis is that
+   * `read()` below
    * reports a span over fewer passes in the fast mode.
    */
   readings: number;

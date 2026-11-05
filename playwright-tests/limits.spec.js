@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { decodePng } from './lib/image-diff.mjs';
 
 /*
-Device limits and allocation failure (round 138, PLAN.md items 35–36),
+Device limits and allocation failure (round 138),
 in the browser: the limits every device is requested with, the boundary
 `cy.add()` refuses to cross — read from `device.limits`, never a
 hard-coded count — and the degradation order when a buffer does not fit

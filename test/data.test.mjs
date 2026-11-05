@@ -409,7 +409,7 @@ describe('gpu/data', function () {
 
   describe('the whole-object data() cache (round 62.4)', function () {
     // Two calls with no write between them return the *same object* —
-    // a deliberate public-surface change, logged in PLAN.md beside the
+    // a deliberate public-surface change, logged beside the
     // round-34.2 elements() memo it mirrors.  v3 goes further and hands
     // out its live internal object; v4's snapshot is refreshed by the
     // next write anywhere in the sidecar.

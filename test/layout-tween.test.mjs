@@ -3,7 +3,7 @@ import cytoscape from '../src/index.mjs';
 import { canDragImpl } from '../src/interact/pointer-press.mjs';
 
 /*
-Round 144 (PLAN.md item 68): an animated layout's tween is one column
+Round 144: an animated layout's tween is one column
 animation — every node's start and end in one write, one registration
 and one upload on the device — where it was one animation per node,
 which at 20k nodes drew two frames a second on the same-thread host.

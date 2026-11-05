@@ -1,4 +1,4 @@
-// Compile-only test for typed element data (round 140, PLAN.md item 45):
+// Compile-only test for typed element data (round 140):
 // `cytoscape<NodeData, EdgeData>( … )` flows the application's shapes
 // through `data()`, the collections and element handles, the events, the
 // add/patch/load/clone payloads, the queries and the stylesheet's field

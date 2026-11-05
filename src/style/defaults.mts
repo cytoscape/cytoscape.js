@@ -247,8 +247,7 @@ interface EdgeComputed {
   sourceArrowWidth: number | 'match-line' | { percent: number };
   targetArrowWidth: number | 'match-line' | { percent: number };
   /** mid-source/-target-arrow-width (round 76): v3's hollow-stroke
-   * width for the mid heads.  Mid heads are always filled (PLAN.md item
-   * 21), and v3 reads the width only when it strokes a hollow head, so
+   * width for the mid heads.  Mid heads are always filled, and v3 reads the width only when it strokes a hollow head, so
    * it draws nothing in either library — accepted, bypassable and read
    * back (resolved against the edge width, as the end widths are), never
    * stored in a column */

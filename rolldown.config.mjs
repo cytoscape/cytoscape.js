@@ -87,7 +87,7 @@ const licenseHeaderOptions = {
 /**
  * The source transforms every bundle gets, in order (round 126): the
  * constant vocabularies and the shader constants inlined from the AST
- * (`scripts/const-inline.mjs`, PLAN.md item 63), then the shader
+ * (`scripts/const-inline.mjs`), then the shader
  * literals minified (`scripts/wgsl-minify.mjs`, round 52).  Both run in
  * development builds too, so the Playwright projects exercise what ships.
  *

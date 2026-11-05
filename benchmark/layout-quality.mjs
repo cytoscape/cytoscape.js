@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
 Round 112.1: the layout-quality harness — "comparable to dagre" as a
-measured bar (PLAN.md item 49's required first measurement).
+measured bar.
 
   npm run benchmark:layout-quality              all engines, all fixtures
   node benchmark/layout-quality.mjs --fixture deps --engine dagre

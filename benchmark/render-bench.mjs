@@ -1,5 +1,5 @@
 // Renderer benchmark runner: drives render-bench.html in Chromium via
-// Playwright, replaying the interactions behind PLAN.md's recorded
+// Playwright, replaying the interactions behind the recorded
 // renderer numbers — continuous-pan steady state (fit-all / zoomed-in
 // 20× / far-zoom, labels off and on), hover-while-panning pick latency,
 // one-shot costs (init, columnar init, full png export), and the
@@ -198,7 +198,7 @@ const PAN_VIEWS = [
   ['zoomed-in', 'frame: pan zoomed-in 20×'],
   ['far-zoom', 'frame: pan far-zoom ÷8'],
 ];
-const LABEL_VIEWS = PAN_VIEWS.slice(0, 2); // fit-all + zoomed-in, as PLAN.md's label table
+const LABEL_VIEWS = PAN_VIEWS.slice(0, 2); // fit-all + zoomed-in, as the recorded label table
 
 // -- cli ---------------------------------------------------------------------
 const argv = process.argv.slice(2);
@@ -229,7 +229,7 @@ for (const b of BUNDLES) {
 }
 
 {
-  // stale-bundle warning (the PLAN-documented footgun, in mtime form)
+  // stale-bundle warning (a known footgun, in mtime form)
   // Only files that *compile into* the bundle count.  Walking everything under
   // src/ meant a Markdown file there, updated on essentially every commit,
   // made the next benchmark run warn that its bundle was stale when nothing

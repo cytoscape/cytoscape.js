@@ -13,7 +13,7 @@ floating scores carry tolerances (WGSL is f32).
 These are live comparisons, not goldens — the round-27 lesson: a golden
 answers "did this change", a parity diff answers "do the two executors
 agree *now*".  Each spec fails when its kernel is degraded (verified by
-control runs — see the round-65 record in PLAN.md).
+control runs).
 
 Soft-skips when no adapter can be acquired, like every GPU spec; the
 instances here are headless (algorithms need no canvas), so the specs

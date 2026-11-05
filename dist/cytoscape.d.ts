@@ -9729,7 +9729,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * none: `cy.emit( 'myevent' )` runs handlers registered for `'myevent'`,
    * and the same holds on elements.  Names v4 itself never emits are
    * therefore legal to register and simply never fire — see `on()` for which
-   * those are, and PLAN.md's open-call record for why no denylist exists.
+   * those are.
    *
    * @param events — one or more space-separated event names, or an event
    *   props object

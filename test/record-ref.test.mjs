@@ -6,7 +6,7 @@ import { COL, REF_OFFSET_FLOATS } from '../src/contract.mjs';
 
 /*
 The background-image record reference still packs a 24-bit offset
-(round 145, PLAN.md item 73's latent defect). A pool past 2^24 floats
+(round 145). A pool past 2^24 floats
 used to OR offset bits into the image count, so readback and drawing
 could use a wrong record. These specs pin the store's saturation and
 readback, the compaction rewrite, and the renderer's degradation at the

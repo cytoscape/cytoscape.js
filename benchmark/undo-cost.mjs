@@ -1,4 +1,4 @@
-// Round 139's measurement (PLAN.md item 41, "first measurement"): what a
+// Round 139's measurement: what a
 // snapshot undo costs at 100k elements — bytes and milliseconds to take a
 // snapshot, and to restore one — and, beside it, the per-operation price
 // of the inverse-operation log, the other fork.

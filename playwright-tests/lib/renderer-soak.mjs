@@ -1,5 +1,5 @@
 /*
-The renderer soak (round 138, PLAN.md item 34): churn the GPU side and
+The renderer soak (round 138): churn the GPU side and
 read the renderer's own allocation ledger (`cy.stats().gpu`), which
 counts every buffer and texture its device creates and destroys — Dawn
 exposes no memory meter, so the instrumentation is the renderer's.

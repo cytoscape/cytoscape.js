@@ -1,6 +1,6 @@
 // Round 25.6: what geometry tweens cost at scale — gpu-only, headless.
 //
-// The design claim under test (PLAN.md, round 25): a geometry tween is
+// The design claim under test: a geometry tween is
 // a plain CPU column write per tick plus its invalidation cascade —
 // label re-anchor for node size, ride writes for edge width, the
 // auto-bounds re-derive for padding, the sidecar rewrite for

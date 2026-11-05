@@ -2,8 +2,7 @@ import { expect } from 'chai';
 import { audit, PUBLIC_API } from '../scripts/jsdoc-coverage.mjs';
 
 /*
-Round 26: JSDoc is the documentation source of truth for v4 (PLAN.md
-round 26, design call 1) — the release documentation is generated from
+Round 26: JSDoc is the documentation source of truth for v4 — the release documentation is generated from
 these comments rather than hand-written into a parallel markdown tree,
 so the comments have to actually exist and stay existing.
 

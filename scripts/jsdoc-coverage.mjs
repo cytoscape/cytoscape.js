@@ -552,7 +552,7 @@ export function auditThrowTags(file) {
  * } ] }` — arguments carry a description the generator emits, so a missing
  * `@param` is a hole in the release documentation rather than only in editor
  * hover text.  (There is no return field in that shape, which is why
- * `@returns` is not audited here; see PLAN.md round 32.)
+ * `@returns` is not audited here.)
  *
  * Overload-aware in the same way as `auditFile`: each overload signature is
  * documented separately and the implementation signature closing a run of
@@ -812,8 +812,7 @@ const VOID_RETURN_RE = /^(?:void|Promise\s*<\s*void\s*>|undefined|never|this)$/;
  * `@param` is a hole in the generated release documentation while a missing
  * `@returns` is editor hover text in `dist/cytoscape.d.ts`. Round 36
  * wrote the tags and kept that boundary exactly where round 32 drew it,
- * leaving the ratchet as a policy call beside the one PLAN.md's open call 8
- * held open for test coverage. The fifth design sitting (2026-08-04) took
+ * leaving the ratchet as a policy call beside the one held open for test coverage. The fifth design sitting (2026-08-04) took
  * both: this audit **gates at 276/276** since round 37.1, `test/
  * jsdoc-coverage.mjs` holding it beside the `@throws` and `@param`
  * rules — hover text is shipped surface, and a complete tail that nothing

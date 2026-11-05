@@ -7,7 +7,7 @@ import {
 } from '../../src/gpu/gpu-ledger.mjs';
 
 /*
-Round 138: the renderer's allocation ledger (PLAN.md items 34 and 36),
+Round 138: the renderer's allocation ledger,
 against a mock device — the counting, the destroy wrap, the error scopes
 and the uncaptured-error listener.  The browser half (a real device, the
 soak and its leaked-buffer control) is playwright-tests/soak.spec.js.

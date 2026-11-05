@@ -22,8 +22,7 @@ than ambient noise.
 The row that matters most for round 55 is `cy.style(...)` re-apply.  v4
 resolves arrow shape, scale, fill and colour per edge on the style write,
 and that is where a CPU-computed line trim would land if the in-shader
-derivation is ever swapped out for the logged alternative (PLAN.md, round
-55's carrier note).  If that row does not move when the trim work changes,
+derivation is ever swapped out for CPU-side trim.  If that row does not move when the trim work changes,
 the trim is free on the CPU, which is the claim this suite exists to
 check.
 

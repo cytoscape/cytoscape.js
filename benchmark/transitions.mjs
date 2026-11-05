@@ -1,6 +1,6 @@
 // Round 24.2: what style transitions cost at scale — gpu-only, headless.
 //
-// The design claim under test (PLAN.md, round 24): a whole-channel
+// The design claim under test: a whole-channel
 // transition stays in the cost class of the whole-channel re-derive it
 // replaces — the diff, restore and bulk-tween spawn add a constant
 // factor, never a new complexity class — and an explicit mapper domain

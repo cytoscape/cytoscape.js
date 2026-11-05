@@ -33,7 +33,7 @@ tracked and refreshed by `npm run release`.  Whether the release actually ran
 before publish is release-workflow business (round 50), not a property of the
 source tree — so this file proves that a `npm run dist` *would* produce every
 path the manifest names, which is the part a source-tree gate can honestly
-own.  See the round-44 record in PLAN.md.
+own.
 */
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));

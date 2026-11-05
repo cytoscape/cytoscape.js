@@ -3,8 +3,7 @@ import { GenerationalMemo } from '../../src/render/shape-memo.mjs';
 import { SHAPE_MEMO_GENERATION } from '../../src/render/label-layer.mjs';
 
 /*
-Round 138: the label shaping memo is bounded.  The renderer soak (PLAN.md
-item 34) found it unbounded — a session churning labels left every text
+Round 138: the label shaping memo is bounded.  The renderer soak found it unbounded — a session churning labels left every text
 it had ever shaped in a Map only a font change cleared, ~15 KB of
 reachable heap per churn cycle.  These specs hold the bound and the
 working-set promise; the soak's heap figure is the browser half

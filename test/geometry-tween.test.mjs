@@ -15,7 +15,7 @@ value (v3's behaviour) — unlike leased paint/position tweens.
 re-anchors the label (the cascade hole the style engine's same-pass
 writeLabel used to paper over) and drives compound auto-bounds per
 tick; the CMPD excursion bound stays fresh through the parent's own
-materialization (the containment argument — see PLAN.md round 25).
+materialization (the containment argument).
 
 Ticks drive deterministically via cy._animations.tick(now), as in
 test/animation.test.mjs.

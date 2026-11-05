@@ -6465,7 +6465,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
     // Both libraries round the caps since round 88; the bound absorbs
     // the band-width formula (v3 strokes 2 x padding, v4 width + 2 x
-    // padding — PLAN.md item 27, kept) while the stroke body must
+    // padding) while the stroke body must
     // agree.  The close-up layer scenes cancel that term instead.
     const elements = [
       { data: { id: 'a' }, position: { x: -120, y: -60 } },
@@ -8502,7 +8502,7 @@ test.describe('v3-vs-v4 render parity', () => {
     // underlay and measured everything but the trim — overlapping big
     // heads land on the recorded erase-overlap deviation (3.160%), and
     // v3's underlay band is 2 x padding wide where v4's is width +
-    // 2 x padding (PLAN.md item 27, found by this scene's second
+    // 2 x padding (found by this scene's second
     // draft: 7.105%, all of it band-width and round caps).
     const { v3Style, v4Style } = closeUpSheets(CLOSE_UP_NODE, {
       width: 4,
@@ -8531,7 +8531,7 @@ test.describe('v3-vs-v4 render parity', () => {
    * Round 88: the edge-layer strokes — caps, joins and arrow reach.
    *
    * v3 strokes an edge overlay/underlay at `2 x padding`; v4 at
-   * `width + 2 x padding` (PLAN.md item 27, kept as a deliberate
+   * `width + 2 x padding` (kept as a deliberate
    * deviation at the eleventh sitting).  These scenes are about the
    * stroke's *ends and corners*, so they cancel the width term rather
    * than absorb it: v4's padding is v3's minus half the line width, and

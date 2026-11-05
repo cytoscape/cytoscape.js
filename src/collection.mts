@@ -4069,7 +4069,7 @@ export class Collection<
    * @returns this collection, for chaining
    */
   emit(events: string, extraParams?: unknown[]): this {
-    // v4 does not support event namespaces (see PLAN.md); types are emitted verbatim
+    // v4 does not support event namespaces; types are emitted verbatim
     for (let i = 0; i < this.length; i++) {
       for (const type of events.split(/\s+/)) {
         if (type !== '') {

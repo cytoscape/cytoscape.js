@@ -1,5 +1,5 @@
 /*
-Typed element data (round 140, PLAN.md item 45): the helper types that
+Typed element data (round 140): the helper types that
 let `cytoscape<NodeData, EdgeData>( … )` flow an application's data shapes
 through `data()`, the collections, the events, the add/patch/load/clone
 payloads and the stylesheet's field references.

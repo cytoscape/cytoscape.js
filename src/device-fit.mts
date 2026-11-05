@@ -1,6 +1,6 @@
 /*
 The device's limits, as the model and the renderer both read them (round
-138, PLAN.md items 35–36).
+138).
 
 Until round 138 no device requested a limit, so every instance ran under
 WebGPU's *defaults* — a 128 MiB storage binding — and a store whose

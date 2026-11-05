@@ -81,7 +81,7 @@ code.path-missing { border-color: #d03b3b; text-decoration: underline dotted #d0
 /* a spelling the documents quote rather than point at: marked, not flagged,
    and its title says which rename retired it (round 57.6) */
 code.path-historical { text-decoration: underline dotted var(--muted); }
-/* PLAN.md renders to ~840 KB in one page; this is what makes that affordable */
+/* what makes a very long page affordable */
 .doc-section { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 .toc {
   position: sticky; top: 56px; width: 260px; flex: 0 0 260px;
@@ -103,7 +103,7 @@ footer.site { padding: 20px 32px 40px; font-size: 12px; color: var(--muted); bor
 @media (max-width: 900px) { .toc { display: none; } .layout { padding: 20px; } }`;
 
 // Scroll-spy over the headings and a TOC filter.  IntersectionObserver, never
-// a scroll handler — PLAN.md has 104 headings and a per-scroll loop over them
+// a scroll handler — a per-scroll loop over a long page's headings
 // is the kind of forced work round 43's review pass found in this repo's own
 // event log.
 const SITE_JS = `

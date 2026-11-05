@@ -694,8 +694,7 @@ const LOCKED_PRESS =
  * Where v3 and v4 differ on a trace, keyed `trace/phase/field`, each
  * with the reason.  The spec asserts every entry still differs, so a
  * difference that closes turns its entry red until it is removed.  The
- * orders and targets are PLAN.md item 88's call, the edge press item
- * 89's.  (Round 142.2 removed the two `cxt-press` entries for the right
+ * orders and targets include pressing the edge.  (Round 142.2 removed the two `cxt-press` entries for the right
  * release's `tapend`, and `tapunselect` from two reasons, by fixing
  * them.)
  */

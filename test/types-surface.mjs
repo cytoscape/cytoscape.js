@@ -293,7 +293,7 @@ for (const name of ['headless', 'headless-gpu']) {
 
 // -- 7. typed element data survives, with its hover text (round 140) --
 //
-// PLAN.md item 45's measurement, kept as a gate: generic parameters are
+// This measurement is a gate: generic parameters are
 // what a declaration bundler is likeliest to flatten, and a flattened one
 // fails nothing in the type tests' *untyped* half.  So each shipped
 // declaration gets a consumer program through the language service — the

@@ -27,11 +27,11 @@ Round 36.1 is the precedent and the warning: two fixtures written as one-liners
 the scanner never matched let two specs pass with the behaviour under test
 deliberately broken.  So the fixture below carries the real hazards —
 
-  - a fenced block whose lines begin with `#`, which `PLAN.md` contains and
-    which a regex TOC would list as a heading;
-  - two identical headings, which `PLAN.md` has many of;
-  - a code span holding `<script>`, which `PLAN.md` contains **verbatim** at
-    line 11222 and which broke every page until the escaping was fixed;
+  - a fenced block whose lines begin with `#`, which real documents contain
+    and which a regex TOC would list as a heading;
+  - two identical headings;
+  - a code span holding `<script>`, which a real document contained and which
+    broke every page until the escaping was fixed;
   - a `.mjs` code span whose file is really `.mts`, the repo's convention;
   - a glob, which `existsSync` can never resolve;
   - a relative `.md` link, of which the corpus has exactly two.
@@ -150,7 +150,7 @@ describe('status markdown: the table of contents', () => {
 describe('status markdown: escaping', () => {
   it('escapes a code span, because marked does not', () => {
     // `token.text` on a codespan is the RAW span content.  Overriding the
-    // renderer takes marked's escaping with it, and PLAN.md really does
+    // renderer takes marked's escaping with it, and a real document did
     // contain a code span holding `<script>` — it opened a real script element
     // and every page after that point stopped working.
     const { html } = renderMarkdown(FIXTURE, ctx());
@@ -181,7 +181,7 @@ describe('status markdown: code fences', () => {
   });
 
   it('leaves an unlabelled fence unhighlighted', () => {
-    // `highlightAuto` on PLAN.md's one unlabelled fence would colour prose as
+    // `highlightAuto` on an unlabelled fence would colour prose as
     // code, confidently and wrongly
     const { html } = renderMarkdown(FIXTURE, ctx());
 

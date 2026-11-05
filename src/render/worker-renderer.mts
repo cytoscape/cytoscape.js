@@ -53,8 +53,7 @@ What stays on this thread, and why:
   canonical columns via `pickNodeAt` — current, never mirrored-stale.
 - **The canvas element.**  It stays in the DOM receiving pointer
   events; only its rendering control transfers.
-- **The animation clock, and a remote tween sink** (round 144, PLAN.md
-  item 68).  The manager keeps its own rAF loop and the CPU reference;
+- **The animation clock, and a remote tween sink** (round 144).  The manager keeps its own rAF loop and the CPU reference;
   a position tween registers once with the worker's tween runtime
   (`RemoteTweenSink` — one message carrying the slots and endpoints,
   its start on the epoch clock) and the worker's device evaluates it

@@ -10,7 +10,7 @@
 //
 //   1. Do the micro wins survive listener-on emit costs and op composition?
 //   2. Does the traversal handle-materialization floor (~2-5x, structural;
-//      see PLAN.md "Lazy / slot-backed collections") actually dominate any
+//      see the record, "Lazy / slot-backed collections") actually dominate any
 //      realistic trace — i.e. is the lazy-collection call worth making?
 //
 //   BENCH_N=200000 BENCH_OP=explore node --import tsx benchmark/scenarios.mjs

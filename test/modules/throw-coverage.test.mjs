@@ -21,7 +21,7 @@ Round 30.4: the error-contract measurement tool, checked against a
 hand-written lcov report.
 
 The tool was a reporting script when these specs were written (a coverage floor
-was a policy call, held in PLAN.md's open calls) and became a **gate** in round
+was a policy call, held open) and became a **gate** in round
 37.1.  Either way its *parser* is the thing every number it prints depends on,
 and the round it comes from exists because the first version of this
 measurement was silently wrong.  So the parser is pinned here rather than

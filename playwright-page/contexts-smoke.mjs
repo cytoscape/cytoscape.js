@@ -16,7 +16,7 @@ CI's browser job builds every bundle.)  Then it runs the cross-runtime smoke's c
 the isolate and workerd run), then the one property a page-less context
 adds today: `executor: 'auto'` answers with the reference's values.
 The worker pool is not asserted either way — it refuses a host with no
-`document` (PLAN.md item 82), and 'auto' is correct whichever lane it
+`document`, and 'auto' is correct whichever lane it
 takes.
 */
 import '../build/cytoscape.min.js';

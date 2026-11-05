@@ -82,7 +82,7 @@ describe('gpu/mid-arrows (round 13 C1)', function () {
     expect(cy._store.midArrowCount()).to.equal(1);
   });
 
-  // round 76 (PLAN.md item 21's width half): v3's hollow-stroke width
+  // round 76: v3's hollow-stroke width
   // for the mid heads.  Mid heads are always filled, and v3 reads the
   // width only to stroke a hollow head, so it draws nothing in either
   // library — what ports is the property: parse, bypass, readback.

@@ -490,6 +490,21 @@ that compile and then behave differently.
   sheet compiles.  The `$id` base is a placeholder until the
   documentation site; there is no runtime `validate()`.
 
+- **Options that reach the standard libraries' definitions** (round
+  150).  `closenessCentrality` and `closenessCentralityNormalized` take
+  `direction: 'out' | 'in'` for directed runs: `'out'` (the default) is
+  v3's and R igraph's, `'in'` is NetworkX's.  `normalization` picks a
+  `*Normalized` score's scale, with `'max'` still the default:
+  `degreeCentralityNormalized`, `closenessCentralityNormalized` and
+  `betweennessCentrality` take `'size'`, and `katzCentrality` takes
+  `'l2'`; a value that does not apply throws.  `effectiveResistance`
+  takes `weightAs: 'conductance' | 'resistance'`, defaulting to
+  conductance; `'resistance'` matches NetworkX's default.
+  `randomWalkWithRestart` and its proximity form take
+  `dangling: 'restart' | 'absorb'`: by default a walker at a dead end
+  now returns to the seeds, so scores sum to 1, and `'absorb'` keeps the
+  leak.  `markovClustering` takes `pruneThreshold`, default 0.
+
 ### Changed
 
 - **Renderers in one page (or worker) share a WebGPU device and its
@@ -767,6 +782,25 @@ that compile and then behave differently.
   over the edge that reached a node, which hid it while still letting longer
   walks cross the edge twice.  Positive-weight and directed runs are
   unchanged.
+
+- **Default algorithm results now match the standard definitions**
+  (round 150, #3543), checked one to one against NetworkX, SciPy,
+  scikit-learn and R.  Each of these changes the numbers without an
+  error:
+  - Undirected `betweennessCentrality` counts each pair once, so a v3
+    score is twice v4's.  Directed scores and `betweennessNormalized`
+    are unchanged.
+  - `pageRank` takes `directed`, default `false`: each edge is walked
+    both ways.  `directed: true` reproduces v3's source → target walk.
+  - Classic closeness (`harmonic: false`) is (n − 1)/Σd, with the
+    Wasserman–Faust correction on disconnected graphs.  v3's was 1/Σd,
+    and 0 once any node was unreachable.  The harmonic default is
+    unchanged.
+  - `hierarchicalClustering` merges at exactly `threshold`, as SciPy's
+    `fcluster` and R's `cutree` do.  v3 merged only strictly under it.
+  - `markovClustering`'s `maxIterations` defaults to 100, not 20.  Runs
+    that converged sooner are unchanged; `maxIterations: 20` restores
+    the old cap.
 
 ### Removed
 

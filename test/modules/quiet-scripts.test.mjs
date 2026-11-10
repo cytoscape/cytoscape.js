@@ -94,6 +94,7 @@ const EXPECTED_TWINS = [
   'test:runtimes:workerd:quiet',
   'test:runtimes:workerd:run:quiet',
   'test:node:quiet',
+  'test:docs:quiet',
   'test:playwright:install:quiet',
   'test:playwright:build:quiet',
   'test:playwright:build:v3:quiet',

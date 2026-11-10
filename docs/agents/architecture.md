@@ -49,9 +49,9 @@ routes, these files explain.
   comparison and capture code with the status gallery, which derives its
   neon diff images from those stored pairs.
 
-## `documentation/` — v4-authored prose
+## `documentation/` — v4 documentation source and site
 
-- `documentation/`: Markdown prose written for v4 and API-parity audit sources. This is separate from frozen `v3/documentation/`; the status site links to repository sources, and `.npmignore` keeps the tree out of the runtime package.
+- `documentation/`: Markdown prose written for v4 and API-parity audit sources, plus the plain Astro application under `documentation/site/`. The site reads authored prose and the current JSDoc API model at build time. `npm run docs:build` writes the complete static landing page, continuous reference and frozen v3 archive into gitignored root `site/` for future Cloudflare Pages hosting. It does not deploy or use gh-pages. The build leaves `v3/documentation/` unchanged; demo porting is separate work. `.npmignore` keeps both documentation tooling and generated output out of the runtime package.
 
 ## `typescript/`
 
@@ -61,6 +61,7 @@ routes, these files explain.
 
 - `scripts/`: Repo tooling run by hand or by a spec — the v4 audits (`jsdoc-coverage.mjs`, `throw-coverage.mjs`, `bench-coverage.mjs`, and round 135's `golden-coverage.mjs` — which style properties no visual golden sets, counted from the records under `playwright-tests/golden-coverage/` and gated by `test/modules/golden-coverage.test.mjs`; it imports `src/`, so run it with `node --import tsx`), the Node/Bun test-tier adapter (`runtime-test-tier.mjs`, with event and JUnit normalization in `runtime-test-results.mjs`), the algorithm reference generators (`algorithm-references.py` and, since round 150, `algorithm-references.R`, run by hand in the locked pixi environment of `scripts/references/`: NetworkX, SciPy, scikit-learn, scikit-fuzzy and `markov_clustering` values for `test/algorithms-reference.test.mjs`, written to `test/fixtures/algorithm-references.json`, and igraph, `stats`, `cluster`, `e1071` and `MCL` values for `test/algorithms-reference-r.test.mjs`, written to `test/fixtures/algorithm-references-r.json`), the docs generator (`docs-generate.mjs`, round 45: `npm run docs:api`, gated by `test/docs-generate.test.mjs` against the shipped declaration), and round 46.5's status site. `oxlint src scripts` covers this directory since 46.5; it did not before.
   - `scripts/status-build.mjs` + `scripts/status/`: **`npm run status`** builds the gitignored `status/` — a deployable preview of the branch (the debug harness, the benchmark archive, the API reference, the repo documents, the golden gallery).  Split into a pure `buildPlan()` and a writing `executePlan()` so `test/modules/status-site.test.mjs` can check the intended output without copying 30 MiB of fixtures.  Serve it with `npm run status:serve` (port **3335** — 3333 is v4's harness, 3334 is v3's).
+  - `scripts/docs-build.mjs`: **`npm run docs:build`** builds the plain Astro documentation application and assembles the frozen v3 archive into root `site/`. The output is static and gitignored; this is separate from the status artifact and from publishing.
   - `scripts/machine-info.mjs`: `npm run machine` — CPU/cores/clock, RAM, OS, and a GPU *inventory* with VRAM, for benchmark provenance.  Parsers are pure and exported; probes are separate and never throw.
   - `scripts/gpu-info.mjs`: `npm run gpu` — whether the harness-flagged Chromium reaches a real WebGPU adapter, with a one-line HARDWARE / SOFTWARE-ONLY / UNKNOWN verdict.  The card being present and the browser reaching it are different facts; twice a session has read SwiftShader and wrongly concluded "no GPU".  A failed probe reports UNKNOWN (exit 1), never "no GPU".
   - `scripts/benchmark-publish.mjs`: `npm run benchmark:publish` — promotes a local run into the tracked `benchmark/published/`.

@@ -85,7 +85,7 @@ const EXEMPT = {
  * and fail in the maintainer's checkout, where a benchmark had run.  An
  * exemption by name cannot express that; a prefix can.
  */
-const GENERATED = ['build/', 'dist/', 'status/', 'benchmark/results/'];
+const GENERATED = ['build/', 'dist/', 'status/', 'site/', 'benchmark/results/'];
 
 /** `.mjs` specifiers resolve to `.mts` files — the repo's convention. */
 function resolves(path) {

@@ -1,0 +1,81 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { getDocsModel } from '../lib/docs-model.mjs';
+
+const { legacyHashMap } = getDocsModel();
+const hashData = JSON.stringify(legacyHashMap).replace(/</g, '\\u003c');
+---
+
+<SiteLayout>
+  <main id="main-content" class="home-main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Cytoscape.js v4</p>
+        <h1 id="hero-title">Make sense of<br /><span>connected data.</span></h1>
+        <p class="hero-description">A graph theory library for modelling, analysing and visualising networks. From a few connected nodes to the structure behind your data.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="/docs/#getting-started">Read the docs <span aria-hidden="true">→</span></a>
+          <a class="button button-secondary" href="/docs/#api-reference">API reference</a>
+        </div>
+        <p class="preview-note">Explore the current v4 preview. Using v3? <a href="/v3/">Find your documentation.</a></p>
+      </div>
+      <div class="graph-illustration" aria-hidden="true">
+        <div class="graph-grid"></div>
+        <svg viewBox="0 0 540 430" fill="none">
+          <g class="graph-edges">
+            <path d="M89 182 184 91 293 123 406 72M89 182l105 81 99-140 108 118-207 22 70 100M194 263 92 337M293 123l-29 240 137-122 63 106M401 241l65-111-60-58M184 91l10 172M89 182l204-59M293 123l173 7" />
+          </g>
+          <g class="graph-node graph-node-muted">
+            <circle cx="89" cy="182" r="15" /><circle cx="184" cy="91" r="12" /><circle cx="406" cy="72" r="11" />
+            <circle cx="92" cy="337" r="10" /><circle cx="464" cy="347" r="12" /><circle cx="466" cy="130" r="10" />
+          </g>
+          <g class="graph-node graph-node-blue"><circle cx="293" cy="123" r="25" /><circle cx="194" cy="263" r="19" /></g>
+          <g class="graph-node graph-node-teal"><circle cx="401" cy="241" r="22" /><circle cx="264" cy="363" r="14" /></g>
+          <circle cx="293" cy="123" r="36" class="graph-halo" />
+        </svg>
+        <div class="graph-caption"><span class="status-dot" aria-hidden="true"></span> Every connection tells a story.</div>
+      </div>
+    </section>
+
+    <section class="home-overview" aria-labelledby="overview-title">
+      <div class="section-intro">
+        <p class="eyebrow">A toolkit for networks</p>
+        <h2 id="overview-title">Work with the graph.<br />See the bigger picture.</h2>
+      </div>
+      <div class="capability-grid">
+        <article>
+          <span class="capability-number">01 / MODEL</span>
+          <h3>Start with your data</h3>
+          <p>Represent nodes, edges and their attributes. Load a graph, query its structure and update it as your application changes.</p>
+          <a href="/docs/#loading">Loading and data <span aria-hidden="true">→</span></a>
+        </article>
+        <article>
+          <span class="capability-number">02 / ANALYSE</span>
+          <h3>Follow the connections</h3>
+          <p>Traverse neighbourhoods, find paths and examine graph structure. Use the headless entry for analysis without a renderer.</p>
+          <a href="/docs/#collection">Collections and algorithms <span aria-hidden="true">→</span></a>
+        </article>
+        <article>
+          <span class="capability-number">03 / VISUALISE</span>
+          <h3>Give structure a shape</h3>
+          <p>Bring networks into the browser with layouts, data-driven styling and interaction. Connect the graph to your application's interface.</p>
+          <a href="/docs/#style">Styling the graph <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="reference-callout" aria-labelledby="reference-title">
+      <div>
+        <p class="eyebrow">The v4 reference</p>
+        <h2 id="reference-title">The guide and the details,<br />in one place.</h2>
+        <p>Start with the concepts, then go straight to a method. The reference combines authored guides with API documentation generated from the source.</p>
+      </div>
+      <a class="button button-primary" href="/docs/">Explore the documentation <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <script type="application/json" id="legacy-hash-map" set:html={hashData} />
+  <script>
+    import { initLegacyLinks } from '../scripts/legacy-links.js';
+    initLegacyLinks();
+  </script>
+</SiteLayout>

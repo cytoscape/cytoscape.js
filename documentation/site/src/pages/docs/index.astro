@@ -1,0 +1,92 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { getDocsModel } from '../../lib/docs-model.mjs';
+
+const { narrative, api } = getDocsModel();
+---
+
+<SiteLayout title="Documentation — Cytoscape.js v4" active="docs" bodyClass="docs-page">
+  <div class="docs-mobile-bar">
+    <span>Documentation</span>
+    <button type="button" class="docs-menu-toggle" aria-expanded="false" aria-controls="docs-sidebar">Browse sections <span aria-hidden="true">⌄</span></button>
+  </div>
+  <div class="docs-shell">
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-heading">
+        <a href="/docs/">Documentation</a>
+        <span>v4</span>
+      </div>
+      <div class="nav-filter-control">
+        <label class="sr-only" for="docs-filter">Filter sections and API members</label>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+        <input id="docs-filter" type="search" placeholder="Find a section or method…" autocomplete="off" spellcheck="false" />
+        <kbd aria-hidden="true">/</kbd>
+      </div>
+      <p class="filter-status sr-only" role="status" aria-live="polite"></p>
+      <nav class="docs-section-navigation" aria-label="Sections and API members">
+        <div class="nav-section" data-nav-group>
+          <p class="nav-group-label">Guide</p>
+          <ul>
+            {narrative.map((section) => (
+              <Fragment>
+                <li data-nav-entry>
+                  <a href={`#${section.id}`} data-docs-link>{section.title}</a>
+                </li>
+                {section.headings.map((heading) => (
+                  <li class="nav-guide-subsection" data-nav-entry>
+                    <a href={`#${heading.id}`} data-docs-link>{heading.title}</a>
+                  </li>
+                ))}
+              </Fragment>
+            ))}
+          </ul>
+        </div>
+        <div class="nav-section" data-nav-group>
+          <p class="nav-group-label">API reference <span>{api.members}</span></p>
+          <ul>
+            <li data-nav-entry><a href="#api-reference" data-docs-link>Overview</a></li>
+            {api.toc.map((entry) => (
+              <li class={`nav-depth-${entry.depth}`} data-nav-entry>
+                <a href={`#${entry.slug}`} data-docs-link>{entry.text}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p class="filter-empty" hidden>No matching section or method.</p>
+      </nav>
+      <div class="sidebar-footer"><a href="/v3/">Looking for v3? <span aria-hidden="true">↗</span></a></div>
+    </aside>
+
+    <main id="main-content" class="docs-content" tabindex="-1">
+      <div class="docs-intro">
+        <p class="eyebrow">Cytoscape.js / Documentation</p>
+        <h1>Build with connected data.</h1>
+        <p class="docs-lead">Concepts, guides and the API reference for Cytoscape.js v4.</p>
+        <p class="docs-preview-notice"><span class="preview-notice-label">v4 preview</span> This reference follows the current implementation. Provisional directions are marked in the documentation. For the v3 API, use the <a href="/v3/">v3 archive</a>.</p>
+      </div>
+
+      <div class="docs-prose">
+        {narrative.map((section, index) => (
+          <section class="narrative-section" id={section.id} aria-labelledby={`${section.id}-heading`}>
+            <div class="section-title-row">
+              <span class="section-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <h2 id={`${section.id}-heading`}><a href={`#${section.id}`}>{section.title}</a></h2>
+            </div>
+            <div set:html={section.html} />
+          </section>
+        ))}
+        <section class="api-reference" id="api-reference" aria-labelledby="api-reference-heading">
+          <p class="eyebrow">Generated from source</p>
+          <h2 id="api-reference-heading">API reference</h2>
+          <p class="api-summary">{api.members} documented members, grouped by namespace and purpose.</p>
+          <div set:html={api.html} />
+        </section>
+      </div>
+      <a class="back-to-top" href="#main-content">Back to top <span aria-hidden="true">↑</span></a>
+    </main>
+  </div>
+  <script>
+    import { initDocsNavigation } from '../../scripts/docs-navigation.js';
+    initDocsNavigation();
+  </script>
+</SiteLayout>

@@ -1,0 +1,57 @@
+---
+import '../styles/site.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'home' | 'docs';
+  bodyClass?: string;
+}
+
+const {
+  title = 'Cytoscape.js — Graph analysis and visualisation',
+  description = 'Cytoscape.js is a graph theory library for network analysis and visualisation. Explore the v4 documentation and generated API reference.',
+  active = 'home',
+  bodyClass = '',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f8fa" />
+    <title>{title}</title>
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="wordmark" href="/" aria-label="Cytoscape.js home">
+          <svg class="brand-symbol" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M8 9 24 7M8 9l7 16M8 9l17 12M24 7l1 14M15 25l10-4" />
+            <circle cx="8" cy="9" r="4" />
+            <circle cx="24" cy="7" r="3.5" />
+            <circle cx="15" cy="25" r="3.5" />
+            <circle cx="25" cy="21" r="4" />
+          </svg>
+          <span>Cytoscape<span class="wordmark-suffix">.js</span></span>
+        </a>
+        <nav class="site-navigation" aria-label="Main navigation">
+          <a href="/docs/" aria-current={active === 'docs' ? 'page' : undefined}>Documentation</a>
+          <a href="/v3/">v3 archive</a>
+          <a class="source-link" href="https://github.com/cytoscape/cytoscape.js">GitHub <span aria-hidden="true">↗</span></a>
+        </nav>
+        <span class="version-tag">v4 preview</span>
+      </div>
+    </header>
+    <slot />
+    <footer class="site-footer">
+      <a class="footer-wordmark" href="/">Cytoscape.js</a>
+      <p>Graph theory. Connected ideas.</p>
+      <a href="https://github.com/cytoscape/cytoscape.js/blob/main/LICENSE">MIT licensed</a>
+    </footer>
+  </body>
+</html>

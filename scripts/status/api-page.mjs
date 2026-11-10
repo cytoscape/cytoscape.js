@@ -71,6 +71,15 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
   const formats = (fn.formats ?? [])
     .map((format) => {
       const args = format.args ?? [];
+      // The model records argument names, but not types, optionality or
+      // whether an argument-free member is callable (e.g. cy.ready is a
+      // property). Show the emitted parameter shape without inventing those
+      // contracts or adding parentheses to every property read.
+      const name = format.name ?? sig;
+      const signature =
+        args.length > 0
+          ? `${name}(${args.map((arg) => arg.name).join(', ')})`
+          : name;
       const argList =
         args.length > 0
           ? `<dl class="args">${args
@@ -81,7 +90,7 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
               .join('')}</dl>`
           : '';
 
-      return `<div class="format">${prose(format.descr, ctx)}${argList}</div>`;
+      return `<div class="format"><p class="signature"><code>${esc(signature)}</code></p>${prose(format.descr, ctx)}${argList}</div>`;
     })
     .join('');
 

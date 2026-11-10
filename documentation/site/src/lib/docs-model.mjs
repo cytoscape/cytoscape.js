@@ -1,0 +1,219 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { generate } from '../../../../scripts/docs-generate.mjs';
+import { apiPage } from '../../../../scripts/status/api-page.mjs';
+import {
+  renderMarkdown,
+  slugify,
+} from '../../../../scripts/status/markdown.mjs';
+import { esc } from '../../../../scripts/theme.mjs';
+
+const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+const PAGE_IDS = [
+  'intro',
+  'getting-started',
+  'environments',
+  'notation',
+  'core',
+  'collection',
+  'loading',
+  'selectors',
+  'style',
+  'style-properties',
+  'events',
+  'layouts',
+  'layout-options',
+  'animations',
+  'exports',
+  'extensions',
+  'performance',
+  'provisional',
+];
+
+function sourceRevision(root) {
+  const result = spawnSync('git', ['rev-parse', 'HEAD'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0)
+    throw new Error('Could not resolve documentation source revision.', {
+      cause: result.error,
+    });
+  return result.stdout.trim();
+}
+
+/** Map authored source links into the continuous document or repository. */
+function linkFor(href, source, sha) {
+  if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) return null;
+
+  const [path, fragment] = href.split('#', 2);
+  const target =
+    path === ''
+      ? source
+      : posix.normalize(posix.join(posix.dirname(source), path));
+  const page = /^documentation\/md\/([^/]+)\.md$/.exec(target);
+
+  if (page && PAGE_IDS.includes(page[1])) {
+    return `/docs/#${page[1]}${fragment ? `/${fragment}` : ''}`;
+  }
+
+  if (path === '') return null;
+  if (target.startsWith('../') || target.startsWith('/')) return null;
+
+  return `https://github.com/cytoscape/cytoscape.js/blob/${sha}/${target}${fragment ? `#${fragment}` : ''}`;
+}
+
+function narrativePage(id, root, sha) {
+  const source = `documentation/md/${id}.md`;
+  const rendered = renderMarkdown(readFileSync(join(root, source), 'utf8'), {
+    root,
+    sha,
+    pageFor: (href) => linkFor(href, source, sha),
+    sectioned: false,
+  });
+  const headings = [];
+  // The Astro wrapper owns the title and its anchor. Other headings get a
+  // document prefix so identical headings in different source files coexist.
+  let html = rendered.html.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>\s*/, '');
+  html = html.replace(
+    /id="([^"]+)"/g,
+    (_, local) => `id="${esc(id)}/${local}"`,
+  );
+  html = html.replace(
+    /href="#([^"]+)"/g,
+    (_, local) => `href="#${esc(id)}/${local}"`,
+  );
+  html = html.replace(
+    /<h([2-5])\b([^>]*)>([\s\S]*?)<\/h\1>/g,
+    (_, depth, attrs, title) => {
+      const anchor = /\bid="([^"]+)"/.exec(attrs)?.[1];
+      const text = title
+        .replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '')
+        .replace(/<[^>]+>/g, '')
+        .trim();
+      if (anchor) headings.push({ id: anchor, title: text });
+      return `<h${Number(depth) + 1}${attrs}>${title}</h${Number(depth) + 1}>`;
+    },
+  );
+
+  return { id, title: rendered.title ?? id, html, headings };
+}
+
+function apiDocument(model, root, sha) {
+  const rendered = apiPage(model, {
+    root,
+    sha,
+    pageFor: (href) => linkFor(href, 'documentation/md/core.md', sha),
+  });
+  const memberIds = new Map();
+  const aliases = new Map();
+  const slugs = new Map();
+  const toc = [];
+  const namespaceSlugs = new Map();
+  const occupied = new Set(
+    model.sections.flatMap((ns) =>
+      ns.sections.flatMap((g) => g.fns.map((fn) => fn.name)),
+    ),
+  );
+
+  for (const ns of model.sections) {
+    const namespaceId = slugify(`ns-${ns.name}`, namespaceSlugs);
+    toc.push({ depth: 2, text: ns.name, slug: namespaceId });
+    for (const group of ns.sections) {
+      const groupId = slugify(`${ns.name}-${group.name}`, namespaceSlugs);
+      toc.push({ depth: 3, text: group.name, slug: groupId });
+      for (const fn of group.fns) {
+        memberIds.set(slugify(`${ns.prefix}-${fn.name}`, slugs), fn.name);
+        toc.push({ depth: 4, text: fn.name, slug: fn.name });
+        const unique = [];
+        for (const alias of fn.pureAliases ?? []) {
+          if (occupied.has(alias)) continue;
+          occupied.add(alias);
+          unique.push(alias);
+          toc.push({ depth: 4, text: `${alias} (alias)`, slug: alias });
+        }
+        aliases.set(fn.name, unique);
+      }
+    }
+  }
+
+  // Share the status renderer, including full overload prose and tags. Only
+  // the site shell/heading levels and public anchor spellings differ.
+  let html = rendered.html.slice(rendered.html.indexOf('<h1 class="ns"'));
+  html = html.replace(
+    /\b(id|href)="(#?)([^"]+)"/g,
+    (whole, attr, hash, value) => {
+      const target = memberIds.get(value);
+      return target == null ? whole : `${attr}="${hash}${esc(target)}"`;
+    },
+  );
+  html = html.replace(
+    /<article class="member" id="([^"]+)">([\s\S]*?)<\/article>/g,
+    (_, id, body) => {
+      const aliasAnchors = (aliases.get(id) ?? [])
+        .map((alias) => `<span class="alias-anchor" id="${esc(alias)}"></span>`)
+        .join('');
+      return `<article class="member" id="${id}">${aliasAnchors}${body.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
+    },
+  );
+  html = html.replace(/<h1\b/g, '<h3').replace(/<\/h1>/g, '</h3>');
+  html = html.replace(/<h2\b/g, '<h4').replace(/<\/h2>/g, '</h4>');
+
+  return { html, toc, members: rendered.members };
+}
+
+/**
+ * Read current authored prose and API at build time. Astro consumes the same
+ * precomputed JSON so bundling never changes the generator's source root.
+ */
+export function getDocsModel() {
+  if (process.env.CYTOSCAPE_DOCS_MODEL) {
+    return JSON.parse(readFileSync(process.env.CYTOSCAPE_DOCS_MODEL, 'utf8'));
+  }
+
+  const root = ROOT;
+  const sha = sourceRevision(root);
+  const narrative = PAGE_IDS.map((id) => narrativePage(id, root, sha));
+  const model = generate();
+  const api = apiDocument(model, root, sha);
+  const legacyHashMap = {};
+  for (const page of narrative) {
+    legacyHashMap[page.id] = `/docs/#${page.id}`;
+    if (page.id === 'intro') legacyHashMap.introduction = '/docs/#intro';
+    for (const heading of page.headings)
+      legacyHashMap[heading.id] = `/docs/#${heading.id}`;
+  }
+  for (const entry of api.toc)
+    legacyHashMap[entry.slug] = `/docs/#${entry.slug}`;
+  for (const ns of model.sections) {
+    for (const group of ns.sections) {
+      for (const fn of group.fns) {
+        for (const alias of fn.pureAliases ?? [])
+          legacyHashMap[alias] = `/docs/#${fn.name}`;
+      }
+    }
+  }
+
+  // v3-only anchors keep their versioned meaning rather than silently
+  // landing on a different v4 contract. The checked-in archive is unchanged.
+  const archive = readFileSync(
+    join(root, 'v3/documentation/index.html'),
+    'utf8',
+  );
+  for (const match of archive.matchAll(/\bid="([^"]+)"/g)) {
+    const id = match[1];
+    legacyHashMap[id] ??= `/v3/#${id}`;
+  }
+
+  return {
+    narrative,
+    api,
+    legacyHashMap,
+    version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+      .version,
+    sourceRevision: sha,
+  };
+}

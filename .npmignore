@@ -14,6 +14,7 @@ tests-examples
 test-results
 build
 /status
+/site
 
 # agent harness state — the worktrees an agent creates hold a whole second
 # copy of the repo (round 108 found 141 of 278 packed files coming from one

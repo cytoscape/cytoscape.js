@@ -34,3 +34,7 @@ playwright/.cache/
 # the status site build output (root only — `scripts/status/` is source)
 /status
 
+# static documentation build output (documentation/site/ is source)
+/site/
+/documentation/site/.astro/
+

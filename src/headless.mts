@@ -48,18 +48,16 @@ const HEADLESS: CoreCaps = {
 };
 
 /**
- * Create a headless cytoscape instance — the `cytoscape/headless` build
- * (round 131): the whole graph model, style, collection API, the CPU
- * algorithms and every layout, with the worker pool where the platform
- * offers workers, and neither a renderer nor any WebGPU code.
+ * Create a graph for queries, CPU algorithms and layouts without rendering.
+ * Use this entry on a server or whenever your application does not need a
+ * canvas. Worker execution is available where the environment supports it.
  *
- * The factory ingests `options.elements` through the bulk path and runs
- * `options.layout`, exactly as the full build's does.  Unknown options are
- * ignored, as there (the type rejects them), and the generics type the
- * element data as there (round 140).
+ * Initial elements and the requested layout are applied during construction.
+ * Use `cytoscape<NodeData, EdgeData>(options)` to check application data shapes
+ * with TypeScript. Unknown constructor options are ignored at runtime.
  *
  * @param options — the instance options, without the renderer- and
- *   pointer-only fields ({@link HeadlessOptions})
+ * pointer-only fields ({@link HeadlessOptions})
  * @returns the new core
  * @throws when a `container` is given — this build has no renderer
  */

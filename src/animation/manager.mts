@@ -20,37 +20,38 @@ export interface GpuTweenSink {
   ): void;
   unregister(id: number): void;
   /**
-   * Round 144: stop writing some entries of a registered batch — the
-   * elements detached mid-flight (stopped, evicted, locked, removed)
-   * while the rest of the animation runs on.  The CPU column already
-   * holds each one's frozen value.  A sink without it has the
-   * animation demoted to the CPU path instead.
+   * : stop writing some entries of a registered batch — the elements detached
+   * mid-flight (stopped, evicted, locked, removed) while the rest of the
+   * animation runs on. The CPU column already holds each one's frozen value.
+   * A sink without it has the animation demoted to the CPU path instead.
    */
   detach?(id: number, column: string, indices: readonly number[]): void;
   /**
-   * Round 144: the sink takes position tweens only — the worker host's
-   * remote sink, which item 68 built for the layout tween; paint tweens
-   * there keep the CPU path and cross as spans.
+   * : the sink takes position tweens only — the worker host's remote sink,
+   * which item 68 built for the layout tween; paint tweens there keep the CPU
+   * path and cross as spans.
    */
   positionOnly?: boolean;
 }
 
 /**
- * Per-core animation manager (round 21: no queue).  Every started
- * animation runs immediately; animations sharing an element compose when
- * their channel columns are disjoint, and starting one that overlaps a
- * running animation's columns stops that older animation in place (its
- * promise resolves, values freeze where they got to, any GPU lease
- * settles) — whole-animation eviction, never a half-stopped animation.
- * Sequencing is the caller's job via `await animation.promise()`.  An
- * auto-driver ticks via rAF (or setTimeout when headless) while anything
- * is active; tests can drive `tick(now)` directly.
+ * Per-core animation manager (no queue). Every started animation runs
+ * immediately; animations sharing an element compose when their channel
+ * columns are disjoint, and starting one that overlaps a running animation's
+ * columns stops that older animation in place (its promise resolves, values
+ * freeze where they got to, any GPU lease settles) — whole-animation
+ * eviction, never a half-stopped animation. Sequencing is the caller's job
+ * via `await animation.promise()`. An auto-driver ticks via rAF (or
+ * setTimeout when headless) while anything is active; tests can drive
+ * `tick(now)` directly.
  */
 export class AnimationManager {
   private running = new Map<number, Animation[]>(); // packed ref → running set
-  /** every running element animation, once each (round 144: the tick
-   * walks animations, not refs — a layout tween is one animation over
-   * the whole scope, and a per-ref walk was O(nodes) a frame) */
+  /**
+   * every running element animation, once each (the tick walks animations,
+   * not refs — a layout tween is one animation over the whole scope, and a
+   * per-ref walk was O(nodes) a frame)
+   */
   private all = new Set<Animation>();
   private viewportRunning: Animation[] = [];
   private onTick: () => void;
@@ -334,10 +335,12 @@ export class AnimationManager {
     return arr != null && arr.length > 0;
   }
 
-  /** Whether any element animation is running at all — the O(1) gate in
-   * front of per-ref queries (round 62.4).
+  /**
+   * Whether any element animation is running at all — the O(1) gate in front
+   * of per-ref queries.
    *
-   * @returns true when any element animation is live */
+   * @returns true when any element animation is live
+   */
   anyRunning(): boolean {
     return this.running.size > 0;
   }
@@ -353,8 +356,8 @@ export class AnimationManager {
   }
 
   /**
-   * Stop every running animation on the given refs (round 21: there is
-   * no queue to clear — all of them are running).
+   * Stop every running animation on the given refs (there is no queue to
+   * clear — all of them are running).
    *
    * @param refs — the elements whose animations stop
    * @param jumpToEnd — apply each animation's final frame first
@@ -502,11 +505,10 @@ export class AnimationManager {
   }
 
   /**
-   * Detach `keys` from one animation (round 144): the entries freeze
-   * (or land, with `jumpToEnd`), the device stops writing them, and a
-   * ref with nothing left moving leaves the running set — so
-   * `animated()` reads false for it and it can be grabbed.  An
-   * animation left with nothing to move finishes.
+   * Detach `keys` from one animation: the entries freeze (or land, with
+   * `jumpToEnd`), the device stops writing them, and a ref with nothing left
+   * moving leaves the running set — so `animated()` reads false for it and it
+   * can be grabbed. An animation left with nothing to move finishes.
    */
   private detachFrom(
     ani: Animation,

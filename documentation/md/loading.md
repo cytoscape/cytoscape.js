@@ -72,9 +72,8 @@ source-level TypeScript contract.
 
 Use 5–20 chunks, with a small first chunk. A chunk costs about 1.5 ms of fixed
 overhead headless, plus a frame in a page. Node references repeat ids across
-chunks: +6% vertex-closed and +12% nodes-first at 10 chunks. There is no size
-hint, because pre-sizing the store did not change the total and made the first
-frame slower.
+chunks: +6% vertex-closed and +12% nodes-first at 10 chunks. Choose a small first chunk to show useful content early, then adjust later
+chunk sizes for your network and graph.
 
 For ndex-x-large (19.6k nodes, 465k edges) from a wire payload, in milliseconds
 to the first frame and to the whole graph:

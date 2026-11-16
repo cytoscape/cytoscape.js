@@ -81,26 +81,18 @@ export interface AlgoGpu {
 }
 
 /**
- * Thrown when something does not fit the GPU device's limits.  Two
- * places throw it:
+ * A graph or algorithm input exceeds the GPU device's limits.
  *
- * - **`cy.add()`, `cy.load()` and `cy.patch()`** (round 138), with a
- *   renderer mounted, when the elements would grow a table past what
- *   the device can bind (its storage binding or buffer limit over the
- *   widest per-element column) or dispatch over — thrown before
- *   anything is added, so the graph is unchanged.  `cy.ready` rejects
- *   with it when a graph built headless is mounted on a device too small
- *   for it.
- * - **a GPU algorithm** whose input does not fit (a dense matrix past
- *   the storage-binding limit, say): under `executor: 'auto'` the run
- *   falls back to the CPU reference, under an explicit `'gpu'` the
- *   promise rejects with it — unlike every other kernel error, which
- *   always propagates.
+ * Adding, loading or patching elements on a rendered core can throw this
+ * error before changing the graph. Mounting a graph that does not fit rejects
+ * `cy.ready`.
  *
- * A factory static (`cytoscape.GpuUnfitError`) so a `catch` can test
- * `instanceof`; `error.name` is `'GpuUnfitError'` for a check without
- * the class.  Defined here, not beside the kernels, so the router's
- * `instanceof` needs no kernel module; `algo-gpu.mts` re-exports it.
+ * An explicit GPU algorithm rejects with this error when its input does not
+ * fit. With `executor: 'auto'`, that algorithm falls back to the CPU instead.
+ * Other GPU errors still propagate.
+ *
+ * Test `error instanceof cytoscape.GpuUnfitError`, or check
+ * `error.name === 'GpuUnfitError'`, to distinguish this failure.
  */
 export class GpuUnfitError extends Error {
   /**

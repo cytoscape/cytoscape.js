@@ -29,9 +29,8 @@ import type { CytoscapeOptions } from './public-types.mjs';
 export type * from './public-exports.mjs';
 
 /**
- * The full build's attach (round 131.3 lifted it out of the factory): a
- * renderer — same-thread or the worker host — and the pointer handler on
- * a container.
+ * The full build's attach (lifted it out of the factory): a renderer —
+ * same-thread or the worker host — and the pointer handler on a container.
  */
 const attachRenderer = (
   cy: Core,
@@ -81,46 +80,27 @@ const FULL: CoreCaps = {
 };
 
 /**
- * Create a GPU-prototype cytoscape instance (issue #3486, pass 1): a
- * columnar CPU-canonical model with a WebGPU render pipeline.
+ * Create a graph instance for queries, analysis, layouts and optional
+ * interactive rendering. Supply `container` to display the graph, or omit it
+ * for headless use. Initial elements and the requested layout are applied
+ * during construction.
  *
- * With a `container`, WebGPU is required — this throws synchronously when
- * `navigator.gpu` is unavailable.  Without a container the instance is
- * headless (Node-friendly, never throws for a missing GPU).  Adapter
- * acquisition is asynchronous and reported separately: `cy.ready` rejects
- * when no adapter can be had, which this function cannot know yet.
+ * Rendering requires WebGPU. Construction throws when `navigator.gpu` is
+ * missing; `cy.ready` rejects if adapter acquisition fails later.
  *
- * Beyond the constructor's work, the factory ingests `options.elements`
- * through the bulk path (no per-element handles, no `add` events — nothing
- * can be listening yet), runs `options.layout`, and attaches the renderer and
- * pointer handler when a container is given.
+ * Use `cytoscape/headless` for CPU graph work without rendering, or
+ * `cytoscape/headless-gpu` for headless GPU algorithms and force layouts.
  *
- * This is the full build (`cytoscape`).  Two slimmer entries carry the
- * same core without the renderer (round 131): `cytoscape/headless` (no
- * renderer, no GPU executors) and `cytoscape/headless-gpu` (the GPU
- * algorithm lanes and a headless GPU force host, no renderer).
- *
- * **Unknown options are ignored, deliberately** (decided 2026-08-04, fifth
- * design sitting): unlike an unknown sheet key, style property or query key,
- * a misspelled option does not throw, because strictness here resolves at the
- * type layer — TypeScript's excess-property check rejects `{ motionBlur:
- * true }` against {@link CytoscapeOptions}, and v4 does not replicate at
- * runtime what the build already checks.
- *
- * **Typed element data** (round 140): `cytoscape<NodeData, EdgeData>( … )`
- * types the instance by the application's node and edge data shapes.
- * `data()` then takes only their keys and reads their field types; the
- * collections know their group (`cy.nodes()` reads `NodeData`,
- * `connectedEdges()` reads `EdgeData`); events, `add`/`patch`/`load`/
- * `clone` payloads, queries and the stylesheet's mapper fields are checked
- * against the same shapes.  Give `NodeData` alone to leave the edges'
- * keys open.  The generics are never inferred from `options` — without
- * them every type is exactly the untyped one.
+ * For typed application data, call `cytoscape<NodeData, EdgeData>(options)`.
+ * Those shapes check element data, queries, mapper fields and event targets.
+ * Without type arguments, keys remain unrestricted and reads return `unknown`.
+ * Unknown constructor options are ignored at runtime; use TypeScript's
+ * `CytoscapeOptions` to catch misspelled names.
  *
  * @param options — the instance options; every field is optional, and an
- *   omitted `container` is what selects headless mode
+ * omitted `container` is what selects headless mode
  * @returns the new core, usable synchronously — reads and writes do not wait
- *   on the device, and a rendered instance additionally resolves `cy.ready`
+ * on the device, and a rendered instance additionally resolves `cy.ready`
  * @throws when `container` is given and `navigator.gpu` is missing
  */
 export default function cytoscape<

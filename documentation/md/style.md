@@ -152,7 +152,5 @@ no queue, and an overlapping animation replaces the older one on the same
 channels. Colors interpolate in OKLab, unlike v3's channel-wise sRGB tween.
 See [animations](animations.md) for handles, easing and sequence patterns.
 
-The generated reference covers API methods; the stylesheet source and
-[style property reference](style-properties.md) cover accepted properties,
-defaults and values. This page explains how declarations fit together; it does
-not add accepted properties or invent unsupported selectors.
+See the [style property reference](style-properties.md) for all supported
+properties, defaults and values.

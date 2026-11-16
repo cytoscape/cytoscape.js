@@ -50,8 +50,7 @@ channel-wise sRGB interpolation.
 `delay(duration)` is a no-op timed tween that composes with other channels;
 `delayAnimation(duration)` returns a handle for promise sequencing. These
 methods belong to collections. The v3 viewport members `cy.delay()` and
-`cy.delayAnimation()` have no current v4 entry and remain explicit audit
-questions; do not infer viewport equivalents from collection delay methods.
+`cy.delayAnimation()` are unavailable. Use collection delay methods only for elements.
 `clearQueue()` has no v4 counterpart because there is no queue. Use
 `stop()`/handle methods to stop work that is actually running.
 

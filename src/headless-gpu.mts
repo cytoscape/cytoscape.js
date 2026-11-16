@@ -49,19 +49,17 @@ const HEADLESS_GPU: CoreCaps = {
 };
 
 /**
- * Create a headless cytoscape instance with the GPU executors — the
- * `cytoscape/headless-gpu` build (round 131): everything
- * `cytoscape/headless` carries, plus the WGSL algorithm kernels and a
- * compute-only host for an explicit `executor: 'gpu'` force run, and no
- * renderer.
+ * Create a headless graph that can also run GPU algorithms and GPU force
+ * layouts. This entry includes the CPU graph features of
+ * `cytoscape/headless`, but no canvas, pointer gestures or image export.
  *
- * The factory ingests `options.elements` through the bulk path and runs
- * `options.layout`, exactly as the full build's does.  Unknown options are
- * ignored, as there (the type rejects them), and the generics type the
- * element data as there (round 140).
+ * Initial elements and the requested layout are applied during construction.
+ * An explicit GPU executor requires a usable WebGPU adapter. Use
+ * `cytoscape<NodeData, EdgeData>(options)` to check application data shapes
+ * with TypeScript. Unknown constructor options are ignored at runtime.
  *
  * @param options — the instance options, without the renderer- and
- *   pointer-only fields ({@link HeadlessOptions})
+ * pointer-only fields ({@link HeadlessOptions})
  * @returns the new core
  * @throws when a `container` is given — this build has no renderer
  */

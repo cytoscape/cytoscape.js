@@ -28,8 +28,8 @@ export interface ElementData {
 
 /**
  * The first-class fields a definition's `data` may carry beside the
- * application's own (round 140): the typed counterpart of
- * {@link ElementData}'s named members, without its index signature.
+ * application's own: the typed counterpart of {@link ElementData}'s named
+ * members, without its index signature.
  */
 export interface ElementFields {
   id?: string;
@@ -43,16 +43,15 @@ export interface ElementFields {
 
 /**
  * A definition's `data`: {@link ElementData} untyped (any key), and the
- * application's shape plus the first-class fields typed (round 140) — so
- * a misspelt key is an excess-property error.
+ * application's shape plus the first-class fields typed — so a misspelt key
+ * is an excess-property error.
  */
 export type DefinitionData<Data = Untyped> =
   IsUntyped<Data> extends true ? ElementData : Data & ElementFields;
 
 /**
- * One element, v3-style.  Typed by `Data` (round 140) — the node or edge
- * shape given to `cytoscape<NodeData, EdgeData>( … )` — and untyped by
- * default.
+ * One element, v3-style. Typed by `Data` — the node or edge shape given to
+ * `cytoscape<NodeData, EdgeData>( …)` — and untyped by default.
  */
 export interface ElementDefinition<Data = Untyped> {
   /** inferred from `data.source`/`data.target` when omitted */
@@ -73,9 +72,9 @@ export interface ElementDefinition<Data = Untyped> {
 }
 
 /**
- * Many elements: a flat array (each def's group inferred), or the
- * `{ nodes, edges }` map, whose buckets are typed by the node and edge
- * shapes respectively (round 140).
+ * Many elements: a flat array (each def's group inferred), or the `{ nodes,
+ * edges }` map, whose buckets are typed by the node and edge shapes
+ * respectively.
  */
 export type ElementsDefinition<
   NodeData = Untyped,
@@ -136,9 +135,10 @@ export interface ColumnarNodes {
   selected?: Uint8Array;
   /** 0 = unselectable; omitted = all selectable */
   selectable?: Uint8Array;
-  /** compound parent per node as an index into the payload's nodes
-   * (round 14.8); 0xffffffff ({@link NO_PARENT}) = orphan.  Omitted =
-   * all orphans. */
+  /**
+   * compound parent per node as an index into the payload's nodes; 0xffffffff
+   * ({@link NO_PARENT}) = orphan. Omitted = all orphans.
+   */
   parent?: Uint32Array;
   /** data() sidecar columns by key */
   data?: Record<string, DataColumn>;
@@ -165,15 +165,15 @@ export interface ColumnarEdges {
 }
 
 /**
- * Columnar bulk-load form of `elements`: typed-array columns ingest
- * directly into the store with no per-element objects, and edges resolve
- * endpoints by index with no id lookups. Optional miniature-state columns
- * preserve a node's collapsed flag and applied factor with its current
- * positions; ingest does not rescale those coordinates. A payload is self-contained —
- * every edge endpoint indexes a node in the same payload — unless it
- * carries `refs`, the ids of nodes already in the graph that it indexes
- * past its own (round 103: a chunk of a progressive `cy.load()`).
- * Convert definition-form JSON with `cytoscape.toColumnarElements(json)`.
+ * Columnar bulk-load form of `elements`: typed-array columns ingest directly
+ * into the store with no per-element objects, and edges resolve endpoints by
+ * index with no id lookups. Optional miniature-state columns preserve a
+ * node's collapsed flag and applied factor with its current positions; ingest
+ * does not rescale those coordinates. A payload is self-contained — every
+ * edge endpoint indexes a node in the same payload — unless it carries
+ * `refs`, the ids of nodes already in the graph that it indexes past its own
+ * (a chunk of a progressive `cy.load()`). Convert definition-form JSON with
+ * `cytoscape.toColumnarElements(json)`.
  */
 export interface ColumnarElements {
   /** discriminant so the loader can tell the forms apart */
@@ -181,26 +181,24 @@ export interface ColumnarElements {
   nodes?: ColumnarNodes;
   edges?: ColumnarEdges;
   /**
-   * **Node references** (round 103, experimental with the wire format
-   * until 4.x): the ids of nodes this payload does not carry but indexes
-   * — an edge endpoint or a node parent `nodes.count + i` names
-   * `refs[i]`.  Each must name a node already in the graph when the
-   * payload loads (an earlier chunk of a `cy.load()`, or anything
-   * `cy.add()` put there); one that does not throws before anything is
-   * added.  Each id resolves once however many edges index it, which is
-   * what makes a chunk's cut edges as cheap as its own.  The factory's
-   * `options.elements` loads into an empty graph, so a payload with refs
-   * cannot load there; `cy.patch()` refuses one.  Build it from
-   * definitions with `toColumnarElements( defs, { refs: true } )`.
+   * **Node references** (experimental with the wire format until 4.x): the
+   * ids of nodes this payload does not carry but indexes — an edge endpoint
+   * or a node parent `nodes.count + i` names `refs[i]`. Each must name a node
+   * already in the graph when the payload loads (an earlier chunk of a
+   * `cy.load()`, or anything `cy.add()` put there); one that does not throws
+   * before anything is added. Each id resolves once however many edges index
+   * it, which is what makes a chunk's cut edges as cheap as its own. The
+   * factory's `options.elements` loads into an empty graph, so a payload with
+   * refs cannot load there; `cy.patch()` refuses one. Build it from
+   * definitions with `toColumnarElements( defs, { refs: true })`.
    */
   refs?: string[] | PackedIds;
   /**
-   * Graph-level `data()` (round 39.2) — the whole-graph object, not a
-   * per-element column.  `cy.serialize()` writes it and
-   * `deserializeElements` reads it back, but the two load paths treat it
-   * differently on purpose: `options.elements` applies it at
-   * construction, while `cy.add( buffer )` **ignores** it, since adding
-   * elements to a populated graph must not overwrite that graph's own
+   * Graph-level `data()` — the whole-graph object, not a per-element column.
+   * `cy.serialize()` writes it and `deserializeElements` reads it back, but
+   * the two load paths treat it differently on purpose: `options.elements`
+   * applies it at construction, while `cy.add( buffer)` **ignores** it, since
+   * adding elements to a populated graph must not overwrite that graph's own
    * `data()`.
    */
   data?: Record<string, unknown>;
@@ -242,8 +240,9 @@ export type ElementsInput<
  * `fallback`, else the channel default.
  */
 export interface Mapper<Data = Untyped> {
-  /** data() sidecar key to read — typed (round 140), one of the group's
-   * fields */
+  /**
+   * data() sidecar key to read — typed, one of the group's fields
+   */
   data: DataKey<Data>;
   scale?:
     | 'linear'
@@ -287,9 +286,10 @@ export interface Mapper<Data = Untyped> {
  * never matches).
  */
 export interface Condition<Data = Untyped> {
-  /** the data key to compare ('id' reads the first-class id); omitted
-   * for the structural forms below.  Typed (round 140), one of the
-   * group's fields */
+  /**
+   * the data key to compare ('id' reads the first-class id); omitted for the
+   * structural forms below. Typed, one of the group's fields
+   */
   data?: DataKey<Data>;
   eq?: string | number | boolean;
   ne?: string | number | boolean;
@@ -298,52 +298,73 @@ export interface Condition<Data = Untyped> {
   gt?: number;
   gte?: number;
   in?: (string | number | boolean)[];
-  /** structural (round 14.7, nodes only): the element has >= 1 child.
-   * A structural condition stands alone — AND it with data conditions
-   * via the `when` array form. */
+  /**
+   * structural (nodes only): the element has >= 1 child. A structural
+   * condition stands alone — AND it with data conditions via the `when` array
+   * form.
+   */
   parent?: boolean;
-  /** structural (round 14.7, nodes only): the element has no children —
-   * v3's `:childless`, and exactly `{ parent: false }` */
+  /**
+   * structural (nodes only): the element has no children — v3's `:childless`,
+   * and exactly `{ parent: false }`
+   */
   childless?: boolean;
-  /** structural (round 14.7, nodes only): the element has a parent */
+  /** structural (nodes only): the element has a parent */
   child?: boolean;
-  /** structural (round 14.7, nodes only): the element has no parent —
-   * v3's `:orphan`, and exactly `{ child: false }` */
+  /**
+   * structural (nodes only): the element has no parent — v3's `:orphan`, and
+   * exactly `{ child: false }`
+   */
   orphan?: boolean;
-  /** state (round 148, nodes only): the compound is in collapsed miniature state */
+  /** state (nodes only): the compound is in collapsed miniature state */
   collapsed?: boolean;
-  /** state (round 57.1): the element is selected.  This is what v4's
-   * **default stylesheet** uses to give selection a colour — nodes'
-   * `background-color`, edges' `line-color` and the four arrow colours
-   * are conditional mappers rather than constants — so declaring any of
-   * those props in your own sheet replaces the rule and the selection
-   * colour with it, exactly as it does in v3. */
+  /**
+   * state: the element is selected. This is what v4's **default stylesheet**
+   * uses to give selection a colour — nodes' `background-color`, edges'
+   * `line-color` and the four arrow colours are conditional mappers rather
+   * than constants — so declaring any of those props in your own sheet
+   * replaces the rule and the selection colour with it, exactly as it does in
+   * v3.
+   */
   selected?: boolean;
-  /** state (round 57.1): the element is selectable — v3's
-   * `:selectable`; `false` is its `:unselectable` */
+  /**
+   * state: the element is selectable — v3's `:selectable`; `false` is its
+   * `:unselectable`
+   */
   selectable?: boolean;
-  /** state (round 57.1): the element is locked — v3's `:locked`;
-   * `false` is its `:unlocked` */
+  /**
+   * state: the element is locked — v3's `:locked`; `false` is its `:unlocked`
+   */
   locked?: boolean;
-  /** state (round 57.1): the user is dragging the element — v3's
-   * `:grabbed`; `false` is its `:free` */
+  /**
+   * state: the user is dragging the element — v3's `:grabbed`; `false` is its
+   * `:free`
+   */
   grabbed?: boolean;
-  /** state (round 57.1): the element can be dragged — v3's
-   * `:grabbable`; `false` is its `:ungrabbable` */
+  /**
+   * state: the element can be dragged — v3's `:grabbable`; `false` is its
+   * `:ungrabbable`
+   */
   grabbable?: boolean;
-  /** state (round 57.1): the element is under an active press — v3's
-   * `:active`; `false` is its `:inactive`.  v3 draws a fixed black wash
-   * for this and v4 draws it from the default stylesheet's `overlay-*`
-   * props, so restyling or removing the affordance is a sheet edit. */
+  /**
+   * state: the element is under an active press — v3's `:active`; `false` is
+   * its `:inactive`. v3 draws a fixed black wash for this and v4 draws it
+   * from the default stylesheet's `overlay-*` props, so restyling or removing
+   * the affordance is a sheet edit.
+   */
   active?: boolean;
-  /** state (round 57.1): the pointer is over the element.  v4's own,
-   * with no v3 spelling — v3 styles hover not at all. */
+  /**
+   * state: the pointer is over the element. v4's own, with no v3 spelling —
+   * v3 styles hover not at all.
+   */
   hovered?: boolean;
-  /** state (round 102): the element is in the current emphasis — the
-   * set the last `cy.emphasize( eles )` named.  v4's own.  The rest of
-   * the graph is *dimmed* by the renderer (the core `dim-opacity`), not
-   * by a state: there is no `dimmed` key, so styling the emphasized set
-   * costs O(set) per change and the dim costs nothing per element. */
+  /**
+   * state: the element is in the current emphasis — the set the last
+   * `cy.emphasize( eles)` named. v4's own. The rest of the graph is *dimmed*
+   * by the renderer (the core `dim-opacity`), not by a state: there is no
+   * `dimmed` key, so styling the emphasized set costs O(set) per change and
+   * the dim costs nothing per element.
+   */
   emphasized?: boolean;
 }
 
@@ -355,10 +376,10 @@ export interface CaseClause<Data = Untyped> {
 
 /**
  * A conditional mapper: the first clause whose `when` holds supplies the
- * value, else `else` (or the channel default).  Clauses are tried in
- * order.  CPU-evaluated (multi-key, data-driven) — the declarative
- * replacement for `(ele) => cond ? a : b` style functions, and the
- * natural form for typed edges (`type == 'activation' → ...`).
+ * value, else `else` (or the channel default). Clauses are tried in order.
+ * CPU-evaluated (multi-key, data-driven) — the declarative replacement for
+ * `(ele) => cond ? a: b` style functions, and the natural form for typed
+ * edges (`type == 'activation' →...`).
  */
 export interface CaseMapper<Data = Untyped> {
   case: CaseClause<Data>[];
@@ -457,45 +478,42 @@ export interface Stylesheet<
   NodeData = Untyped,
   EdgeData = DefaultEdgeData<NodeData>,
 > {
-  /** node props; typed (round 140), a mapper's field is a node field */
+  /** node props; typed, a mapper's field is a node field */
   nodes?: StyleProps<NodeData>;
-  /** edge props; typed (round 140), a mapper's field is an edge field */
+  /** edge props; typed, a mapper's field is an edge field */
   edges?: StyleProps<EdgeData>;
   /**
-   * Compound-parent overlay (round 14.6): node props that apply to
-   * parent nodes on top of the nodes group and v3's `:parent` defaults
-   * (rectangle, #eee fill, 1px #ccc border, padding 10) — constants or
-   * mappers — plus the compound props `padding`, `padding-relative-to`,
-   * `min-width`, `min-height` and `compound-sizing-wrt-labels`
-   * (constants only; sizing is `'exclude'` by default, or `'include'`
-   * to add visible direct-child label bounds in model space before
-   * padding. A parent's own label never sizes itself, and zoom LOD does
-   * not affect the geometry).
+   * Compound-parent overlay: node props that apply to parent nodes on top of
+   * the nodes group and v3's `:parent` defaults (rectangle, #eee fill, 1px
+   * #ccc border, padding 10) — constants or mappers — plus the compound props
+   * `padding`, `padding-relative-to`, `min-width`, `min-height` and
+   * `compound-sizing-wrt-labels` (constants only; sizing is `'exclude'` by
+   * default, or `'include'` to add visible direct-child label bounds in model
+   * space before padding. A parent's own label never sizes itself, and zoom
+   * LOD does not affect the geometry).
    */
   parents?: StyleProps<NodeData>;
   /**
-   * Core (viewport-level) theming props (round 13 A2), constants only:
-   * `selection-box-color`/`-opacity`/`-border-color`/`-border-width`
-   * (the DOM selection box) and `active-bg-color`/`-opacity`/`-size`
-   * (the background-grab indicator circle) — v3's core-selector props —
-   * plus two v4 additions: `dim-opacity` (round 102, the rest of the
-   * graph while `cy.emphasize()` is set) and `label-declutter` (round
-   * 104: `'none'`, the default, or `'cull'` — hide each node label that
-   * would overlap a higher-`label-priority` one).
+   * Core (viewport-level) theming props (A2), constants only:
+   * `selection-box-color`/`-opacity`/`-border-color`/`-border-width` (the DOM
+   * selection box) and `active-bg-color`/`-opacity`/`-size` (the
+   * background-grab indicator circle) — v3's core-selector props — plus two
+   * v4 additions: `dim-opacity` (the rest of the graph while `cy.emphasize()`
+   * is set) and `label-declutter` (`'none'`, the default, or `'cull'` — hide
+   * each node label that would overlap a higher-`label-priority` one).
    */
   core?: StyleProps;
   /**
-   * Per-element bypasses (round 63): id → prop → constant.  A bypass
-   * beats everything — the user's group blocks and the default sheet's
-   * state conditionals included (v3's precedence) — and is an id-keyed
-   * *declaration* rather than element state: it survives remove/re-add
-   * of its element, may name an id that does not exist yet (inert
-   * until it does), and round-trips through `cy.json()`.  Values are
-   * constants only — mappers belong in the group blocks — and prop
-   * keys take dash-case or camelCase like every prop surface.  A full
-   * `cy.style( sheet )` replaces the section like any other; the
-   * `ele.style( name, value )` / `removeStyle()` methods are sugar
-   * over it.
+   * Per-element bypasses: id → prop → constant. A bypass beats everything —
+   * the user's group blocks and the default sheet's state conditionals
+   * included (v3's precedence) — and is an id-keyed *declaration* rather than
+   * element state: it survives remove/re-add of its element, may name an id
+   * that does not exist yet (inert until it does), and round-trips through
+   * `cy.json()`. Values are constants only — mappers belong in the group
+   * blocks — and prop keys take dash-case or camelCase like every prop
+   * surface. A full `cy.style( sheet)` replaces the section like any other;
+   * the `ele.style( name, value)` / `removeStyle()` methods are sugar over
+   * it.
    */
   bypasses?: Record<string, StyleProps>;
 }
@@ -536,15 +554,16 @@ export type BoundingBoxInput = {
   h?: number;
 };
 
-/** A data-driven score for a layout param (round 85.3, #1514) — the
- * canonical, serializable alternative to a function.  Bare `{ data }`
- * passes the column value through (the value *is* the score/length);
- * with `range`, the column's extent is normalized through `scale` into
- * `[range[0], range[1]]`, and `invert: true` flips it — e.g.
- * `edgeLength: { data: 'score', scale: 'log', range: [40, 200],
- * invert: true }` maps large scores to short edges.  Resolved once at
- * layout start; a missing value takes `default` (else the option's
- * own default); an unknown key or a non-number column throws. */
+/**
+ * A data-driven score for a layout param (#1514) — the canonical,
+ * serializable alternative to a function. Bare `{ data }` passes the column
+ * value through (the value *is* the score/length); with `range`, the column's
+ * extent is normalized through `scale` into `[range[0], range[1]]`, and
+ * `invert: true` flips it — e.g. `edgeLength: { data: 'score', scale: 'log',
+ * range: [40, 200], invert: true }` maps large scores to short edges.
+ * Resolved once at layout start; a missing value takes `default` (else the
+ * option's own default); an unknown key or a non-number column throws.
+ */
 export interface LayoutScoreMapping {
   /** the numeric data column to read */
   data: string;
@@ -558,11 +577,12 @@ export interface LayoutScoreMapping {
   default?: number;
 }
 
-/** A data-driven sort for a layout param (round 85.3) — the canonical,
- * serializable alternative to a comparator function: order by one
- * column, missing values last, ties broken ascending on the id (so the
- * order is deterministic by construction).  A number or string column;
- * mixed throws. */
+/**
+ * A data-driven sort for a layout param — the canonical, serializable
+ * alternative to a comparator function: order by one column, missing values
+ * last, ties broken ascending on the id (so the order is deterministic by
+ * construction). A number or string column; mixed throws.
+ */
 export interface LayoutSortMapping {
   /** the data column to order by */
   data: string;
@@ -577,13 +597,14 @@ export interface LayoutBaseOptions {
   fit?: boolean;
   padding?: number;
   boundingBox?: BoundingBoxInput;
-  /** include labels in the node dimensions a layout spaces by — default
-   * `false`, v3's (round 114.1 flipped it to true; 115 flipped it back,
-   * since a graph of long labels spaced by them is several times the
-   * size of the same graph spaced by its bodies, and the maintainer
-   * judged v3's default the better one).  Every built-in's overlap
-   * avoidance reads the same boxes, so `true` keeps labels apart too.
-   * Headless label dimensions are estimates. */
+  /**
+   * include labels in the node dimensions a layout spaces by — default
+   * `false`, v3's (flipped it to true; 115 flipped it back, since a graph of
+   * long labels spaced by them is several times the size of the same graph
+   * spaced by its bodies, and the maintainer judged v3's default the better
+   * one). Every built-in's overlap avoidance reads the same boxes, so `true`
+   * keeps labels apart too. Headless label dimensions are estimates.
+   */
   nodeDimensionsIncludeLabels?: boolean;
   spacingFactor?: number;
   /** transform a computed position (e.g. to flip an axis) */
@@ -618,9 +639,11 @@ export interface LayoutComponentInfo {
   height: number;
 }
 
-/** The component-packing options the discrete layouts take under
- * `packComponents: true` (round 123, item 58), the same spellings a
- * force run's settle re-pack takes. */
+/**
+ * The component-packing options the discrete layouts take under
+ * `packComponents: true` (item 58), the same spellings a force run's settle
+ * re-pack takes.
+ */
 export interface ComponentPackingOptions {
   /** lay each disconnected component out on its own — one ring, one
    * grid, one tree per component — and shelf-pack the results largest
@@ -767,21 +790,24 @@ export interface RandomLayoutOptions extends LayoutBaseOptions {
   seed?: number;
 }
 
-/** The `pack` layout (round 123, item 58): a translation-only re-pack
- * of the components at their current positions — force's settle
- * re-pack on its own, for a drawing whose structure is done (a sim,
- * a preset, a hand arrangement) and only wants its components
- * grouped, ordered and packed.  The largest component holds its
- * centre.  No shapes or orientation: those need edge lengths and
- * belong to `force`. */
+/**
+ * The `pack` layout (item 58): a translation-only re-pack of the components
+ * at their current positions — force's settle re-pack on its own, for a
+ * drawing whose structure is done (a sim, a preset, a hand arrangement) and
+ * only wants its components grouped, ordered and packed. The largest
+ * component holds its centre. No shapes or orientation: those need edge
+ * lengths and belong to `force`.
+ */
 export interface PackLayoutOptions
   extends LayoutBaseOptions, Omit<ComponentPackingOptions, 'packComponents'> {
   name: 'pack';
 }
 
-/** The radial tree layout (round 85.1): concentric rings with
- * hierarchy-aware angular wedges — each subtree occupies a contiguous
- * sector sized by its weight, so subtrees never interleave. */
+/**
+ * The radial tree layout: concentric rings with hierarchy-aware angular
+ * wedges — each subtree occupies a contiguous sector sized by its weight, so
+ * subtrees never interleave.
+ */
 export interface RadialLayoutOptions
   extends LayoutBaseOptions, ComponentPackingOptions {
   name: 'radial';
@@ -822,9 +848,10 @@ export interface RadialLayoutOptions
   weight?: 'leaves' | 'subtree';
 }
 
-/** The built-in force layout (round 18): spring–electric with
- * uniform-grid cutoff repulsion, seeded and deterministic; runs
- * through the extension contract. */
+/**
+ * The built-in force layout: spring–electric with uniform-grid cutoff
+ * repulsion, seeded and deterministic; runs through the extension contract.
+ */
 export interface ForceLayoutOptions extends LayoutBaseOptions {
   name: 'force';
   /** ideal edge length: a number; a `{ data, scale?, range?, invert?,
@@ -867,17 +894,18 @@ export interface ForceLayoutOptions extends LayoutBaseOptions {
   infinite?: boolean;
   /** iterations per animation frame (animateLive: true; default 3) */
   stepsPerFrame?: number;
-  /** where the simulation runs (round 129.3; default `'auto'`):
-   * `'auto'` takes the GPU integrator where the renderer offers one,
-   * else the CPU simulation on a worker that loaded this same bundle
-   * wherever one can be constructed — headless included, so a Node
-   * process keeps its event loop free as a page keeps its UI thread
-   * (the run is then asynchronous: positions at `layoutstop` /
-   * `promise()`) — else in-thread.  `'cpu'` is the in-thread reference
-   * (bit-reproducible; the worker answers the same bits) and the
-   * synchronous spelling; `'workers'` asks for the worker and throws
-   * at start where none can be constructed; `'gpu'` throws at start
-   * where no integrator is available */
+  /**
+   * where the simulation runs (default `'auto'`): `'auto'` takes the GPU
+   * integrator where the renderer offers one, else the CPU simulation on a
+   * worker that loaded this same bundle wherever one can be constructed —
+   * headless included, so a Node process keeps its event loop free as a page
+   * keeps its UI thread (the run is then asynchronous: positions at
+   * `layoutstop` / `promise()`) — else in-thread. `'cpu'` is the in-thread
+   * reference (bit-reproducible; the worker answers the same bits) and the
+   * synchronous spelling; `'workers'` asks for the worker and throws at start
+   * where none can be constructed; `'gpu'` throws at start where no
+   * integrator is available
+   */
   executor?: 'auto' | 'cpu' | 'gpu' | 'workers';
   /** fit the settle into an explicit box (116.2 — flow's rule): scaled
    * down, never up, until every body fits, then centred; uniform, so
@@ -931,13 +959,15 @@ export interface ForceLayoutOptions extends LayoutBaseOptions {
   )[];
 }
 
-/** The built-in flow layout (round 112): the Sugiyama-class layered
- * layout — greedy-FAS cycle removal, network-simplex layering,
- * crossing minimization by weighted layer sweep, Brandes–Köpf
- * coordinates.  Emits node positions only: pair it with `curve-style:
- * taxi` (or bezier) and the edges route themselves, staying correct
- * when nodes are dragged.  Runs through the extension contract, so
- * `cy.layout({ name: 'flow' })` returns a wrapper with `promise()`. */
+/**
+ * The built-in flow layout: the Sugiyama-class layered layout — greedy-FAS
+ * cycle removal, network-simplex layering, crossing minimization by weighted
+ * layer sweep, Brandes–Köpf coordinates. Emits node positions only: pair it
+ * with `curve-style: taxi` (or bezier) and the edges route themselves,
+ * staying correct when nodes are dragged. Runs through the extension
+ * contract, so `cy.layout({ name: 'flow' })` returns a wrapper with
+ * `promise()`.
+ */
 export interface FlowLayoutOptions extends LayoutBaseOptions {
   name: 'flow';
   /** drawing direction of the flow (default 'downward') */
@@ -997,9 +1027,10 @@ export interface FlowLayoutOptions extends LayoutBaseOptions {
   avoidOverlapPadding?: number;
 }
 
-/** The extension contract (round 17.5): a direct impl object/class —
- * no name, no registry — plus any custom knobs the impl reads off
- * ctx.options. */
+/**
+ * The extension contract: a direct impl object/class — no name, no registry —
+ * plus any custom knobs the impl reads off ctx.options.
+ */
 export interface CustomLayoutOptions extends LayoutBaseOptions {
   impl: unknown;
   name?: undefined;
@@ -1022,12 +1053,11 @@ export type LayoutOptions =
   | CustomLayoutOptions;
 
 /**
- * One font face for the worker-hosted renderer's labels (round 141).  A
- * worker does not inherit the page's `@font-face` registrations, so the
- * worker host registers the faces listed in `renderer.fonts` in its own
- * worker, from their bytes — the family, the descriptors and the source
- * the `FontFace` constructor takes, with a url fetched rather than
- * passed through.
+ * One font face for the worker-hosted renderer's labels. A worker does not
+ * inherit the page's `@font-face` registrations, so the worker host registers
+ * the faces listed in `renderer.fonts` in its own worker, from their bytes —
+ * the family, the descriptors and the source the `FontFace` constructor
+ * takes, with a url fetched rather than passed through.
  */
 export interface WorkerFontFace {
   /** the family name the sheet's `font-family` names */
@@ -1064,10 +1094,11 @@ export interface RendererOptions {
    * too small to read anyway (default 0 = off; the fade's own cutoff at
    * labelFadePx/2 still applies) */
   labelMinPx?: number;
-  /** background images are skipped on nodes below this displayed px
-   * size — unreadable anyway, and far-zoom sampling is pure cost
-   * (default 8; the plain-disc LOD owns the pixel below ~3px).
-   * Round 15.7. */
+  /**
+   * background images are skipped on nodes below this displayed px size —
+   * unreadable anyway, and far-zoom sampling is pure cost (default 8; the
+   * plain-disc LOD owns the pixel below ~3px)..
+   */
   imageMinPx?: number;
   /** adaptive resolution band, lower bound (default 0.5).  Under GPU
    * load the renderer drops the render scale in quarter steps toward
@@ -1083,32 +1114,29 @@ export interface RendererOptions {
   /** device pixel ratio override; defaults to the window's */
   pixelRatio?: number | 'auto';
   /**
-   * Host the renderer in a worker via OffscreenCanvas (round 86.3):
-   * the frame loop, GPU pipelines and uploads leave the main thread,
-   * which keeps the page responsive under render load.  The model
-   * stays main-side and synchronous; per-frame deltas cross as
-   * transferable span messages.  Requires Worker + OffscreenCanvas +
-   * WebGPU-in-worker support, and mounting rejects loudly without
-   * them — there is no silent same-thread fallback.  Background
-   * images decode in the worker (round 141; SVG sources raster on the
-   * main thread, which has the `<img>` they need), the force layout's
-   * integrator runs there (round 129.2), and CPU tweens cross as
-   * ordinary deltas.  Labels use the faces listed in `fonts` — the
-   * page's `@font-face` rules do not reach a worker.  Verified end to
-   * end in Chromium; WebKit's worker font and image mechanics are
-   * verified (round 141), its worker-side WebGPU is not.
+   * Host the renderer in a worker via OffscreenCanvas: the frame loop, GPU
+   * pipelines and uploads leave the main thread, which keeps the page
+   * responsive under render load. The model stays main-side and synchronous;
+   * per-frame deltas cross as transferable span messages. Requires Worker +
+   * OffscreenCanvas + WebGPU-in-worker support, and mounting rejects loudly
+   * without them — there is no silent same-thread fallback. Background images
+   * decode in the worker (SVG sources raster on the main thread, which has
+   * the `<img>` they need), the force layout's integrator runs there, and CPU
+   * tweens cross as ordinary deltas. Labels use the faces listed in `fonts` —
+   * the page's `@font-face` rules do not reach a worker. Verified end to end
+   * in Chromium; WebKit's worker font and image mechanics are verified, its
+   * worker-side WebGPU is not.
    */
   worker?: boolean;
   /**
-   * The font faces the worker host registers for label text (round
-   * 141), each fetched and registered from its bytes in the worker.
-   * Labels draw as soon as the renderer is ready, in the fallback face
-   * for a family whose face is still loading, and re-raster when a
-   * face the sheet's `font-family` names lands — the same-thread
-   * renderer's web-font behaviour (round 75).  A face that fails to
+   * The font faces the worker host registers for label text, each fetched and
+   * registered from its bytes in the worker. Labels draw as soon as the
+   * renderer is ready, in the fallback face for a family whose face is still
+   * loading, and re-raster when a face the sheet's `font-family` names lands
+   * — the same-thread renderer's web-font behaviour. A face that fails to
    * load emits one `error` event on the core and its family keeps the
-   * fallback.  Ignored without `worker: true`: the same-thread renderer
-   * uses the page's own faces.
+   * fallback. Ignored without `worker: true`: the same-thread renderer uses
+   * the page's own faces.
    */
   fonts?: WorkerFontFace[];
 }
@@ -1120,10 +1148,12 @@ export interface RendererStats {
   cpuFrameMs: number;
   /** GPU execution time of the last measured scene pass; 0 when 'timestamp-query' is unavailable */
   gpuFrameMs: number;
-  /** how many GPU timings have resolved (round 65.12).  `gpuFrameMs` is
-   * latest-wins and quantized, so a sampler cannot tell a repeated value from
-   * a stale one; this counter can, and a sampler that keys off the value
-   * instead records transitions rather than frames */
+  /**
+   * how many GPU timings have resolved. `gpuFrameMs` is latest-wins and
+   * quantized, so a sampler cannot tell a repeated value from a stale one;
+   * this counter can, and a sampler that keys off the value instead records
+   * transitions rather than frames
+   */
   gpuFrameReadings: number;
   /** current adaptive render scale (fraction of native resolution) */
   renderScale: number;
@@ -1139,26 +1169,28 @@ export interface RendererStats {
   mapperUploadedBytes: number;
   /** mapper eval dispatches encoded */
   mapperDispatches: number;
-  /** shaping-memo hits/misses (round 16.5): shared label texts shape once */
+  /** shaping-memo hits/misses: shared label texts shape once */
   labelShapeHits: number;
   labelShapeMisses: number;
-  /** the glyph atlas raster tier (round 94): 1 = the 32 px base raster,
-   * 2 = the 64 px raster the zoom meter promotes to when the largest
-   * label in use displays taller than ~40 device px.  Promotion is
-   * one-way for the renderer's lifetime. */
+  /**
+   * the glyph atlas raster tier: 1 = the 32 px base raster, 2 = the 64 px
+   * raster the zoom meter promotes to when the largest label in use displays
+   * taller than ~40 device px. Promotion is one-way for the renderer's
+   * lifetime.
+   */
   glyphAtlasTier: number;
-  /** the renderer's own GPU allocation ledger (round 138) — see
-   * {@link GpuMemoryStats} */
+  /**
+   * the renderer's own GPU allocation ledger — see {@link GpuMemoryStats}
+   */
   gpu: GpuMemoryStats;
 }
 
 /**
- * The renderer's allocation ledger (round 138): every buffer and
- * texture its device creates, counted at creation and at `destroy()`.
- * WebGPU exposes no memory meter, so these are the renderer's own
- * figures — requested bytes, not what the driver commits — and a figure
- * that trends upward across a session at a fixed graph size is a leak.
- * All zero before `ready`.
+ * The renderer's allocation ledger: every buffer and texture its device
+ * creates, counted at creation and at `destroy()`. WebGPU exposes no memory
+ * meter, so these are the renderer's own figures — requested bytes, not what
+ * the driver commits — and a figure that trends upward across a session at a
+ * fixed graph size is a leak. All zero before `ready`.
  */
 export interface GpuMemoryStats {
   /** bytes allocated and not yet destroyed */
@@ -1183,20 +1215,18 @@ export interface GpuMemoryStats {
 }
 
 /**
- * The payload of the core's `gpuerror` event (round 138):
- * `cy.on( 'gpuerror', ( evt, info ) => … )`.  Fired when the renderer's
- * device refused an allocation, reported an error nothing else caught,
- * or when the renderer stopped drawing a feature because its buffer
- * would not fit the device — the degradation order: labels first, then
- * charts and images, then gradients.
+ * The payload of the core's `gpuerror` event: `cy.on( 'gpuerror', ( evt,
+ * info) => …)`. Fired when the renderer's device refused an allocation,
+ * reported an error nothing else caught, or when the renderer stopped drawing
+ * a feature because its buffer would not fit the device — the degradation
+ * order: labels first, then charts and images, then gradients.
  */
 export interface GpuErrorInfo {
   /**
-   * `'out-of-memory'` / `'validation'` / `'internal'` — the device's
-   * own error class; `'unfit'` — a buffer the renderer declined to
-   * allocate because it would exceed the device's limits, or (round
-   * 145) an image pool past its 2^24-float ref reach, or (round 80.1)
-   * a chart pool past its u32 word-address reach
+   * `'out-of-memory'` / `'validation'` / `'internal'` — the device's own
+   * error class; `'unfit'` — a buffer the renderer declined to allocate
+   * because it would exceed the device's limits, or an image pool past its
+   * 2^24-float ref reach, or a chart pool past its u32 word-address reach
    */
   kind: 'out-of-memory' | 'validation' | 'internal' | 'unfit';
   /** the device's message, or the renderer's for `'unfit'` */
@@ -1213,42 +1243,40 @@ export interface GpuErrorInfo {
 }
 
 /**
- * How the box-selection gesture decides what the band caught (round
- * 39.1): `'contain'` selects only elements wholly inside it — v3's
- * default and v4's — while `'overlap'` selects anything it touches.
+ * How the box-selection gesture decides what the band caught: `'contain'`
+ * selects only elements wholly inside it — v3's default and v4's — while
+ * `'overlap'` selects anything it touches.
  *
- * A whole-instance setting, where v3 spells the same choice as a
- * per-element style prop (`box-selection`, which also has a `'none'`
- * value covered in v4 by the `events` prop).  The v4 shape was chosen at
- * the fifth design sitting: it is an interaction preference rather than
- * an appearance, and v4 keeps the interaction quartet on the core.
+ * A whole-instance setting, where v3 spells the same choice as a per-element
+ * style prop (`box-selection`, which also has a `'none'` value covered in v4
+ * by the `events` prop). The v4 shape was chosen at the fifth design sitting:
+ * it is an interaction preference rather than an appearance, and v4 keeps the
+ * interaction quartet on the core.
  */
 export type BoxSelectionMode = 'contain' | 'overlap';
 
 /**
- * What a wheel over the canvas does (round 75.5, the #1905/#3287
- * family).  The trackpad pinch arrives as a ctrl+wheel, so every mode
- * keeps pinch-zoom:
+ * What a wheel over the canvas does (the #1905/#3287 family). The trackpad
+ * pinch arrives as a ctrl+wheel, so every mode keeps pinch-zoom:
  *
- * - `'zoom'` (the default, v3's): the wheel zooms about the cursor.
- * - `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
- *   `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel —
- *   the pinch — still zooms.
- * - `'modifier-zoom'`: the plain wheel is **not consumed** — the page
- *   scrolls past the graph, the embedded-map idiom — and a ctrl- or
- *   meta-wheel zooms.
+ * - `'zoom'` (the default, v3's): the wheel zooms about the cursor. -
+ * `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
+ * `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel — the
+ * pinch — still zooms. - `'modifier-zoom'`: the plain wheel is **not
+ * consumed** — the page scrolls past the graph, the embedded-map idiom — and
+ * a ctrl- or meta-wheel zooms.
  *
- * Whatever the mode, the library calls `preventDefault()` only on a
- * wheel it acts on, so a wheel the settings leave inert scrolls the page.
+ * Whatever the mode, the library calls `preventDefault()` only on a wheel it
+ * acts on, so a wheel the settings leave inert scrolls the page.
  */
 export type WheelBehavior = 'zoom' | 'pan' | 'modifier-zoom';
 
 /**
- * What `cy.viewportCounts()` resolves with (round 75.6): how many nodes
- * and edges the renderer's cull kept for one drawn frame — the elements
- * actually drawn, after the viewport test, `visibility` and the level of
- * detail (a node below `hidePx`, a decimated hairline edge).  Compound
- * parents count as nodes; labels are not counted.
+ * What `cy.viewportCounts()` resolves with: how many nodes and edges the
+ * renderer's cull kept for one drawn frame — the elements actually drawn,
+ * after the viewport test, `visibility` and the level of detail (a node below
+ * `hidePx`, a decimated hairline edge). Compound parents count as nodes;
+ * labels are not counted.
  */
 export interface ViewportCounts {
   /** visible nodes, compound parents included */
@@ -1258,10 +1286,10 @@ export interface ViewportCounts {
 }
 
 /**
- * What the pointer is doing and what it is over, as the cursor map reads
- * it (round 89.1).  `gesture` is the press mode the interaction layer
- * decided at pointerdown — a press outranks hover, so a drag that
- * crosses another node keeps saying `grabbing`.
+ * What the pointer is doing and what it is over, as the cursor map reads it.
+ * `gesture` is the press mode the interaction layer decided at pointerdown —
+ * a press outranks hover, so a drag that crosses another node keeps saying
+ * `grabbing`.
  */
 export interface CursorState {
   /** the active press, or `'idle'` between gestures */
@@ -1274,13 +1302,13 @@ export interface CursorState {
 }
 
 /**
- * The CSS cursor per interaction state (round 89).  Every value is a CSS
- * cursor keyword, or `''` meaning inherit — which hands that state back
- * to whatever the app's own container sets, and is the default for
- * `idle` so a v4 canvas is silent where it has nothing to say.
+ * The CSS cursor per interaction state. Every value is a CSS cursor keyword,
+ * or `''` meaning inherit — which hands that state back to whatever the app's
+ * own container sets, and is the default for `idle` so a v4 canvas is silent
+ * where it has nothing to say.
  *
- * v3 set no cursors at all, so nothing here is a v3 deviation; the
- * defaults are the standard browser affordances.
+ * v3 set no cursors at all, so nothing here is a v3 deviation; the defaults
+ * are the standard browser affordances.
  */
 export interface CursorMap {
   /** no gesture, nothing under the pointer (default `''` — inherit) */
@@ -1307,9 +1335,9 @@ export interface CytoscapeOptions<
    * is headless (works in Node, never throws for missing GPU).
    */
   container?: HTMLElement | null;
-  /** the initial elements — typed by the instance's shapes (round 140) */
+  /** the initial elements — typed by the instance's shapes  */
   elements?: ElementsInput<NodeData, EdgeData>;
-  /** the stylesheet — its field references typed likewise (round 140) */
+  /** the stylesheet — its field references typed likewise  */
   style?: Stylesheet<NodeData, EdgeData>;
   layout?: LayoutOptions;
   zoom?: number;
@@ -1332,43 +1360,58 @@ export interface CytoscapeOptions<
   userZoomingEnabled?: boolean;
   /** allow box selection (default true) */
   boxSelectionEnabled?: boolean;
-  /** box selection considers label boxes too (round 16.5 — the v4 form
-   * of v3's box-select-labels; default false, as v3).  Its sense follows
+  /**
+   * box selection considers label boxes too (the v4 form of v3's
+   * box-select-labels; default false, as v3). Its sense follows
    * `boxSelectionMode`: it narrows a 'contain' selection and widens an
-   * 'overlap' one (round 39.1). */
+   * 'overlap' one.
+   */
   boxSelectionIncludesLabels?: boolean;
-  /** what the box-selection gesture counts as selected: 'contain'
-   * (default, v3's) takes only elements wholly inside the band;
-   * 'overlap' takes anything the band touches.  Round 39.1. */
+  /**
+   * what the box-selection gesture counts as selected: 'contain' (default,
+   * v3's) takes only elements wholly inside the band; 'overlap' takes
+   * anything the band touches..
+   */
   boxSelectionMode?: BoxSelectionMode;
   /** 'single' (tap/box replaces the selection) or 'additive' (taps toggle, boxes add); default 'single' */
   selectionType?: 'single' | 'additive';
   /** the dbltap/onetap debounce window in ms (default 250, as v3) */
   multiClickDebounceTime?: number;
-  /** wheel-zoom rate multiplier (default 1, as v3; custom values warn
-   * once — a sensitivity tuned to one mouse/OS zooms unnaturally on
-   * others).  Round 20.1. */
+  /**
+   * wheel-zoom rate multiplier (default 1, as v3; custom values warn once — a
+   * sensitivity tuned to one mouse/OS zooms unnaturally on others)..
+   */
   wheelSensitivity?: number;
-  /** what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the
-   * pinch — still zooms) or 'modifier-zoom' (only a ctrl/meta wheel
-   * zooms; a plain wheel scrolls the page).  Round 75.5. */
+  /**
+   * what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the pinch —
+   * still zooms) or 'modifier-zoom' (only a ctrl/meta wheel zooms; a plain
+   * wheel scrolls the page)..
+   */
   wheelBehavior?: WheelBehavior;
-  /** css px a mouse/pen press may move and still count as a tap
-   * (default 4, as v3).  Round 20.1. */
+  /**
+   * css px a mouse/pen press may move and still count as a tap (default 4, as
+   * v3)..
+   */
   desktopTapThreshold?: number;
-  /** css px a touch press may move and still count as a tap
-   * (default 8, as v3).  Round 20.1. */
+  /**
+   * css px a touch press may move and still count as a tap (default 8, as
+   * v3)..
+   */
   touchTapThreshold?: number;
-  /** unmoved-press duration before 'taphold' fires, in ms (default
-   * 500 — v3's hardcoded constant, configurable in v4).  Round 20.1. */
+  /**
+   * unmoved-press duration before 'taphold' fires, in ms (default 500 — v3's
+   * hardcoded constant, configurable in v4)..
+   */
   tapholdDuration?: number;
-  /** whether the canvas writes CSS cursors for the gesture affordances —
-   * `grab`/`grabbing` around dragging, `pointer` over an element,
-   * `crosshair` while boxing (default true).  Round 89.
+  /**
+   * whether the canvas writes CSS cursors for the gesture affordances —
+   * `grab`/`grabbing` around dragging, `pointer` over an element, `crosshair`
+   * while boxing (default true)..
    *
-   * `false` means the interaction layer never touches `style.cursor`, for
-   * an app that sets its own; an object overrides individual entries
-   * (`{ pan: 'move' }`), where `''` means inherit. */
+   * `false` means the interaction layer never touches `style.cursor`, for an
+   * app that sets its own; an object overrides individual entries (`{ pan:
+   * 'move' }`), where `''` means inherit.
+   */
   pointerCursors?: boolean | Partial<CursorMap>;
   /** rendered dimensions used when headless */
   headlessWidth?: number;
@@ -1380,11 +1423,11 @@ export interface CytoscapeOptions<
 
 /**
  * The options of the slim builds' factories — `cytoscape/headless` and
- * `cytoscape/headless-gpu` (round 131): {@link CytoscapeOptions} minus
- * the fields only a renderer or the pointer handler reads.  A build with
- * no renderer has nothing to honour them with, so the type rejects them
- * (TypeScript's excess-property check) and, at run time, a `container`
- * throws `this build has no renderer — import 'cytoscape'`.
+ * `cytoscape/headless-gpu`: {@link CytoscapeOptions} minus the fields only a
+ * renderer or the pointer handler reads. A build with no renderer has nothing
+ * to honour them with, so the type rejects them (TypeScript's excess-property
+ * check) and, at run time, a `container` throws `this build has no renderer —
+ * import 'cytoscape'`.
  */
 export type HeadlessOptions<
   NodeData = Untyped,

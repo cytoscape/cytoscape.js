@@ -66,15 +66,15 @@ app wraps them. `cy.style(sheet)` in a batch applies at the flush, but the wire
 format carries no style, so an app undoing sheet changes keeps its own sheet
 history.
 
-Snapshot undo takes two lines: `cy.on('batchstart', () =>
-stack.push(cy.serialize()))`, and `cy.patch(stack.pop())` to undo. At 100k
-elements it costs about 27 ms per transaction and 3 MB per history step, and
-restoring costs 18–31 ms. That suits discrete editor actions, but not one
-transaction per pointer move.
+To build undo, listen for `batchstart` and `batchend` around application
+changes. Save element payloads with `serialize()` and reconcile them with
+`patch()` when appropriate. Keep stylesheet, viewport and selection history
+separately if your undo operation must restore them: an element patch does
+not restore those parts of the session.
 
 ## Core data, viewport and events
 
-`cy.data()` is the graph-level data sidecar; `cy.scratch()` is transient
+`cy.data()` holds graph-level application data; `cy.scratch()` is transient
 application metadata. Graph data can be serialized, while scratch is not.
 
 ## Pan, zoom, fit and bounds

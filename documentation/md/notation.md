@@ -41,7 +41,8 @@ the ordinary public view for zero, one or many elements. It is not a raw array
 of mutable internal records. Scalar collection reads generally use the first
 element and return `undefined` when the collection is empty; bulk methods
 explicitly say when they return an array, a collection or a per-element
-result. Public APIs read from and update the CPU-canonical model synchronously.
+result. Most graph reads and writes take effect synchronously. Methods that return
+promises explain when to await completion.
 
 Removed elements are terminally removed. A removal result can include the
 receiver's descendants and incident edges, and those returned handles are
@@ -85,9 +86,8 @@ payload and call `cy.data()` explicitly.
 
 `cy.json()` exports elements, stylesheet, viewport, core flags and graph-level
 data as a plain object. That object is useful for inspection or application
-storage, but `cy.json(object)` is deliberately not an import form. The core's
-columnar model does not retain the original element definitions needed to
-restore arbitrary snapshots. `cy.serialize()` is the supported compact wire
+storage, but `cy.json(object)` is deliberately not an import form. To apply incoming element data, use `patch()`; to recreate a graph, load
+the element definitions or a binary payload into a new core. `cy.serialize()` is the supported compact wire
 export. `cy.clone()` makes another independent core, carrying graph and
 selected session state while giving the clone its own renderer, stylesheet,
 viewport and interactions. Scratch, active gestures, listeners and running

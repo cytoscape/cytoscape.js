@@ -1,19 +1,10 @@
 # Style properties
 
-This is the v4 style-property catalog. The accepted property/group surface is
-defined by the compiler and read registries in
-[src/style-props.mts](../../src/style-props.mts),
-[src/style/tables.mts](../../src/style/tables.mts), and
-[src/style/apply-prop.mts](../../src/style/apply-prop.mts). Defaults come from
-[src/style/defaults.mts](../../src/style/defaults.mts),
-[src/style/sheet.mts](../../src/style/sheet.mts), and the style parsers. The
-[stylesheet schema](../../schemas/stylesheet.schema.json) is a useful
-structural check; the runtime parser remains authoritative for values.
-
-For stylesheet usage, mapper behavior, replacement and readback, see
-[Styling](style.md). Public accessors are in the generated API reference;
-[the coverage audit](../api-coverage.md) records the open v3
-numericStyleUnits question.
+Use these tables to choose style properties and their values. Properties
+are grouped by the elements they affect. Invalid names, values and group
+combinations throw when the sheet is compiled. The
+[stylesheet schema](../../schemas/stylesheet.schema.json) describes its
+structure. For mapper examples and stylesheet usage, see [Styling](style.md).
 
 ## Sheet shape and values
 
@@ -166,10 +157,16 @@ properties are listed separately below.
 | text-overflow-wrap | whitespace | Mapped keyword: whitespace or anywhere. anywhere allows long words to break. |
 | text-justification | auto | Mapped keyword: auto, left, center, right. auto follows horizontal alignment. |
 | text-halign | center | Node-only mapped keyword: left, center, right. |
-| text-valign | bottom | Node-only mapped keyword: top, center, bottom. v4 differs from v3's top default. |
+| text-valign | bottom | Node-only mapped keyword: top, center, bottom.  |
 | text-rotation | 0 (none) | Mapped none, autorotate, or finite radians. autorotate is edge-only; nodes take numeric rotations. |
 | text-events | no | Node-only mapped yes/no or boolean. When enabled, the label box can pick the node. |
 | label-priority | 0 | Node-only mapped finite number. Higher values claim space first when core.label-declutter is cull. |
+
+<aside class="version-aside" aria-label="Differences from v3">
+
+v4 aligns node labels at the bottom by default. v3 used `text-valign: top`.
+
+</aside>
 
 Wrapping preserves embedded newlines. whitespace leaves an unbreakable word
 overflowing; anywhere can break it. ellipsis truncates one line. A text border
@@ -289,9 +286,16 @@ draw order. Edge overlay/underlay layers are separate from the casing.
 
 ### Edge routes and endpoints
 
+<aside class="version-aside" aria-label="Differences from v3">
+
+v4 uses straight edges by default. Set `curve-style: 'bezier'` to use the
+v3 default route.
+
+</aside>
+
 | Property | Base default | Accepted values |
 | --- | --- | --- |
-| curve-style | straight | Mapped straight, bezier, unbundled-bezier, segments, round-segments, taxi, round-taxi, haystack, or straight-triangle. v4 defaults to straight; v3 defaulted to bezier. |
+| curve-style | straight | Mapped straight, bezier, unbundled-bezier, segments, round-segments, taxi, round-taxi, haystack, or straight-triangle.  |
 | control-point-step-size | 40 | Finite model-pixel number; mapped. |
 | control-point-weight | 0.5 | Finite number; mapped. |
 | loop-direction | -45° | Angle in radians or deg/rad string; mapped. |
@@ -427,6 +431,4 @@ selector blocks, style functions, background-blacken, border-cap, border-join,
 image bounds-expansion, endpoint *-or-label forms, per-side min-width or
 min-height bias props, or per-element font faces. Some names throw as
 unsupported; others have no v4 property spelling. Use the tables above and
-the stylesheet schema as the v4 contract. The API coverage audit records the
-open v3 numericStyleUnits helper question; this page does not invent an
-equivalent.
+the stylesheet schema for supported property names and values.

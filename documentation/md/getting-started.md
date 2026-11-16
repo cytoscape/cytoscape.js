@@ -2,41 +2,27 @@
 
 ## Package and runtime
 
-The package currently identifies itself as `cytoscape@4.0.0-unstable`. The
-maintainer has chosen npm for the alpha publication, but publication has not
-occurred yet.
+The v4 preview is currently `4.0.0-unstable` and has not been published to
+npm. Use a local build of this repository to try it. The import examples
+below assume your project resolves `cytoscape` to that local package.
 
-**TODO_PROVISIONAL —** Once `4.0.0-alpha.1` is actually published, install
-that explicit v4 version with a package manager. These commands are not
-currently runnable against the public registry:
+To build locally, use Node 24 or later in the repository root:
 
 ```sh
-npm install cytoscape@4.0.0-alpha.1
-pnpm add cytoscape@4.0.0-alpha.1
-yarn add cytoscape@4.0.0-alpha.1
-bun add cytoscape@4.0.0-alpha.1
+npm install
+npm run build
+npm run build:types
 ```
 
-Sources: release engineering plan, alpha version
-and 12 October publication decision.
+Then install the local package in your application (replace the path):
 
-v4 drops Deno from its support scope. Bun 1.4.0 and 1.4.3 pass the full
-repository verification composite, `npm run -s test:bun`. The public
-tier matched Node at 3,310 test identities across 174 files; module and
-packaging tests matched at 1,226 identities across 72 files; soak tests
-matched at 40 identities across 7 files. All had exact identity and outcome
-parity with Node, with no soft outcomes. Bun executes those test tiers; build,
-typecheck and lint remain Node-operated. Bun's throw gate accounts for 387
-source sites: 361 were hit, 19 are browser-only and 7 are unreachable. There
-were no dead, unknown or misattributed sites, and native and instrumented runs
-matched. The nine-variant built-bundle smoke also passed.
+```sh
+npm install /absolute/path/to/cytoscape.js
+```
 
-These results cover Bun verification, not Bun WebGPU compute or browser
-renderer support. The existing worker-backed source path uses Node's
-`worker_threads`; this adds no Bun-specific worker backend. Browser tests and
-WebGPU renderer behavior remain in Playwright. JSR remains a post-alpha
-consideration. Sources: 12 October interview
-and round 99 Bun implementation and verification.
+Choose the full entry for an interactive browser graph, or the headless entry
+for analysis on a server. Node 24 or later and Bun 1.4.0 or later support
+headless work. See [Supported environments](environments.md) for details.
 
 ## First graph and readiness
 
@@ -111,8 +97,8 @@ the global `cytoscape` factory:
 </script>
 ```
 
-This is a conditional local asset example, not a public CDN URL: v4 is not
-published and this pass does not reserve a release URL. A container-backed
+Serve the bundle from your application, replacing `/vendor/cytoscape.min.js`
+with its actual path. A container-backed
 instance has the same WebGPU requirement regardless of how its JavaScript was
 loaded.
 
@@ -141,7 +127,7 @@ await layout.promise();
 Layout lifecycle events are emitted on the core (`layoutstart`,
 `layoutready`, `layoutstop`). Layout objects are handles, not event emitters.
 
-The generated API reference is the contract for constructor options, built-in
+The API reference describes the contract for constructor options, built-in
 layouts, algorithms and their failure modes. See [notation](notation.md) for
 the graph data forms, [styles](style.md) for sheet values and [layouts](layouts.md)
 for layout scope and extension behavior.

@@ -1,50 +1,39 @@
 # Introduction
 
-Cytoscape.js is a graph model, graph algorithms library and interactive graph
-renderer. v4 is an active prototype with a CPU-canonical columnar data model and
-a WebGPU renderer. It keeps the graph useful without a browser: the same core,
-collection, style and layout APIs can run headlessly, and the pure CPU paths
-remain available for tests and server-side work.
+Cytoscape.js lets you model, analyse and display networks. A network consists
+of nodes, which represent things, and edges, which connect them. Store your
+application's attributes on each element, find paths and groups, then use
+layouts and styles to make the relationships visible.
 
-The package has three entries. `cytoscape` includes the renderer and pointer
-interaction. A rendered instance requires WebGPU at construction; absence of
-`navigator.gpu` throws synchronously, while adapter acquisition happens later
-and is reported by `cy.ready`. `cytoscape/headless` carries the graph model,
-style, CPU algorithms and layouts without renderer or WebGPU code.
-`cytoscape/headless-gpu` adds GPU algorithm executors and a headless GPU force
-host, but still has no renderer. All three entries have the same graph and
-collection model. Pick the entry for the work the process needs to perform,
-not as a way to silently substitute a renderer when no device is available.
+A graph instance is called the **core**, usually named `cy`. Methods such as
+`cy.nodes()` return a **collection**: an ordered set of nodes or edges. A
+single element is also a collection, so the same methods work on one element
+or many. Begin with [Getting started](getting-started.md), then read
+[Notation](notation.md) for coordinates, graph data and element identity.
 
-The default graph and API keep Cytoscape.js's familiar nodes, edges and
-compound-parent relationship. The model is columnar rather than a retained
-array of mutable element objects: ids, endpoints, positions, flags and other
-hot fields live in typed columns; arbitrary application data and metadata live
-in sidecars. Public collections provide the convenient element-oriented view.
-The renderer mirrors relevant data into persistent GPU buffers and draws
-shapes, edges, labels and state. Application reads and writes remain
-synchronous; some whole-graph algorithms and rendered exports are asynchronous
-because they can be executed on a worker or GPU or require GPU readback.
+Choose one of three package entries:
 
-The v4 surface deliberately differs from the v3 site in several places. There
-is no selector-string language or class state; queries are typed objects or
-predicate functions. Stylesheets are structured `{ nodes, edges, parents,
-core }` sheets with declarative mappers rather than selector blocks or style
-functions. Layout extensions are passed directly as implementations. Animation
-has no queue. Removed elements are terminal. The API reference and migration
-guide document these changes; the v3 pages are a historical reference, not a
-contract to copy.
+| Entry | Use it for |
+| --- | --- |
+| `cytoscape` | Interactive graphs in a browser, including rendering and pointer gestures. |
+| `cytoscape/headless` | Graph queries, CPU algorithms and layouts without a canvas. |
+| `cytoscape/headless-gpu` | Headless work that also needs GPU algorithms or GPU force layouts. |
 
-The package is currently marked `4.0.0-unstable`. The 12 October interview
-sets npm as the alpha publication channel and postpones reconsideration of JSR
-until after alpha. Publication itself has not happened. Bun verification is
-described in [Getting started](getting-started.md) and the
-[supported environments](environments.md). Deno support is dropped from v4 documentation and
-planned support. See the
-authoritative interview
-for the release and runtime decision.
+Graph reads and writes are synchronous. Some algorithms, layouts and image
+exports return promises; their method documentation explains when to await
+completion. See [Supported environments](environments.md) for runtime and
+rendering requirements.
 
-The static v4 reference preview combines these guides and generated JSDoc
-contracts in Starlight. The complete API remains on one page, with individual
-member pages for discovery. Building the site does not publish it; demo
-porting, deployment and landing-page follow-ups remain later work.
+<aside class="version-aside" aria-label="Differences from v3">
+
+**Coming from v3?** v4 uses query objects or predicates instead of selector
+strings, structured stylesheets instead of selector blocks, and immediate
+animations instead of queues. Layout extensions are passed directly to the
+layout method. Removed elements cannot be restored. Read the
+[migration guide](../../MIGRATING.md) before porting an application.
+
+</aside>
+
+These pages describe the v4 preview. The package version is
+`4.0.0-unstable`; a public v4 release is not yet available. For applications
+using v3, use the [v3 documentation](/v3/).

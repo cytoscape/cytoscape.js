@@ -10,13 +10,15 @@ export interface Position {
 
 /** A handle to a built-but-controllable animation (from `animation()`). */
 export interface AnimationHandle {
-  /** Enqueue and start; resolves when it completes. */
+  /** Start immediately; resolves when it completes. */
   play(): Promise<void>;
   stop(jumpToEnd?: boolean): void;
   promise(): Promise<void>;
   playing(): boolean;
-  /** Round 24.3: freeze in place — values hold, the promise stays
-   * pending, and the paused span is excluded from the timeline. */
+  /**
+   * : freeze in place — values hold, the promise stays pending, and the
+   * paused span is excluded from the timeline.
+   */
   pause(): AnimationHandle;
   resume(): AnimationHandle;
   /** Swap the tween's ends, remapping elapsed so the current value is
@@ -28,13 +30,10 @@ export interface AnimationHandle {
 }
 
 /**
- * The one implementation behind every `animation()` handle (round 62):
- * prototype methods instead of nine per-handle closures.  Building a
- * handle cost ~2.9 µs through tsx — the round-34 `__name` tax landing
- * on closure *creation* — against v3's ~0.5 µs, for methods that never
- * differ between handles.  The trade, stated because the closures did
- * not have it: methods read `this`, so a destructured method must be
- * re-bound by the caller, exactly as v3's own animation object behaves.
+ * Controls an animation created with `animation()`. Call `play()` to start,
+ * then await `promise()` for completion. Pause, resume or stop it through the
+ * same handle. Methods use `this`; bind a method before passing it as a
+ * standalone callback.
  */
 export class AnimationHandleImpl implements AnimationHandle {
   private mgr: AnimationManager;
@@ -49,7 +48,7 @@ export class AnimationHandleImpl implements AnimationHandle {
     this.ani = ani;
   }
 
-  /** Enqueue and start.
+  /** Start immediately.
    *
    * @returns resolves when the animation completes (or is stopped) */
   play(): Promise<void> {
@@ -58,11 +57,13 @@ export class AnimationHandleImpl implements AnimationHandle {
     return this.ani.promise();
   }
 
-  /** Stop in place, or at the targets with `jumpToEnd` — the whole
-   * animation, whatever elements it spans.  Through the manager, so a
-   * GPU-driven one releases its batch (round 144).
+  /**
+   * Stop in place, or at the targets with `jumpToEnd` — the whole animation,
+   * whatever elements it spans. Through the manager, so a GPU-driven one
+   * releases its batch.
    *
-   * @param jumpToEnd — apply the final values instead of freezing */
+   * @param jumpToEnd — apply the final values instead of freezing
+   */
   stop(jumpToEnd = false): void {
     this.mgr.stopAni(this.ani, jumpToEnd);
   }
@@ -81,7 +82,7 @@ export class AnimationHandleImpl implements AnimationHandle {
     return this.ani.running && !this.ani.paused;
   }
 
-  /** Round 24.3: freeze in place; the paused span leaves the timeline.
+  /**: freeze in place; the paused span leaves the timeline.
    *
    * @returns this handle, for chaining */
   pause(): AnimationHandle {
@@ -90,7 +91,7 @@ export class AnimationHandleImpl implements AnimationHandle {
     return this;
   }
 
-  /** Resume a paused animation with the clock shifted (round 24.3).
+  /** Resume a paused animation with the clock shifted.
    *
    * @returns this handle, for chaining */
   resume(): AnimationHandle {
@@ -99,7 +100,7 @@ export class AnimationHandleImpl implements AnimationHandle {
     return this;
   }
 
-  /** Swap the tween's ends with elapsed remapped (round 24.3).
+  /** Swap the tween's ends with elapsed remapped.
    *
    * @returns this handle, for chaining */
   reverse(): AnimationHandle {
@@ -115,7 +116,7 @@ export class AnimationHandleImpl implements AnimationHandle {
     return this.ani.progress;
   }
 
-  /** Whether the animation is paused (round 24.3).
+  /** Whether the animation is paused.
    *
    * @returns true while paused */
   paused(): boolean {

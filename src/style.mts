@@ -125,10 +125,12 @@ export class StyleEngine {
   /** a mapped key's column promoted to mixed while kernel-owned: re-derive on CPU @internal */
   demoted: Record<GroupName, boolean> = { nodes: false, edges: false };
 
-  /** Round 24.1: styled-generation marks (gen + 1; 0 = never styled).  A
-   * slot joins transition diffs only when its *current* element has been
-   * styled before — the first application on add is instant (v3's rule),
-   * and a recycled slot's fresh generation fails the check on its own. */
+  /**
+   * : styled-generation marks (gen + 1; 0 = never styled). A slot joins
+   * transition diffs only when its *current* element has been styled before —
+   * the first application on add is instant (v3's rule), and a recycled
+   * slot's fresh generation fails the check on its own.
+   */
   private styledGen: Record<GroupName, Uint32Array> = {
     nodes: new Uint32Array(0),
     edges: new Uint32Array(0),
@@ -231,20 +233,19 @@ export class StyleEngine {
   }
 
   /**
-   * Set bypass props for one live element — the sugar path behind
-   * `ele.style( name, value )` (round 63.4).  Unlike the sheet
-   * section, whose entries parse against both groups because their ids
-   * may not have resolved yet, this validates against the element's
-   * own group, so a wrong-group prop throws with the group's own
-   * message.  The slot re-applies through the normal single-slot apply
-   * afterwards, which is what makes transitions and the write-funnel
+   * Set bypass props for one live element — the sugar path behind `ele.style(
+   * name, value)`. Unlike the sheet section, whose entries parse against both
+   * groups because their ids may not have resolved yet, this validates
+   * against the element's own group, so a wrong-group prop throws with the
+   * group's own message. The slot re-applies through the normal single-slot
+   * apply afterwards, which is what makes transitions and the write-funnel
    * merge ride the same path every restyle does.
    *
    * @param ref — the live element's ref (the caller validates liveness)
    * @param id — its id, the declaration key
    * @param props — prop → constant, dash-case or camelCase
-   * @throws on a mapper value, a global font prop, a transition config
-   *   prop, a wrong-group prop, or an invalid value
+   * @throws on a mapper value, a global font prop, a transition config prop,
+   * a wrong-group prop, or an invalid value
    */
   setBypass(ref: Ref, id: string, props: Record<string, unknown>): void {
     engineBypass.setBypass(this, ref, id, props);
@@ -252,14 +253,14 @@ export class StyleEngine {
 
   /**
    * Remove bypass props for one live element — the path behind
-   * `ele.removeStyle( name? )` (round 63.4).  Removing re-applies the
-   * slot, so the sheet-resolved values return through the normal
-   * funnel (transitions included).
+   * `ele.removeStyle( name?)`. Removing re-applies the slot, so the
+   * sheet-resolved values return through the normal funnel (transitions
+   * included).
    *
    * @param ref — the live element's ref
    * @param id — its id, the declaration key
-   * @param name — the prop to remove, either spelling; omit to clear
-   *   the element's whole declaration
+   * @param name — the prop to remove, either spelling; omit to clear the
+   * element's whole declaration
    */
   removeBypass(ref: Ref, id: string, name?: string): void {
     engineBypass.removeBypass(this, ref, id, name);
@@ -378,22 +379,20 @@ export class StyleEngine {
   }
 
   /**
-   * Replace the stylesheet and re-apply it to every live element,
-   * mapped channels included — as a diff against the installed sheet
-   * (round 133): only the channels whose declaration changed are
-   * re-written, with the end state a whole-sheet re-apply leaves.
+   * Replace the stylesheet and re-apply it to every live element, mapped
+   * channels included — as a diff against the installed sheet: only the
+   * channels whose declaration changed are re-written, with the end state a
+   * whole-sheet re-apply leaves.
    *
-   * The sheet is a plain `{ nodes, edges, parents, core }` object of
-   * prop objects — no selector blocks, no style functions.  The
-   * `parents` group overlays the `nodes` block under v3's `:parent`
-   * defaults.
+   * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
+   * objects — no selector blocks, no style functions. The `parents` group
+   * overlays the `nodes` block under v3's `:parent` defaults.
    *
    * @param sheet — the stylesheet to install
-   * @param apply — when false, compile and validate without applying;
-   *   the core uses this to defer the apply to the outermost
-   *   `endBatch()` while still throwing on a bad sheet at the call site
-   * @throws on an unknown sheet key, an unknown property, or an invalid
-   *   value
+   * @param apply — when false, compile and validate without applying; the
+   * core uses this to defer the apply to the outermost `endBatch()` while
+   * still throwing on a bad sheet at the call site
+   * @throws on an unknown sheet key, an unknown property, or an invalid value
    */
   setSheet(sheet: Stylesheet, apply: boolean = true): void {
     try {

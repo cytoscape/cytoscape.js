@@ -52,11 +52,12 @@ import type {
 export interface LayoutImpl {
   run(ctx: LayoutContext): void | Promise<void>;
   stop?(): void;
-  /** abandon the run (round 128): exit the loop *without* landing
-   * positions — the wrapper restores the pre-run snapshot once `run`
-   * settles.  An impl without one is asked to `stop()` instead, and
-   * one with neither runs to completion before the wrapper closes the
-   * cancelled run. */
+  /**
+   * abandon the run: exit the loop *without* landing positions — the wrapper
+   * restores the pre-run snapshot once `run` settles. An impl without one is
+   * asked to `stop()` instead, and one with neither runs to completion before
+   * the wrapper closes the cancelled run.
+   */
   cancel?(): void;
   /** heat a running layout back up (118.3): a force layout's
    * `infinite` run ticks only while its field moves, and this asks it
@@ -75,20 +76,11 @@ export class LayoutContext {
   private _nodes: Collection | null = null;
 
   /**
-   * The layout scope (handles tier); the whole graph unless this run
-   * came from `eles.layout()`.
+   * The elements included in this layout. For `eles.layout()`, this is the
+   * supplied collection; for `cy.layout()`, it is the whole graph.
+   * The collection is created on first access and cached for this run.
    *
-   * **Lazy since round 34.4.**  It used to be assigned in the
-   * constructor, which meant every run of every layout materialized
-   * `cy.elements()` — a handle per element — including for the
-   * columnar-first layouts this contract exists to encourage, which
-   * never touch it.  That cost 333 µs per run at 25k elements for an
-   * impl that does nothing.  Reading it still costs what it always did;
-   * not reading it is now free.
-   *
-   * @returns the scope's handles — `eles.layout()`'s collection, or the
-   *   whole graph's elements when the layout was started from the core.
-   *   Materialized on first read and cached for the run
+   * @returns the collection of elements being laid out
    */
   get eles(): Collection {
     return (this._eles ??=
@@ -264,18 +256,17 @@ export class LayoutContext {
   }
 
   /**
-   * The layout boxes of the scope's nodes (round 114.1): slot-parallel
-   * node-local extents read off the size, border and label columns —
-   * the one reading every built-in spaces by.  Labels are included
-   * when the run's `nodeDimensionsIncludeLabels` is `true` (115: v3's
-   * default again), making the box asymmetric when a label hangs
-   * below the body; take
-   * `max( -y1, y2 )` for a symmetric half.  Headless label dimensions
-   * are estimates (16.4), exact once a renderer has laid the glyphs.
+   * The layout boxes of the scope's nodes: slot-parallel node-local extents
+   * read off the size, border and label columns — the one reading every
+   * built-in spaces by. Labels are included when the run's
+   * `nodeDimensionsIncludeLabels` is `true` (115: v3's default again), making
+   * the box asymmetric when a label hangs below the body; take `max( -y1,
+   * y2)` for a symmetric half. Headless label dimensions are estimates
+   * (16.4), exact once a renderer has laid the glyphs.
    *
    * @param slots — the node slots to measure (default `nodeSlots()`)
    * @param options — `includeLabels` (default: the run's option, itself
-   *   defaulting to false) and `padding` (split half per side)
+   * defaulting to false) and `padding` (split half per side)
    * @returns the boxes, parallel to `slots`
    */
   nodeDimensions(
@@ -324,24 +315,24 @@ export class LayoutContext {
   // -- writing positions --
 
   /**
-   * The bulk write: xy[i*2], xy[i*2+1] land on slots[i] — one dirty
-   * span, no handles (the round-5 slot path; under compounds it takes
-   * the per-slot sequential path so auto-bounds stay exact).
+   * Write model-space coordinates for the supplied node slots. For each index
+   * `i`, `xy[i * 2]` and `xy[i * 2 + 1]` are the x and y values for
+   * `slots[i]`. Use this helper to keep rendering and compound bounds up to
+   * date.
    *
    * @param slots — the node slots to move
    * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` land on
-   *   `slots[i]`
+   * `slots[i]`
    */
   setPositions(slots: number[], xy: number[] | Float32Array): void {
     this.cy._store.setPositions(slots, xy);
   }
 
   /**
-   * The scope's connected components over `nodeSlots()` (round 114.4,
-   * factored out of `packComponents` for layouts that pack their own
-   * arrays): union-find over the scope's own edges — an edge with an
-   * endpoint outside the scope connects nothing here — indexed by
-   * position in `nodeSlots()`.
+   * The scope's connected components over `nodeSlots()` (* factored out of
+   * `packComponents` for layouts that pack their own arrays): union-find over
+   * the scope's own edges — an edge with an endpoint outside the scope
+   * connects nothing here — indexed by position in `nodeSlots()`.
    *
    * @returns the component assignment, ids in first-seen node order
    */
@@ -372,34 +363,33 @@ export class LayoutContext {
   }
 
   /**
-   * Separate the scope's disconnected components (round 87.1): v3's
-   * `separateComponents` as a one-call, translation-only post-pass.
-   * Per-component bounding boxes at the current positions are
-   * shelf-packed largest-first with `spacing` between them, every
-   * member translated with its component, and the largest component's
-   * centre held fixed — the dominant structure keeps its place and the
-   * strays come to it.
+   * Separate the scope's disconnected components: v3's `separateComponents`
+   * as a one-call, translation-only post-pass. Per-component bounding boxes
+   * at the current positions are shelf-packed largest-first with `spacing`
+   * between them, every member translated with its component, and the largest
+   * component's centre held fixed — the dominant structure keeps its place
+   * and the strays come to it.
    *
-   * The boxes are **body** boxes since round 114.4 (`nodeDimensions()`,
-   * labels included by the run's option), so two singleton components
-   * end up `spacing` apart edge to edge rather than centre to centre;
-   * `bodies: false` restores the 87.1 point boxes.
+   * The boxes are **body** boxes (`nodeDimensions()`, labels included by the
+   * run's option), so two singleton components end up `spacing` apart edge to
+   * edge rather than centre to centre; `bodies: false` restores the 87.1
+   * point boxes.
    *
    * Components are computed over the scope's own edges (an edge with an
    * endpoint outside the scope connects nothing here), and only the
-   * `nodeSlots()` nodes move — a locked node neither moves nor holds
-   * its component in place, so a scope mixing locked and unlocked
-   * members of one component can separate them.  The write lands
-   * through `setPositions` (one dirty span).
+   * `nodeSlots()` nodes move — a locked node neither moves nor holds its
+   * component in place, so a scope mixing locked and unlocked members of one
+   * component can separate them. The write lands through `setPositions` (one
+   * dirty span).
    *
-   * @param spacing — the gap between packed component boxes
-   *   (default 40, the force layout's `componentSpacing` default)
-   * @param options — `bodies` (default true) packs the nodes' boxes
-   *   rather than their positions; `includeLabels` overrides the run's
-   *   `nodeDimensionsIncludeLabels` for those boxes; `positions` packs
-   *   that array (2n, parallel to `nodeSlots()`) in place instead of
-   *   the store — for a layout that lands through `finish()` and must
-   *   not write positions before the tween starts
+   * @param spacing — the gap between packed component boxes (default 40, the
+   * force layout's `componentSpacing` default)
+   * @param options — `bodies` (default true) packs the nodes' boxes rather
+   * than their positions; `includeLabels` overrides the run's
+   * `nodeDimensionsIncludeLabels` for those boxes; `positions` packs that
+   * array (2n, parallel to `nodeSlots()`) in place instead of the store — for
+   * a layout that lands through `finish()` and must not write positions
+   * before the tween starts
    */
   packComponents(
     spacing: number = 40,
@@ -456,18 +446,17 @@ export class LayoutContext {
   }
 
   /**
-   * The discrete finisher: v3's layoutPositions plumbing over the
-   * scope — spacingFactor, transform, animate (with the
-   * fit-at-final-positions viewport animation), fit/zoom/pan, and the
-   * layoutready/layoutstop events.  The wrapper's layoutstart covers
-   * the start (no double emit).
+   * The discrete finisher: v3's layoutPositions plumbing over the scope —
+   * spacingFactor, transform, animate (with the fit-at-final-positions
+   * viewport animation), fit/zoom/pan, and the layoutready/layoutstop events.
+   * The wrapper's layoutstart covers the start (no double emit).
    *
-   * @param fn — called per scoped node with the node and its index,
-   *   returning the model position to place it at
-   * @param overrides — an impl's own defaults, merged over the run's
-   *   options (round 114.2: flow's `fit: true` default never reached
-   *   the finisher before this).  `ready` and `stop` are never
-   *   overridden — the wrapper's `stop` is what resolves `promise()`
+   * @param fn — called per scoped node with the node and its index, returning
+   * the model position to place it at
+   * @param overrides — an impl's own defaults, merged over the run's options
+   * Shared options apply consistently to built-in and custom layouts.
+   * `ready` and `stop` are never overridden — the wrapper's `stop` is what
+   * resolves `promise()`
    */
   layoutPositions(
     fn: (node: Collection, i: number) => Position,
@@ -489,17 +478,16 @@ export class LayoutContext {
   }
 
   /**
-   * Land computed positions the way a built-in does (round 114.2): the
-   * finisher when the run asks for anything it owns — `animate`,
-   * `animateFilter`, `transform`, `spacingFactor` — and otherwise the
-   * bulk slot write followed by fit / zoom / pan.  One rule for flow,
-   * force and any extension that computes into an array.
+   * Land computed positions the way a built-in does: the finisher when the
+   * run asks for anything it owns — `animate`, `animateFilter`, `transform`,
+   * `spacingFactor` — and otherwise the bulk slot write followed by fit /
+   * zoom / pan. One rule for flow, force and any extension that computes into
+   * an array.
    *
    * @param slots — the node slots the positions land on
-   * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` for
-   *   `slots[i]`
+   * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` for `slots[i]`
    * @param overrides — the impl's defaults, merged as `layoutPositions`
-   *   merges them
+   * merges them
    */
   finish(
     slots: number[],
@@ -561,13 +549,13 @@ export class CustomLayout {
   private donePromise: Promise<void> = Promise.resolve();
 
   /**
-   * Wrap a layout impl.  Reached through `cy.layout( { impl } )` /
-   * `eles.layout( { impl } )` rather than constructed directly.
+   * Wrap a layout impl. Reached through `cy.layout( { impl })` /
+   * `eles.layout( { impl })` rather than constructed directly.
    *
    * @param cy — the core to lay out
-   * @param options — must carry `impl`, a class constructed with no
-   *   arguments or a plain object, implementing `{ run( ctx ), stop?() }`
-   * @throws if `impl` is missing, or does not implement `run( ctx )`
+   * @param options — must carry `impl`, a class constructed with no arguments
+   * or a plain object, implementing `{ run( ctx), stop?() }`
+   * @throws if `impl` is missing, or does not implement `run( ctx)`
    */
   constructor(cy: Core, options: CustomLayoutOptions) {
     const provided = options.impl;
@@ -591,17 +579,16 @@ export class CustomLayout {
   }
 
   /**
-   * Start the layout.  Emits `layoutstart` on the core, calls
-   * `impl.run( ctx )` and awaits it if it returns a promise (the shape a
-   * GPU-resident layout needs).
+   * Start the layout. Emits `layoutstart` on the core, calls `impl.run( ctx)`
+   * and awaits it if it returns a promise (the shape a GPU-resident layout
+   * needs).
    *
    * The lifecycle fires exactly once per run either way: an impl that
    * finishes through `ctx.layoutPositions()` lets the finisher emit
-   * `layoutready`/`layoutstop`, and one that writes positions directly
-   * has them emitted here instead.
+   * `layoutready`/`layoutstop`, and one that writes positions directly has
+   * them emitted here instead.
    *
-   * @returns this layout, for chaining; await `promise()` for
-   *   completion
+   * @returns this layout, for chaining; await `promise()` for completion
    */
   run(): this {
     const cy = this.cy;
@@ -671,9 +658,9 @@ export class CustomLayout {
   }
 
   /**
-   * Resolves at this run's `layoutstop` (immediately when never run);
-   * rejects with `CancelledError` when the run was cancelled (round
-   * 128) — by `cancel()` or by `cy.destroy()`.
+   * Resolves at this run's `layoutstop` (immediately when never run); rejects
+   * with `CancelledError` when the run was cancelled — by `cancel()` or by
+   * `cy.destroy()`.
    *
    * @returns the run's promise
    */
@@ -682,11 +669,10 @@ export class CustomLayout {
   }
 
   /**
-   * Ask the layout to stop early, by calling the impl's optional
-   * `stop()`.  An impl without one simply runs to completion.  Once the
-   * impl has settled and only its finisher tween is in flight (round
-   * 144), the tween stops where it got to and `layoutstop` fires now,
-   * as a built-in's `stop()` does.
+   * Ask the layout to stop early, by calling the impl's optional `stop()`. An
+   * impl without one simply runs to completion. Once the impl has settled and
+   * only its finisher tween is in flight, the tween stops where it got to and
+   * `layoutstop` fires now, as a built-in's `stop()` does.
    *
    * @returns this layout, for chaining
    */
@@ -703,13 +689,13 @@ export class CustomLayout {
   }
 
   /**
-   * Abandon the run in flight (round 128) — the alternative to
-   * `stop()`, which keeps what stands.  The impl is asked to `cancel()`
-   * (or `stop()` when it has no `cancel`), and once its `run` settles
-   * the scope's nodes go back to where `run()` found them, a tween
-   * under way is dropped where it is, the viewport is left alone,
-   * `layoutstop` fires with `cancelled: true`, and `promise()` rejects
-   * with `CancelledError`.  A layout that is not running is unchanged.
+   * Abandon the run in flight — the alternative to `stop()`, which keeps what
+   * stands. The impl is asked to `cancel()` (or `stop()` when it has no
+   * `cancel`), and once its `run` settles the scope's nodes go back to where
+   * `run()` found them, a tween under way is dropped where it is, the
+   * viewport is left alone, `layoutstop` fires with `cancelled: true`, and
+   * `promise()` rejects with `CancelledError`. A layout that is not running
+   * is unchanged.
    *
    * @returns this layout, for chaining
    */

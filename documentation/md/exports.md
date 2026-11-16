@@ -37,9 +37,7 @@ validated. Output larger than the GPU's maximum texture size rejects with
 guidance to reduce scale or set a dimension cap. Browser canvas encoding can
 also reject if it cannot produce the requested image.
 
-The current APIs are raster PNG and JPEG. **TODO_PROVISIONAL —** SVG and its
-image/font options are a planned contract, not implemented export methods; see
-[provisional directions](provisional.md#layout-assessment-and-export) and the
-6 October alpha contract's 12 October SVG interview section.
-No PDF export is planned in core; the decision is to treat PDF as an
-SVG-to-PDF application recipe after SVG exists.
+The current APIs export PNG and JPEG. **TODO_PROVISIONAL —** SVG export
+and its image/font options are proposed; see
+[provisional directions](provisional.md#layout-assessment-and-export).
+PDF export is unavailable.

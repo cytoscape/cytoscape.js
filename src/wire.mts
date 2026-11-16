@@ -123,26 +123,24 @@ export const isSerializedElements = (
 
 /**
  * Serialize elements (definition form or columnar form) into one
- * transferable/fetchable ArrayBuffer.  `deserializeElements` (or passing
- * the buffer straight to `options.elements`/`cy.add()`) reverses it.
+ * transferable/fetchable ArrayBuffer. `deserializeElements` (or passing the
+ * buffer straight to `options.elements`/`cy.add()`) reverses it.
  *
- * @param elements — the elements to serialize, in either accepted form;
- *   a definition-form payload is converted to columnar first.  A columnar
- *   payload's optional graph-level `data` rides along (round 39.2); the
- *   definition form has nowhere to put it, so it carries none.  Its node
- *   references (`refs`, round 103) ride too — convert definitions with
- *   `toColumnarElements( defs, { refs: true } )` first to carry cut
- *   edges
- * @returns one little-endian ArrayBuffer holding the whole payload —
- *   fixed header, columns, and ids as a UTF-8 blob with prefix offsets.
- *   Every section starts at an offset aligned to its element width
- *   (8 for f64 columns), and that alignment is the encoder's contract:
- *   `deserializeElements` returns views over the buffer rather than
- *   copies because of it (round 110's census measured the decode at
- *   zero copies), so a reader may rely on it and a future encoder must
- *   keep it
+ * @param elements — the elements to serialize, in either accepted form; a
+ * definition-form payload is converted to columnar first. A columnar
+ * payload's optional graph-level `data` rides along; the definition form has
+ * nowhere to put it, so it carries none. Its node references (`refs`) ride
+ * too — convert definitions with `toColumnarElements( defs, { refs: true })`
+ * first to carry cut edges
+ * @returns one little-endian ArrayBuffer holding the whole payload — fixed
+ * header, columns, and ids as a UTF-8 blob with prefix offsets. Every section
+ * starts at an offset aligned to its element width (8 for f64 columns), and
+ * that alignment is the encoder's contract: `deserializeElements` returns
+ * views over the buffer rather than copies because of it (census measured the
+ * decode at zero copies), so a reader may rely on it and a future encoder
+ * must keep it
  * @throws if the platform is big-endian, or if a definition-form payload
- *   names an edge endpoint that is not a node in the same payload
+ * names an edge endpoint that is not a node in the same payload
  */
 export const serializeElements = (
   elements: ElementsDefinition | ElementDefinition | ColumnarElements,
@@ -436,22 +434,21 @@ export const deserializeElements = (
   const readScalar = (): number => read4(Uint32Array, 1)[0];
 
   /**
-   * Round 48.3: bound a count read *out of the payload* against the bytes
-   * that are actually left.
+   * : bound a count read *out of the payload* against the bytes that are
+   * actually left.
    *
    * Found by fuzzing. Section lengths are self-describing here, so a single
    * corrupt byte in the flags word or a data block turns a count into an
-   * arbitrary u32 — and the reader would then allocate for it
-   * (`new Array( dictCount )`) or loop over it before running off the end
-   * and throwing. Two cases took 5.7 and 25.4 seconds to fail; one
-   * (a dictionary index, guarded in `DataStore.ingestColumn`) never
-   * finished at all.
+   * arbitrary u32 — and the reader would then allocate for it (`new Array(
+   * dictCount)`) or loop over it before running off the end and throwing. Two
+   * cases took 5.7 and 25.4 seconds to fail; one (a dictionary index, guarded
+   * in `DataStore.ingestColumn`) never finished at all.
    *
    * Every count has a floor on what one item costs in bytes — a data key is
    * at least its `u32 nameLen` plus its `u32 kind`, a dictionary entry at
-   * least its `u32` offset — so `count * floor > remaining` is a payload
-   * that cannot be describing this buffer. That check is O(1) per count and
-   * turns "allocate two billion and find out" into an immediate error.
+   * least its `u32` offset — so `count * floor > remaining` is a payload that
+   * cannot be describing this buffer. That check is O(1) per count and turns
+   * "allocate two billion and find out" into an immediate error.
    */
   const bounded = (
     count: number,

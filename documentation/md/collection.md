@@ -104,6 +104,4 @@ full options, result shapes and errors.
 
 Current v4 collection members use the `eles.` namespace in the reference even
 when a v3 page named the method under `ele`, `node`, `nodes`, `edge` or `edges`.
-Some old spellings are real v4 aliases, but similar names are not enough to
-claim migration. The coverage inventory records the mapping and the five
-undecided gaps.
+Use the aliases listed with each method when porting old call sites.

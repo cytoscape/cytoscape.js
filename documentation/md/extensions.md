@@ -65,5 +65,5 @@ generated API reference and `src/layout/contract.mts`.
 
 Core, collection and renderer extension points are not promised by this page.
 The broader v3 extension catalogue is historical and does not establish a v4
-registry. A separate extension toolchain remains a planned round, not part of
-this prose/API scope.
+registry. Pass layout implementations directly to `cy.layout()` or
+`eles.layout()`.

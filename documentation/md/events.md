@@ -6,8 +6,8 @@ to elements using a predicate over the event target. `eles.on()` and `eles.one()
 bind per element in the collection. Core `removeAllListeners()` clears core,
 element-bound and delegated listeners. Collection `off(events, handler?)`
 removes named event types from its elements; v4 has no collection-wide
-remove-every-type method, an open parity question listed in
-[the API audit](../api-coverage.md#v3-api-names-without-a-v4-entry-or-alias).
+remove-every-type method. Keep your handler references so that you can
+remove the listeners your application installs.
 
 ```js
 const isNode = ele => ele.isNode();

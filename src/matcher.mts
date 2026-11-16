@@ -64,23 +64,24 @@ export interface Query<Data = Untyped> {
   active?: boolean;
   /** whether the pointer is over the element */
   hovered?: boolean;
-  /** whether the element is in the current emphasis (round 102,
-   * `cy.emphasize()`) */
+  /** whether the element is in the current emphasis (* `cy.emphasize()`) */
   emphasized?: boolean;
-  /** structural (round 14.7, nodes only): has at least one child */
+  /** structural (nodes only): has at least one child */
   parent?: boolean;
   /** structural (nodes only): has no children — v3's `:childless`, and
    * exactly `{ parent: false }` */
   childless?: boolean;
-  /** structural (round 14.7, nodes only): has a parent */
+  /** structural (nodes only): has a parent */
   child?: boolean;
   /** structural (nodes only): has no parent — v3's `:orphan`, and
    * exactly `{ child: false }` */
   orphan?: boolean;
   /** whether this compound parent is in collapsed miniature state (nodes only) */
   collapsed?: boolean;
-  /** data-sidecar conditions per key; a bare value means equality.
-   * Typed (round 140), the keys are the queried elements' fields. */
+  /**
+   * data-sidecar conditions per key; a bare value means equality. Typed, the
+   * keys are the queried elements' fields.
+   */
   data?: QueryData<Data>;
 }
 

@@ -46,8 +46,7 @@ type NativeEvent = globalThis.Event;
 /**
  * What an event can target: the core for core-level events (viewport
  * gestures, `layoutstart`, graph `data`), or a one-element collection for
- * element events.  Typed by the instance's data shapes (round 140),
- * untyped by default.
+ * element events. Typed by the instance's data shapes, untyped by default.
  */
 export type EventTarget<
   NodeData = Untyped,
@@ -63,19 +62,22 @@ export interface EventProps {
   position?: Position;
   /** rendered-space position; derived from `position` when omitted */
   renderedPosition?: Position;
-  /** the DOM event behind a gesture (round 41.4) */
+  /** the DOM event behind a gesture  */
   originalEvent?: NativeEvent;
   /** the layout instance, on `layoutstart`/`layoutready`/`layoutstop` */
   layout?: unknown;
-  /** on `layoutstop`: true when the run was abandoned by
-   * `layout.cancel()` or `cy.destroy()` rather than finished or
-   * stopped (round 128); on `loadstop`, when the load was cancelled
-   * (round 103) */
+  /**
+   * on `layoutstop`: true when the run was abandoned by `layout.cancel()` or
+   * `cy.destroy()` rather than finished or stopped; on `loadstop`, when the
+   * load was cancelled
+   */
   cancelled?: boolean;
-  /** on `patch`: what the patch added, removed and updated (round 107) */
+  /** on `patch`: what the patch added, removed and updated  */
   diff?: PatchDiff;
-  /** on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the
-   * load has got (round 103) */
+  /**
+   * on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the load has
+   * got
+   */
   progress?: LoadProgress;
   timeStamp?: number;
 }
@@ -84,15 +86,15 @@ const returnFalse = (): boolean => false;
 const returnTrue = (): boolean => true;
 
 /**
- * A v4 event (round 41.1).  Handlers receive one of these; `cy.emit()` and
- * `eles.emit()` accept either a type string or a props object, and build it.
+ * A v4 event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
+ * accept either a type string or a props object, and build it.
  *
  * @see Core#on for what a name may be, and which names never fire
  */
 export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- what happened --
 
-  /** the event type, e.g. `'tap'` — never namespaced (round 41.1) */
+  /** the event type, e.g. `'tap'` — never namespaced  */
   type: string;
   /** the core for core-level events, the element for element events */
   target?: EventTarget<NodeData, EdgeData>;
@@ -102,32 +104,34 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   position?: Position;
   /** rendered-space position; derived from `position` and the viewport */
   renderedPosition?: Position;
-  /** the DOM event behind a gesture, when there was one (round 41.4) */
+  /** the DOM event behind a gesture, when there was one  */
   originalEvent?: NativeEvent;
   /** the layout instance, on the layout lifecycle events */
   layout?: unknown;
-  /** on `layoutstop`, whether the run was cancelled (round 128); on
-   * `loadstop`, whether the load was (round 103) */
+  /**
+   * on `layoutstop`, whether the run was cancelled; on `loadstop`, whether
+   * the load was
+   */
   cancelled?: boolean;
-  /** on `patch`, what the patch added, removed and updated (round 107) */
+  /** on `patch`, what the patch added, removed and updated  */
   diff?: PatchDiff<NodeData, EdgeData>;
   /** on the load lifecycle events, the chunks and elements so far
-   * (round 103) */
+   *  */
   progress?: LoadProgress;
   /** when the event was built, `Date.now()` unless the caller supplied one */
   timeStamp: number;
 
   /**
-   * Whether `preventDefault()` has been called.
-   *
-   * **Recorded, never read by v4**: by decided design `preventDefault()`
-   * suppresses no gesture default — it forwards to the DOM event when one
-   * is attached, and gesture defaults are controlled by their explicit
-   * toggles instead.  See the module comment.
+   * Whether `preventDefault()` was called on this event. This flag concerns
+   * the browser's default behaviour, such as page scrolling. Use the core's
+   * interaction controls to disable graph selection, dragging or box
+   * selection.
    */
   isDefaultPrevented: () => boolean = returnFalse;
-  /** Whether `stopPropagation()` has been called — read by the compound
-   * bubbling walk (round 14.5), where it halts the phase sequence. */
+  /**
+   * Whether `stopPropagation()` has been called — read by the compound
+   * bubbling walk, where it halts the phase sequence.
+   */
   isPropagationStopped: () => boolean = returnFalse;
 
   /**
@@ -183,15 +187,10 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- controlling propagation --
 
   /**
-   * Mark the event's default as prevented, and prevent the DOM event's
-   * default when one is attached.
-   *
-   * **Browser-level only, by decided design** — no v4 code reads
-   * `isDefaultPrevented()`, so this cannot stop a tap from selecting or a
-   * grab from starting; use the explicit toggles (`autoungrabify`,
-   * `autounselectify`, `boxSelectionEnabled`, …) for gesture control.
-   * With `originalEvent` populated (round 41.4) this reaches the
-   * browser's default.
+   * Prevent the original browser event's default behaviour when one is
+   * attached, for example page scrolling. This does not disable graph
+   * selection or dragging; use core controls such as `autounselectify()`,
+   * `autoungrabify()` and `boxSelectionEnabled()` for graph gestures.
    */
   preventDefault(): void {
     this.isDefaultPrevented = returnTrue;
@@ -200,10 +199,9 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 
   /**
    * Stop the event bubbling to further phases: the remaining ancestors and
-   * the core do not see it (round 14.5).  Returning `false` from a handler
-   * does the same.  With `originalEvent` attached (round 41.4) this also
-   * calls the DOM event's `stopPropagation()`, so an outer DOM listener
-   * stops seeing it too.
+   * the core do not see it. Returning `false` from a handler does the same.
+   * With `originalEvent` attached this also calls the DOM event's
+   * `stopPropagation()`, so an outer DOM listener stops seeing it too.
    */
   stopPropagation(): void {
     this.isPropagationStopped = returnTrue;

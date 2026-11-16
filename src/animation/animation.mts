@@ -166,8 +166,10 @@ export class Animation {
    *
    * @internal */
   gpuId: number | null = null;
-  /** round 24.1: a transition built from pre-resolved ChannelWrites —
-   * capture is a no-op and eligibility/columns derive from the writes */
+  /**
+   * : a transition built from pre-resolved ChannelWrites — capture is a no-op
+   * and eligibility/columns derive from the writes
+   */
   private preset = false;
   /** @internal */
   collapsedDriver: CollapsedAnimationDriver | null = null;

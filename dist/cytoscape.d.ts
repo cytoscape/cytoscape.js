@@ -878,8 +878,8 @@ interface ElementData {
 }
 /**
  * The first-class fields a definition's `data` may carry beside the
- * application's own (round 140): the typed counterpart of
- * {@link ElementData}'s named members, without its index signature.
+ * application's own: the typed counterpart of {@link ElementData}'s named
+ * members, without its index signature.
  */
 interface ElementFields {
   id?: string;
@@ -892,14 +892,13 @@ interface ElementFields {
 }
 /**
  * A definition's `data`: {@link ElementData} untyped (any key), and the
- * application's shape plus the first-class fields typed (round 140) — so
- * a misspelt key is an excess-property error.
+ * application's shape plus the first-class fields typed — so a misspelt key
+ * is an excess-property error.
  */
 type DefinitionData<Data = Untyped> = IsUntyped<Data> extends true ? ElementData : Data & ElementFields;
 /**
- * One element, v3-style.  Typed by `Data` (round 140) — the node or edge
- * shape given to `cytoscape<NodeData, EdgeData>( … )` — and untyped by
- * default.
+ * One element, v3-style. Typed by `Data` — the node or edge shape given to
+ * `cytoscape<NodeData, EdgeData>( …)` — and untyped by default.
  */
 interface ElementDefinition<Data = Untyped> {
   /** inferred from `data.source`/`data.target` when omitted */
@@ -919,9 +918,9 @@ interface ElementDefinition<Data = Untyped> {
   pannable?: boolean;
 }
 /**
- * Many elements: a flat array (each def's group inferred), or the
- * `{ nodes, edges }` map, whose buckets are typed by the node and edge
- * shapes respectively (round 140).
+ * Many elements: a flat array (each def's group inferred), or the `{ nodes,
+ * edges }` map, whose buckets are typed by the node and edge shapes
+ * respectively.
  */
 type ElementsDefinition<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = ElementDefinition<NodeData | EdgeData>[] | {
   nodes?: ElementDefinition<NodeData>[];
@@ -973,9 +972,10 @@ interface ColumnarNodes {
   selected?: Uint8Array;
   /** 0 = unselectable; omitted = all selectable */
   selectable?: Uint8Array;
-  /** compound parent per node as an index into the payload's nodes
-   * (round 14.8); 0xffffffff ({@link NO_PARENT}) = orphan.  Omitted =
-   * all orphans. */
+  /**
+   * compound parent per node as an index into the payload's nodes; 0xffffffff
+   * ({@link NO_PARENT}) = orphan. Omitted = all orphans.
+   */
   parent?: Uint32Array;
   /** data() sidecar columns by key */
   data?: Record<string, DataColumn>;
@@ -999,15 +999,15 @@ interface ColumnarEdges {
   data?: Record<string, DataColumn>;
 }
 /**
- * Columnar bulk-load form of `elements`: typed-array columns ingest
- * directly into the store with no per-element objects, and edges resolve
- * endpoints by index with no id lookups. Optional miniature-state columns
- * preserve a node's collapsed flag and applied factor with its current
- * positions; ingest does not rescale those coordinates. A payload is self-contained —
- * every edge endpoint indexes a node in the same payload — unless it
- * carries `refs`, the ids of nodes already in the graph that it indexes
- * past its own (round 103: a chunk of a progressive `cy.load()`).
- * Convert definition-form JSON with `cytoscape.toColumnarElements(json)`.
+ * Columnar bulk-load form of `elements`: typed-array columns ingest directly
+ * into the store with no per-element objects, and edges resolve endpoints by
+ * index with no id lookups. Optional miniature-state columns preserve a
+ * node's collapsed flag and applied factor with its current positions; ingest
+ * does not rescale those coordinates. A payload is self-contained — every
+ * edge endpoint indexes a node in the same payload — unless it carries
+ * `refs`, the ids of nodes already in the graph that it indexes past its own
+ * (a chunk of a progressive `cy.load()`). Convert definition-form JSON with
+ * `cytoscape.toColumnarElements(json)`.
  */
 interface ColumnarElements {
   /** discriminant so the loader can tell the forms apart */
@@ -1015,26 +1015,24 @@ interface ColumnarElements {
   nodes?: ColumnarNodes;
   edges?: ColumnarEdges;
   /**
-   * **Node references** (round 103, experimental with the wire format
-   * until 4.x): the ids of nodes this payload does not carry but indexes
-   * — an edge endpoint or a node parent `nodes.count + i` names
-   * `refs[i]`.  Each must name a node already in the graph when the
-   * payload loads (an earlier chunk of a `cy.load()`, or anything
-   * `cy.add()` put there); one that does not throws before anything is
-   * added.  Each id resolves once however many edges index it, which is
-   * what makes a chunk's cut edges as cheap as its own.  The factory's
-   * `options.elements` loads into an empty graph, so a payload with refs
-   * cannot load there; `cy.patch()` refuses one.  Build it from
-   * definitions with `toColumnarElements( defs, { refs: true } )`.
+   * **Node references** (experimental with the wire format until 4.x): the
+   * ids of nodes this payload does not carry but indexes — an edge endpoint
+   * or a node parent `nodes.count + i` names `refs[i]`. Each must name a node
+   * already in the graph when the payload loads (an earlier chunk of a
+   * `cy.load()`, or anything `cy.add()` put there); one that does not throws
+   * before anything is added. Each id resolves once however many edges index
+   * it, which is what makes a chunk's cut edges as cheap as its own. The
+   * factory's `options.elements` loads into an empty graph, so a payload with
+   * refs cannot load there; `cy.patch()` refuses one. Build it from
+   * definitions with `toColumnarElements( defs, { refs: true })`.
    */
   refs?: string[] | PackedIds;
   /**
-   * Graph-level `data()` (round 39.2) — the whole-graph object, not a
-   * per-element column.  `cy.serialize()` writes it and
-   * `deserializeElements` reads it back, but the two load paths treat it
-   * differently on purpose: `options.elements` applies it at
-   * construction, while `cy.add( buffer )` **ignores** it, since adding
-   * elements to a populated graph must not overwrite that graph's own
+   * Graph-level `data()` — the whole-graph object, not a per-element column.
+   * `cy.serialize()` writes it and `deserializeElements` reads it back, but
+   * the two load paths treat it differently on purpose: `options.elements`
+   * applies it at construction, while `cy.add( buffer)` **ignores** it, since
+   * adding elements to a populated graph must not overwrite that graph's own
    * `data()`.
    */
   data?: Record<string, unknown>;
@@ -1066,8 +1064,9 @@ type ElementsInput<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = E
  * `fallback`, else the channel default.
  */
 interface Mapper<Data = Untyped> {
-  /** data() sidecar key to read — typed (round 140), one of the group's
-   * fields */
+  /**
+   * data() sidecar key to read — typed, one of the group's fields
+   */
   data: DataKey<Data>;
   scale?: 'linear' | 'log' | 'sqrt' | 'pow' | 'symlog' | 'diverging' | 'ordinal' | 'threshold' | 'quantize';
   /**
@@ -1101,9 +1100,10 @@ interface Mapper<Data = Untyped> {
  * never matches).
  */
 interface Condition<Data = Untyped> {
-  /** the data key to compare ('id' reads the first-class id); omitted
-   * for the structural forms below.  Typed (round 140), one of the
-   * group's fields */
+  /**
+   * the data key to compare ('id' reads the first-class id); omitted for the
+   * structural forms below. Typed, one of the group's fields
+   */
   data?: DataKey<Data>;
   eq?: string | number | boolean;
   ne?: string | number | boolean;
@@ -1112,52 +1112,73 @@ interface Condition<Data = Untyped> {
   gt?: number;
   gte?: number;
   in?: (string | number | boolean)[];
-  /** structural (round 14.7, nodes only): the element has >= 1 child.
-   * A structural condition stands alone — AND it with data conditions
-   * via the `when` array form. */
+  /**
+   * structural (nodes only): the element has >= 1 child. A structural
+   * condition stands alone — AND it with data conditions via the `when` array
+   * form.
+   */
   parent?: boolean;
-  /** structural (round 14.7, nodes only): the element has no children —
-   * v3's `:childless`, and exactly `{ parent: false }` */
+  /**
+   * structural (nodes only): the element has no children — v3's `:childless`,
+   * and exactly `{ parent: false }`
+   */
   childless?: boolean;
-  /** structural (round 14.7, nodes only): the element has a parent */
+  /** structural (nodes only): the element has a parent */
   child?: boolean;
-  /** structural (round 14.7, nodes only): the element has no parent —
-   * v3's `:orphan`, and exactly `{ child: false }` */
+  /**
+   * structural (nodes only): the element has no parent — v3's `:orphan`, and
+   * exactly `{ child: false }`
+   */
   orphan?: boolean;
-  /** state (round 148, nodes only): the compound is in collapsed miniature state */
+  /** state (nodes only): the compound is in collapsed miniature state */
   collapsed?: boolean;
-  /** state (round 57.1): the element is selected.  This is what v4's
-   * **default stylesheet** uses to give selection a colour — nodes'
-   * `background-color`, edges' `line-color` and the four arrow colours
-   * are conditional mappers rather than constants — so declaring any of
-   * those props in your own sheet replaces the rule and the selection
-   * colour with it, exactly as it does in v3. */
+  /**
+   * state: the element is selected. This is what v4's **default stylesheet**
+   * uses to give selection a colour — nodes' `background-color`, edges'
+   * `line-color` and the four arrow colours are conditional mappers rather
+   * than constants — so declaring any of those props in your own sheet
+   * replaces the rule and the selection colour with it, exactly as it does in
+   * v3.
+   */
   selected?: boolean;
-  /** state (round 57.1): the element is selectable — v3's
-   * `:selectable`; `false` is its `:unselectable` */
+  /**
+   * state: the element is selectable — v3's `:selectable`; `false` is its
+   * `:unselectable`
+   */
   selectable?: boolean;
-  /** state (round 57.1): the element is locked — v3's `:locked`;
-   * `false` is its `:unlocked` */
+  /**
+   * state: the element is locked — v3's `:locked`; `false` is its `:unlocked`
+   */
   locked?: boolean;
-  /** state (round 57.1): the user is dragging the element — v3's
-   * `:grabbed`; `false` is its `:free` */
+  /**
+   * state: the user is dragging the element — v3's `:grabbed`; `false` is its
+   * `:free`
+   */
   grabbed?: boolean;
-  /** state (round 57.1): the element can be dragged — v3's
-   * `:grabbable`; `false` is its `:ungrabbable` */
+  /**
+   * state: the element can be dragged — v3's `:grabbable`; `false` is its
+   * `:ungrabbable`
+   */
   grabbable?: boolean;
-  /** state (round 57.1): the element is under an active press — v3's
-   * `:active`; `false` is its `:inactive`.  v3 draws a fixed black wash
-   * for this and v4 draws it from the default stylesheet's `overlay-*`
-   * props, so restyling or removing the affordance is a sheet edit. */
+  /**
+   * state: the element is under an active press — v3's `:active`; `false` is
+   * its `:inactive`. v3 draws a fixed black wash for this and v4 draws it
+   * from the default stylesheet's `overlay-*` props, so restyling or removing
+   * the affordance is a sheet edit.
+   */
   active?: boolean;
-  /** state (round 57.1): the pointer is over the element.  v4's own,
-   * with no v3 spelling — v3 styles hover not at all. */
+  /**
+   * state: the pointer is over the element. v4's own, with no v3 spelling —
+   * v3 styles hover not at all.
+   */
   hovered?: boolean;
-  /** state (round 102): the element is in the current emphasis — the
-   * set the last `cy.emphasize( eles )` named.  v4's own.  The rest of
-   * the graph is *dimmed* by the renderer (the core `dim-opacity`), not
-   * by a state: there is no `dimmed` key, so styling the emphasized set
-   * costs O(set) per change and the dim costs nothing per element. */
+  /**
+   * state: the element is in the current emphasis — the set the last
+   * `cy.emphasize( eles)` named. v4's own. The rest of the graph is *dimmed*
+   * by the renderer (the core `dim-opacity`), not by a state: there is no
+   * `dimmed` key, so styling the emphasized set costs O(set) per change and
+   * the dim costs nothing per element.
+   */
   emphasized?: boolean;
 }
 /** One case clause: `when` (a condition, or an array AND-ed together) → `then`. */
@@ -1167,10 +1188,10 @@ interface CaseClause<Data = Untyped> {
 }
 /**
  * A conditional mapper: the first clause whose `when` holds supplies the
- * value, else `else` (or the channel default).  Clauses are tried in
- * order.  CPU-evaluated (multi-key, data-driven) — the declarative
- * replacement for `(ele) => cond ? a : b` style functions, and the
- * natural form for typed edges (`type == 'activation' → ...`).
+ * value, else `else` (or the channel default). Clauses are tried in order.
+ * CPU-evaluated (multi-key, data-driven) — the declarative replacement for
+ * `(ele) => cond ? a: b` style functions, and the natural form for typed
+ * edges (`type == 'activation' →...`).
  */
 interface CaseMapper<Data = Untyped> {
   case: CaseClause<Data>[];
@@ -1249,45 +1270,42 @@ interface Legend {
  * mapped channels of the affected elements (gated on the mapped keys).
  */
 interface Stylesheet<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
-  /** node props; typed (round 140), a mapper's field is a node field */
+  /** node props; typed, a mapper's field is a node field */
   nodes?: StyleProps<NodeData>;
-  /** edge props; typed (round 140), a mapper's field is an edge field */
+  /** edge props; typed, a mapper's field is an edge field */
   edges?: StyleProps<EdgeData>;
   /**
-   * Compound-parent overlay (round 14.6): node props that apply to
-   * parent nodes on top of the nodes group and v3's `:parent` defaults
-   * (rectangle, #eee fill, 1px #ccc border, padding 10) — constants or
-   * mappers — plus the compound props `padding`, `padding-relative-to`,
-   * `min-width`, `min-height` and `compound-sizing-wrt-labels`
-   * (constants only; sizing is `'exclude'` by default, or `'include'`
-   * to add visible direct-child label bounds in model space before
-   * padding. A parent's own label never sizes itself, and zoom LOD does
-   * not affect the geometry).
+   * Compound-parent overlay: node props that apply to parent nodes on top of
+   * the nodes group and v3's `:parent` defaults (rectangle, #eee fill, 1px
+   * #ccc border, padding 10) — constants or mappers — plus the compound props
+   * `padding`, `padding-relative-to`, `min-width`, `min-height` and
+   * `compound-sizing-wrt-labels` (constants only; sizing is `'exclude'` by
+   * default, or `'include'` to add visible direct-child label bounds in model
+   * space before padding. A parent's own label never sizes itself, and zoom
+   * LOD does not affect the geometry).
    */
   parents?: StyleProps<NodeData>;
   /**
-   * Core (viewport-level) theming props (round 13 A2), constants only:
-   * `selection-box-color`/`-opacity`/`-border-color`/`-border-width`
-   * (the DOM selection box) and `active-bg-color`/`-opacity`/`-size`
-   * (the background-grab indicator circle) — v3's core-selector props —
-   * plus two v4 additions: `dim-opacity` (round 102, the rest of the
-   * graph while `cy.emphasize()` is set) and `label-declutter` (round
-   * 104: `'none'`, the default, or `'cull'` — hide each node label that
-   * would overlap a higher-`label-priority` one).
+   * Core (viewport-level) theming props (A2), constants only:
+   * `selection-box-color`/`-opacity`/`-border-color`/`-border-width` (the DOM
+   * selection box) and `active-bg-color`/`-opacity`/`-size` (the
+   * background-grab indicator circle) — v3's core-selector props — plus two
+   * v4 additions: `dim-opacity` (the rest of the graph while `cy.emphasize()`
+   * is set) and `label-declutter` (`'none'`, the default, or `'cull'` — hide
+   * each node label that would overlap a higher-`label-priority` one).
    */
   core?: StyleProps;
   /**
-   * Per-element bypasses (round 63): id → prop → constant.  A bypass
-   * beats everything — the user's group blocks and the default sheet's
-   * state conditionals included (v3's precedence) — and is an id-keyed
-   * *declaration* rather than element state: it survives remove/re-add
-   * of its element, may name an id that does not exist yet (inert
-   * until it does), and round-trips through `cy.json()`.  Values are
-   * constants only — mappers belong in the group blocks — and prop
-   * keys take dash-case or camelCase like every prop surface.  A full
-   * `cy.style( sheet )` replaces the section like any other; the
-   * `ele.style( name, value )` / `removeStyle()` methods are sugar
-   * over it.
+   * Per-element bypasses: id → prop → constant. A bypass beats everything —
+   * the user's group blocks and the default sheet's state conditionals
+   * included (v3's precedence) — and is an id-keyed *declaration* rather than
+   * element state: it survives remove/re-add of its element, may name an id
+   * that does not exist yet (inert until it does), and round-trips through
+   * `cy.json()`. Values are constants only — mappers belong in the group
+   * blocks — and prop keys take dash-case or camelCase like every prop
+   * surface. A full `cy.style( sheet)` replaces the section like any other;
+   * the `ele.style( name, value)` / `removeStyle()` methods are sugar over
+   * it.
    */
   bypasses?: Record<string, StyleProps>;
 }
@@ -1325,15 +1343,16 @@ type BoundingBoxInput = {
   w?: number;
   h?: number;
 };
-/** A data-driven score for a layout param (round 85.3, #1514) — the
- * canonical, serializable alternative to a function.  Bare `{ data }`
- * passes the column value through (the value *is* the score/length);
- * with `range`, the column's extent is normalized through `scale` into
- * `[range[0], range[1]]`, and `invert: true` flips it — e.g.
- * `edgeLength: { data: 'score', scale: 'log', range: [40, 200],
- * invert: true }` maps large scores to short edges.  Resolved once at
- * layout start; a missing value takes `default` (else the option's
- * own default); an unknown key or a non-number column throws. */
+/**
+ * A data-driven score for a layout param (#1514) — the canonical,
+ * serializable alternative to a function. Bare `{ data }` passes the column
+ * value through (the value *is* the score/length); with `range`, the column's
+ * extent is normalized through `scale` into `[range[0], range[1]]`, and
+ * `invert: true` flips it — e.g. `edgeLength: { data: 'score', scale: 'log',
+ * range: [40, 200], invert: true }` maps large scores to short edges.
+ * Resolved once at layout start; a missing value takes `default` (else the
+ * option's own default); an unknown key or a non-number column throws.
+ */
 interface LayoutScoreMapping {
   /** the numeric data column to read */
   data: string;
@@ -1346,11 +1365,12 @@ interface LayoutScoreMapping {
   /** what a missing value resolves to (else the option's own default) */
   default?: number;
 }
-/** A data-driven sort for a layout param (round 85.3) — the canonical,
- * serializable alternative to a comparator function: order by one
- * column, missing values last, ties broken ascending on the id (so the
- * order is deterministic by construction).  A number or string column;
- * mixed throws. */
+/**
+ * A data-driven sort for a layout param — the canonical, serializable
+ * alternative to a comparator function: order by one column, missing values
+ * last, ties broken ascending on the id (so the order is deterministic by
+ * construction). A number or string column; mixed throws.
+ */
 interface LayoutSortMapping {
   /** the data column to order by */
   data: string;
@@ -1364,13 +1384,14 @@ interface LayoutBaseOptions {
   fit?: boolean;
   padding?: number;
   boundingBox?: BoundingBoxInput;
-  /** include labels in the node dimensions a layout spaces by — default
-   * `false`, v3's (round 114.1 flipped it to true; 115 flipped it back,
-   * since a graph of long labels spaced by them is several times the
-   * size of the same graph spaced by its bodies, and the maintainer
-   * judged v3's default the better one).  Every built-in's overlap
-   * avoidance reads the same boxes, so `true` keeps labels apart too.
-   * Headless label dimensions are estimates. */
+  /**
+   * include labels in the node dimensions a layout spaces by — default
+   * `false`, v3's (flipped it to true; 115 flipped it back, since a graph of
+   * long labels spaced by them is several times the size of the same graph
+   * spaced by its bodies, and the maintainer judged v3's default the better
+   * one). Every built-in's overlap avoidance reads the same boxes, so `true`
+   * keeps labels apart too. Headless label dimensions are estimates.
+   */
   nodeDimensionsIncludeLabels?: boolean;
   spacingFactor?: number;
   /** transform a computed position (e.g. to flip an axis) */
@@ -1403,9 +1424,11 @@ interface LayoutComponentInfo {
   /** its packed box's height, bodies included */
   height: number;
 }
-/** The component-packing options the discrete layouts take under
- * `packComponents: true` (round 123, item 58), the same spellings a
- * force run's settle re-pack takes. */
+/**
+ * The component-packing options the discrete layouts take under
+ * `packComponents: true` (item 58), the same spellings a force run's settle
+ * re-pack takes.
+ */
 interface ComponentPackingOptions {
   /** lay each disconnected component out on its own — one ring, one
    * grid, one tree per component — and shelf-pack the results largest
@@ -1540,19 +1563,22 @@ interface RandomLayoutOptions extends LayoutBaseOptions {
    * cannot.  Omitted (the default), the scatter is `Math.random`'s. */
   seed?: number;
 }
-/** The `pack` layout (round 123, item 58): a translation-only re-pack
- * of the components at their current positions — force's settle
- * re-pack on its own, for a drawing whose structure is done (a sim,
- * a preset, a hand arrangement) and only wants its components
- * grouped, ordered and packed.  The largest component holds its
- * centre.  No shapes or orientation: those need edge lengths and
- * belong to `force`. */
+/**
+ * The `pack` layout (item 58): a translation-only re-pack of the components
+ * at their current positions — force's settle re-pack on its own, for a
+ * drawing whose structure is done (a sim, a preset, a hand arrangement) and
+ * only wants its components grouped, ordered and packed. The largest
+ * component holds its centre. No shapes or orientation: those need edge
+ * lengths and belong to `force`.
+ */
 interface PackLayoutOptions extends LayoutBaseOptions, Omit<ComponentPackingOptions, 'packComponents'> {
   name: 'pack';
 }
-/** The radial tree layout (round 85.1): concentric rings with
- * hierarchy-aware angular wedges — each subtree occupies a contiguous
- * sector sized by its weight, so subtrees never interleave. */
+/**
+ * The radial tree layout: concentric rings with hierarchy-aware angular
+ * wedges — each subtree occupies a contiguous sector sized by its weight, so
+ * subtrees never interleave.
+ */
 interface RadialLayoutOptions extends LayoutBaseOptions, ComponentPackingOptions {
   name: 'radial';
   /** the tree roots: a collection or an array of node ids (never a
@@ -1591,9 +1617,10 @@ interface RadialLayoutOptions extends LayoutBaseOptions, ComponentPackingOptions
    * whole node count */
   weight?: 'leaves' | 'subtree';
 }
-/** The built-in force layout (round 18): spring–electric with
- * uniform-grid cutoff repulsion, seeded and deterministic; runs
- * through the extension contract. */
+/**
+ * The built-in force layout: spring–electric with uniform-grid cutoff
+ * repulsion, seeded and deterministic; runs through the extension contract.
+ */
 interface ForceLayoutOptions extends LayoutBaseOptions {
   name: 'force';
   /** ideal edge length: a number; a `{ data, scale?, range?, invert?,
@@ -1636,17 +1663,18 @@ interface ForceLayoutOptions extends LayoutBaseOptions {
   infinite?: boolean;
   /** iterations per animation frame (animateLive: true; default 3) */
   stepsPerFrame?: number;
-  /** where the simulation runs (round 129.3; default `'auto'`):
-   * `'auto'` takes the GPU integrator where the renderer offers one,
-   * else the CPU simulation on a worker that loaded this same bundle
-   * wherever one can be constructed — headless included, so a Node
-   * process keeps its event loop free as a page keeps its UI thread
-   * (the run is then asynchronous: positions at `layoutstop` /
-   * `promise()`) — else in-thread.  `'cpu'` is the in-thread reference
-   * (bit-reproducible; the worker answers the same bits) and the
-   * synchronous spelling; `'workers'` asks for the worker and throws
-   * at start where none can be constructed; `'gpu'` throws at start
-   * where no integrator is available */
+  /**
+   * where the simulation runs (default `'auto'`): `'auto'` takes the GPU
+   * integrator where the renderer offers one, else the CPU simulation on a
+   * worker that loaded this same bundle wherever one can be constructed —
+   * headless included, so a Node process keeps its event loop free as a page
+   * keeps its UI thread (the run is then asynchronous: positions at
+   * `layoutstop` / `promise()`) — else in-thread. `'cpu'` is the in-thread
+   * reference (bit-reproducible; the worker answers the same bits) and the
+   * synchronous spelling; `'workers'` asks for the worker and throws at start
+   * where none can be constructed; `'gpu'` throws at start where no
+   * integrator is available
+   */
   executor?: 'auto' | 'cpu' | 'gpu' | 'workers';
   /** fit the settle into an explicit box (116.2 — flow's rule): scaled
    * down, never up, until every body fits, then centred; uniform, so
@@ -1707,13 +1735,15 @@ interface ForceLayoutOptions extends LayoutBaseOptions {
     gap?: number;
   })[];
 }
-/** The built-in flow layout (round 112): the Sugiyama-class layered
- * layout — greedy-FAS cycle removal, network-simplex layering,
- * crossing minimization by weighted layer sweep, Brandes–Köpf
- * coordinates.  Emits node positions only: pair it with `curve-style:
- * taxi` (or bezier) and the edges route themselves, staying correct
- * when nodes are dragged.  Runs through the extension contract, so
- * `cy.layout({ name: 'flow' })` returns a wrapper with `promise()`. */
+/**
+ * The built-in flow layout: the Sugiyama-class layered layout — greedy-FAS
+ * cycle removal, network-simplex layering, crossing minimization by weighted
+ * layer sweep, Brandes–Köpf coordinates. Emits node positions only: pair it
+ * with `curve-style: taxi` (or bezier) and the edges route themselves,
+ * staying correct when nodes are dragged. Runs through the extension
+ * contract, so `cy.layout({ name: 'flow' })` returns a wrapper with
+ * `promise()`.
+ */
 interface FlowLayoutOptions extends LayoutBaseOptions {
   name: 'flow';
   /** drawing direction of the flow (default 'downward') */
@@ -1776,9 +1806,10 @@ interface FlowLayoutOptions extends LayoutBaseOptions {
    * own the spacing) */
   avoidOverlapPadding?: number;
 }
-/** The extension contract (round 17.5): a direct impl object/class —
- * no name, no registry — plus any custom knobs the impl reads off
- * ctx.options. */
+/**
+ * The extension contract: a direct impl object/class — no name, no registry —
+ * plus any custom knobs the impl reads off ctx.options.
+ */
 interface CustomLayoutOptions extends LayoutBaseOptions {
   impl: unknown;
   name?: undefined;
@@ -1788,12 +1819,11 @@ interface CustomLayoutOptions extends LayoutBaseOptions {
 }
 type LayoutOptions = GridLayoutOptions | PresetLayoutOptions | CircleLayoutOptions | ConcentricLayoutOptions | BreadthFirstLayoutOptions | RandomLayoutOptions | RadialLayoutOptions | PackLayoutOptions | ForceLayoutOptions | FlowLayoutOptions | CustomLayoutOptions;
 /**
- * One font face for the worker-hosted renderer's labels (round 141).  A
- * worker does not inherit the page's `@font-face` registrations, so the
- * worker host registers the faces listed in `renderer.fonts` in its own
- * worker, from their bytes — the family, the descriptors and the source
- * the `FontFace` constructor takes, with a url fetched rather than
- * passed through.
+ * One font face for the worker-hosted renderer's labels. A worker does not
+ * inherit the page's `@font-face` registrations, so the worker host registers
+ * the faces listed in `renderer.fonts` in its own worker, from their bytes —
+ * the family, the descriptors and the source the `FontFace` constructor
+ * takes, with a url fetched rather than passed through.
  */
 interface WorkerFontFace {
   /** the family name the sheet's `font-family` names */
@@ -1829,10 +1859,11 @@ interface RendererOptions {
    * too small to read anyway (default 0 = off; the fade's own cutoff at
    * labelFadePx/2 still applies) */
   labelMinPx?: number;
-  /** background images are skipped on nodes below this displayed px
-   * size — unreadable anyway, and far-zoom sampling is pure cost
-   * (default 8; the plain-disc LOD owns the pixel below ~3px).
-   * Round 15.7. */
+  /**
+   * background images are skipped on nodes below this displayed px size —
+   * unreadable anyway, and far-zoom sampling is pure cost (default 8; the
+   * plain-disc LOD owns the pixel below ~3px)..
+   */
   imageMinPx?: number;
   /** adaptive resolution band, lower bound (default 0.5).  Under GPU
    * load the renderer drops the render scale in quarter steps toward
@@ -1848,32 +1879,29 @@ interface RendererOptions {
   /** device pixel ratio override; defaults to the window's */
   pixelRatio?: number | 'auto';
   /**
-   * Host the renderer in a worker via OffscreenCanvas (round 86.3):
-   * the frame loop, GPU pipelines and uploads leave the main thread,
-   * which keeps the page responsive under render load.  The model
-   * stays main-side and synchronous; per-frame deltas cross as
-   * transferable span messages.  Requires Worker + OffscreenCanvas +
-   * WebGPU-in-worker support, and mounting rejects loudly without
-   * them — there is no silent same-thread fallback.  Background
-   * images decode in the worker (round 141; SVG sources raster on the
-   * main thread, which has the `<img>` they need), the force layout's
-   * integrator runs there (round 129.2), and CPU tweens cross as
-   * ordinary deltas.  Labels use the faces listed in `fonts` — the
-   * page's `@font-face` rules do not reach a worker.  Verified end to
-   * end in Chromium; WebKit's worker font and image mechanics are
-   * verified (round 141), its worker-side WebGPU is not.
+   * Host the renderer in a worker via OffscreenCanvas: the frame loop, GPU
+   * pipelines and uploads leave the main thread, which keeps the page
+   * responsive under render load. The model stays main-side and synchronous;
+   * per-frame deltas cross as transferable span messages. Requires Worker +
+   * OffscreenCanvas + WebGPU-in-worker support, and mounting rejects loudly
+   * without them — there is no silent same-thread fallback. Background images
+   * decode in the worker (SVG sources raster on the main thread, which has
+   * the `<img>` they need), the force layout's integrator runs there, and CPU
+   * tweens cross as ordinary deltas. Labels use the faces listed in `fonts` —
+   * the page's `@font-face` rules do not reach a worker. Verified end to end
+   * in Chromium; WebKit's worker font and image mechanics are verified, its
+   * worker-side WebGPU is not.
    */
   worker?: boolean;
   /**
-   * The font faces the worker host registers for label text (round
-   * 141), each fetched and registered from its bytes in the worker.
-   * Labels draw as soon as the renderer is ready, in the fallback face
-   * for a family whose face is still loading, and re-raster when a
-   * face the sheet's `font-family` names lands — the same-thread
-   * renderer's web-font behaviour (round 75).  A face that fails to
+   * The font faces the worker host registers for label text, each fetched and
+   * registered from its bytes in the worker. Labels draw as soon as the
+   * renderer is ready, in the fallback face for a family whose face is still
+   * loading, and re-raster when a face the sheet's `font-family` names lands
+   * — the same-thread renderer's web-font behaviour. A face that fails to
    * load emits one `error` event on the core and its family keeps the
-   * fallback.  Ignored without `worker: true`: the same-thread renderer
-   * uses the page's own faces.
+   * fallback. Ignored without `worker: true`: the same-thread renderer uses
+   * the page's own faces.
    */
   fonts?: WorkerFontFace[];
 }
@@ -1884,10 +1912,12 @@ interface RendererStats {
   cpuFrameMs: number;
   /** GPU execution time of the last measured scene pass; 0 when 'timestamp-query' is unavailable */
   gpuFrameMs: number;
-  /** how many GPU timings have resolved (round 65.12).  `gpuFrameMs` is
-   * latest-wins and quantized, so a sampler cannot tell a repeated value from
-   * a stale one; this counter can, and a sampler that keys off the value
-   * instead records transitions rather than frames */
+  /**
+   * how many GPU timings have resolved. `gpuFrameMs` is latest-wins and
+   * quantized, so a sampler cannot tell a repeated value from a stale one;
+   * this counter can, and a sampler that keys off the value instead records
+   * transitions rather than frames
+   */
   gpuFrameReadings: number;
   /** current adaptive render scale (fraction of native resolution) */
   renderScale: number;
@@ -1903,25 +1933,27 @@ interface RendererStats {
   mapperUploadedBytes: number;
   /** mapper eval dispatches encoded */
   mapperDispatches: number;
-  /** shaping-memo hits/misses (round 16.5): shared label texts shape once */
+  /** shaping-memo hits/misses: shared label texts shape once */
   labelShapeHits: number;
   labelShapeMisses: number;
-  /** the glyph atlas raster tier (round 94): 1 = the 32 px base raster,
-   * 2 = the 64 px raster the zoom meter promotes to when the largest
-   * label in use displays taller than ~40 device px.  Promotion is
-   * one-way for the renderer's lifetime. */
+  /**
+   * the glyph atlas raster tier: 1 = the 32 px base raster, 2 = the 64 px
+   * raster the zoom meter promotes to when the largest label in use displays
+   * taller than ~40 device px. Promotion is one-way for the renderer's
+   * lifetime.
+   */
   glyphAtlasTier: number;
-  /** the renderer's own GPU allocation ledger (round 138) — see
-   * {@link GpuMemoryStats} */
+  /**
+   * the renderer's own GPU allocation ledger — see {@link GpuMemoryStats}
+   */
   gpu: GpuMemoryStats;
 }
 /**
- * The renderer's allocation ledger (round 138): every buffer and
- * texture its device creates, counted at creation and at `destroy()`.
- * WebGPU exposes no memory meter, so these are the renderer's own
- * figures — requested bytes, not what the driver commits — and a figure
- * that trends upward across a session at a fixed graph size is a leak.
- * All zero before `ready`.
+ * The renderer's allocation ledger: every buffer and texture its device
+ * creates, counted at creation and at `destroy()`. WebGPU exposes no memory
+ * meter, so these are the renderer's own figures — requested bytes, not what
+ * the driver commits — and a figure that trends upward across a session at a
+ * fixed graph size is a leak. All zero before `ready`.
  */
 interface GpuMemoryStats {
   /** bytes allocated and not yet destroyed */
@@ -1948,20 +1980,18 @@ interface GpuMemoryStats {
   }>;
 }
 /**
- * The payload of the core's `gpuerror` event (round 138):
- * `cy.on( 'gpuerror', ( evt, info ) => … )`.  Fired when the renderer's
- * device refused an allocation, reported an error nothing else caught,
- * or when the renderer stopped drawing a feature because its buffer
- * would not fit the device — the degradation order: labels first, then
- * charts and images, then gradients.
+ * The payload of the core's `gpuerror` event: `cy.on( 'gpuerror', ( evt,
+ * info) => …)`. Fired when the renderer's device refused an allocation,
+ * reported an error nothing else caught, or when the renderer stopped drawing
+ * a feature because its buffer would not fit the device — the degradation
+ * order: labels first, then charts and images, then gradients.
  */
 interface GpuErrorInfo {
   /**
-   * `'out-of-memory'` / `'validation'` / `'internal'` — the device's
-   * own error class; `'unfit'` — a buffer the renderer declined to
-   * allocate because it would exceed the device's limits, or (round
-   * 145) an image pool past its 2^24-float ref reach, or (round 80.1)
-   * a chart pool past its u32 word-address reach
+   * `'out-of-memory'` / `'validation'` / `'internal'` — the device's own
+   * error class; `'unfit'` — a buffer the renderer declined to allocate
+   * because it would exceed the device's limits, or an image pool past its
+   * 2^24-float ref reach, or a chart pool past its u32 word-address reach
    */
   kind: 'out-of-memory' | 'validation' | 'internal' | 'unfit';
   /** the device's message, or the renderer's for `'unfit'` */
@@ -1977,40 +2007,38 @@ interface GpuErrorInfo {
   degraded?: string;
 }
 /**
- * How the box-selection gesture decides what the band caught (round
- * 39.1): `'contain'` selects only elements wholly inside it — v3's
- * default and v4's — while `'overlap'` selects anything it touches.
+ * How the box-selection gesture decides what the band caught: `'contain'`
+ * selects only elements wholly inside it — v3's default and v4's — while
+ * `'overlap'` selects anything it touches.
  *
- * A whole-instance setting, where v3 spells the same choice as a
- * per-element style prop (`box-selection`, which also has a `'none'`
- * value covered in v4 by the `events` prop).  The v4 shape was chosen at
- * the fifth design sitting: it is an interaction preference rather than
- * an appearance, and v4 keeps the interaction quartet on the core.
+ * A whole-instance setting, where v3 spells the same choice as a per-element
+ * style prop (`box-selection`, which also has a `'none'` value covered in v4
+ * by the `events` prop). The v4 shape was chosen at the fifth design sitting:
+ * it is an interaction preference rather than an appearance, and v4 keeps the
+ * interaction quartet on the core.
  */
 type BoxSelectionMode = 'contain' | 'overlap';
 /**
- * What a wheel over the canvas does (round 75.5, the #1905/#3287
- * family).  The trackpad pinch arrives as a ctrl+wheel, so every mode
- * keeps pinch-zoom:
+ * What a wheel over the canvas does (the #1905/#3287 family). The trackpad
+ * pinch arrives as a ctrl+wheel, so every mode keeps pinch-zoom:
  *
- * - `'zoom'` (the default, v3's): the wheel zooms about the cursor.
- * - `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
- *   `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel —
- *   the pinch — still zooms.
- * - `'modifier-zoom'`: the plain wheel is **not consumed** — the page
- *   scrolls past the graph, the embedded-map idiom — and a ctrl- or
- *   meta-wheel zooms.
+ * - `'zoom'` (the default, v3's): the wheel zooms about the cursor. -
+ * `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
+ * `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel — the
+ * pinch — still zooms. - `'modifier-zoom'`: the plain wheel is **not
+ * consumed** — the page scrolls past the graph, the embedded-map idiom — and
+ * a ctrl- or meta-wheel zooms.
  *
- * Whatever the mode, the library calls `preventDefault()` only on a
- * wheel it acts on, so a wheel the settings leave inert scrolls the page.
+ * Whatever the mode, the library calls `preventDefault()` only on a wheel it
+ * acts on, so a wheel the settings leave inert scrolls the page.
  */
 type WheelBehavior = 'zoom' | 'pan' | 'modifier-zoom';
 /**
- * What `cy.viewportCounts()` resolves with (round 75.6): how many nodes
- * and edges the renderer's cull kept for one drawn frame — the elements
- * actually drawn, after the viewport test, `visibility` and the level of
- * detail (a node below `hidePx`, a decimated hairline edge).  Compound
- * parents count as nodes; labels are not counted.
+ * What `cy.viewportCounts()` resolves with: how many nodes and edges the
+ * renderer's cull kept for one drawn frame — the elements actually drawn,
+ * after the viewport test, `visibility` and the level of detail (a node below
+ * `hidePx`, a decimated hairline edge). Compound parents count as nodes;
+ * labels are not counted.
  */
 interface ViewportCounts {
   /** visible nodes, compound parents included */
@@ -2019,10 +2047,10 @@ interface ViewportCounts {
   edges: number;
 }
 /**
- * What the pointer is doing and what it is over, as the cursor map reads
- * it (round 89.1).  `gesture` is the press mode the interaction layer
- * decided at pointerdown — a press outranks hover, so a drag that
- * crosses another node keeps saying `grabbing`.
+ * What the pointer is doing and what it is over, as the cursor map reads it.
+ * `gesture` is the press mode the interaction layer decided at pointerdown —
+ * a press outranks hover, so a drag that crosses another node keeps saying
+ * `grabbing`.
  */
 interface CursorState {
   /** the active press, or `'idle'` between gestures */
@@ -2034,13 +2062,13 @@ interface CursorState {
   pointerType: string;
 }
 /**
- * The CSS cursor per interaction state (round 89).  Every value is a CSS
- * cursor keyword, or `''` meaning inherit — which hands that state back
- * to whatever the app's own container sets, and is the default for
- * `idle` so a v4 canvas is silent where it has nothing to say.
+ * The CSS cursor per interaction state. Every value is a CSS cursor keyword,
+ * or `''` meaning inherit — which hands that state back to whatever the app's
+ * own container sets, and is the default for `idle` so a v4 canvas is silent
+ * where it has nothing to say.
  *
- * v3 set no cursors at all, so nothing here is a v3 deviation; the
- * defaults are the standard browser affordances.
+ * v3 set no cursors at all, so nothing here is a v3 deviation; the defaults
+ * are the standard browser affordances.
  */
 interface CursorMap {
   /** no gesture, nothing under the pointer (default `''` — inherit) */
@@ -2063,9 +2091,9 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
    * is headless (works in Node, never throws for missing GPU).
    */
   container?: HTMLElement | null;
-  /** the initial elements — typed by the instance's shapes (round 140) */
+  /** the initial elements — typed by the instance's shapes  */
   elements?: ElementsInput<NodeData, EdgeData>;
-  /** the stylesheet — its field references typed likewise (round 140) */
+  /** the stylesheet — its field references typed likewise  */
   style?: Stylesheet<NodeData, EdgeData>;
   layout?: LayoutOptions;
   zoom?: number;
@@ -2088,43 +2116,58 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
   userZoomingEnabled?: boolean;
   /** allow box selection (default true) */
   boxSelectionEnabled?: boolean;
-  /** box selection considers label boxes too (round 16.5 — the v4 form
-   * of v3's box-select-labels; default false, as v3).  Its sense follows
+  /**
+   * box selection considers label boxes too (the v4 form of v3's
+   * box-select-labels; default false, as v3). Its sense follows
    * `boxSelectionMode`: it narrows a 'contain' selection and widens an
-   * 'overlap' one (round 39.1). */
+   * 'overlap' one.
+   */
   boxSelectionIncludesLabels?: boolean;
-  /** what the box-selection gesture counts as selected: 'contain'
-   * (default, v3's) takes only elements wholly inside the band;
-   * 'overlap' takes anything the band touches.  Round 39.1. */
+  /**
+   * what the box-selection gesture counts as selected: 'contain' (default,
+   * v3's) takes only elements wholly inside the band; 'overlap' takes
+   * anything the band touches..
+   */
   boxSelectionMode?: BoxSelectionMode;
   /** 'single' (tap/box replaces the selection) or 'additive' (taps toggle, boxes add); default 'single' */
   selectionType?: 'single' | 'additive';
   /** the dbltap/onetap debounce window in ms (default 250, as v3) */
   multiClickDebounceTime?: number;
-  /** wheel-zoom rate multiplier (default 1, as v3; custom values warn
-   * once — a sensitivity tuned to one mouse/OS zooms unnaturally on
-   * others).  Round 20.1. */
+  /**
+   * wheel-zoom rate multiplier (default 1, as v3; custom values warn once — a
+   * sensitivity tuned to one mouse/OS zooms unnaturally on others)..
+   */
   wheelSensitivity?: number;
-  /** what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the
-   * pinch — still zooms) or 'modifier-zoom' (only a ctrl/meta wheel
-   * zooms; a plain wheel scrolls the page).  Round 75.5. */
+  /**
+   * what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the pinch —
+   * still zooms) or 'modifier-zoom' (only a ctrl/meta wheel zooms; a plain
+   * wheel scrolls the page)..
+   */
   wheelBehavior?: WheelBehavior;
-  /** css px a mouse/pen press may move and still count as a tap
-   * (default 4, as v3).  Round 20.1. */
+  /**
+   * css px a mouse/pen press may move and still count as a tap (default 4, as
+   * v3)..
+   */
   desktopTapThreshold?: number;
-  /** css px a touch press may move and still count as a tap
-   * (default 8, as v3).  Round 20.1. */
+  /**
+   * css px a touch press may move and still count as a tap (default 8, as
+   * v3)..
+   */
   touchTapThreshold?: number;
-  /** unmoved-press duration before 'taphold' fires, in ms (default
-   * 500 — v3's hardcoded constant, configurable in v4).  Round 20.1. */
+  /**
+   * unmoved-press duration before 'taphold' fires, in ms (default 500 — v3's
+   * hardcoded constant, configurable in v4)..
+   */
   tapholdDuration?: number;
-  /** whether the canvas writes CSS cursors for the gesture affordances —
-   * `grab`/`grabbing` around dragging, `pointer` over an element,
-   * `crosshair` while boxing (default true).  Round 89.
+  /**
+   * whether the canvas writes CSS cursors for the gesture affordances —
+   * `grab`/`grabbing` around dragging, `pointer` over an element, `crosshair`
+   * while boxing (default true)..
    *
-   * `false` means the interaction layer never touches `style.cursor`, for
-   * an app that sets its own; an object overrides individual entries
-   * (`{ pan: 'move' }`), where `''` means inherit. */
+   * `false` means the interaction layer never touches `style.cursor`, for an
+   * app that sets its own; an object overrides individual entries (`{ pan:
+   * 'move' }`), where `''` means inherit.
+   */
   pointerCursors?: boolean | Partial<CursorMap>;
   /** rendered dimensions used when headless */
   headlessWidth?: number;
@@ -2135,11 +2178,11 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
 }
 /**
  * The options of the slim builds' factories — `cytoscape/headless` and
- * `cytoscape/headless-gpu` (round 131): {@link CytoscapeOptions} minus
- * the fields only a renderer or the pointer handler reads.  A build with
- * no renderer has nothing to honour them with, so the type rejects them
- * (TypeScript's excess-property check) and, at run time, a `container`
- * throws `this build has no renderer — import 'cytoscape'`.
+ * `cytoscape/headless-gpu`: {@link CytoscapeOptions} minus the fields only a
+ * renderer or the pointer handler reads. A build with no renderer has nothing
+ * to honour them with, so the type rejects them (TypeScript's excess-property
+ * check) and, at run time, a `container` throws `this build has no renderer —
+ * import 'cytoscape'`.
  */
 type HeadlessOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Omit<CytoscapeOptions<NodeData, EdgeData>, 'container' | 'renderer' | 'pixelRatio' | 'pointerCursors' | 'wheelSensitivity' | 'wheelBehavior' | 'desktopTapThreshold' | 'touchTapThreshold' | 'tapholdDuration' | 'multiClickDebounceTime' | 'boxSelectionEnabled' | 'boxSelectionIncludesLabels' | 'boxSelectionMode' | 'userPanningEnabled' | 'userZoomingEnabled'>;
 //#endregion
@@ -4384,21 +4427,23 @@ interface AnimateOptions {
 //#endregion
 //#region src/animation/manager.d.mts
 /**
- * Per-core animation manager (round 21: no queue).  Every started
- * animation runs immediately; animations sharing an element compose when
- * their channel columns are disjoint, and starting one that overlaps a
- * running animation's columns stops that older animation in place (its
- * promise resolves, values freeze where they got to, any GPU lease
- * settles) — whole-animation eviction, never a half-stopped animation.
- * Sequencing is the caller's job via `await animation.promise()`.  An
- * auto-driver ticks via rAF (or setTimeout when headless) while anything
- * is active; tests can drive `tick(now)` directly.
+ * Per-core animation manager (no queue). Every started animation runs
+ * immediately; animations sharing an element compose when their channel
+ * columns are disjoint, and starting one that overlaps a running animation's
+ * columns stops that older animation in place (its promise resolves, values
+ * freeze where they got to, any GPU lease settles) — whole-animation
+ * eviction, never a half-stopped animation. Sequencing is the caller's job
+ * via `await animation.promise()`. An auto-driver ticks via rAF (or
+ * setTimeout when headless) while anything is active; tests can drive
+ * `tick(now)` directly.
  */
 declare class AnimationManager {
   private running;
-  /** every running element animation, once each (round 144: the tick
-   * walks animations, not refs — a layout tween is one animation over
-   * the whole scope, and a per-ref walk was O(nodes) a frame) */
+  /**
+   * every running element animation, once each (the tick walks animations,
+   * not refs — a layout tween is one animation over the whole scope, and a
+   * per-ref walk was O(nodes) a frame)
+   */
   private all;
   private viewportRunning;
   private onTick;
@@ -4435,10 +4480,12 @@ declare class AnimationManager {
    * @returns whether anything is tweening it
    */
   isAnimating(ref: Ref): boolean;
-  /** Whether any element animation is running at all — the O(1) gate in
-   * front of per-ref queries (round 62.4).
+  /**
+   * Whether any element animation is running at all — the O(1) gate in front
+   * of per-ref queries.
    *
-   * @returns true when any element animation is live */
+   * @returns true when any element animation is live
+   */
   anyRunning(): boolean;
   /**
    * True when the viewport is animating.
@@ -4448,8 +4495,8 @@ declare class AnimationManager {
    */
   isViewportAnimating(): boolean;
   /**
-   * Stop every running animation on the given refs (round 21: there is
-   * no queue to clear — all of them are running).
+   * Stop every running animation on the given refs (there is no queue to
+   * clear — all of them are running).
    *
    * @param refs — the elements whose animations stop
    * @param jumpToEnd — apply each animation's final frame first
@@ -4466,11 +4513,10 @@ declare class AnimationManager {
   /** Per running animation, the packed refs of `refs` it covers. */
   private touching;
   /**
-   * Detach `keys` from one animation (round 144): the entries freeze
-   * (or land, with `jumpToEnd`), the device stops writing them, and a
-   * ref with nothing left moving leaves the running set — so
-   * `animated()` reads false for it and it can be grabbed.  An
-   * animation left with nothing to move finishes.
+   * Detach `keys` from one animation: the entries freeze (or land, with
+   * `jumpToEnd`), the device stops writing them, and a ref with nothing left
+   * moving leaves the running set — so `animated()` reads false for it and it
+   * can be grabbed. An animation left with nothing to move finishes.
    */
   private detachFrom;
   /** Drop one ref's entry for `ani` from the running map. */
@@ -4494,13 +4540,15 @@ interface Position$1 {
 }
 /** A handle to a built-but-controllable animation (from `animation()`). */
 interface AnimationHandle {
-  /** Enqueue and start; resolves when it completes. */
+  /** Start immediately; resolves when it completes. */
   play(): Promise<void>;
   stop(jumpToEnd?: boolean): void;
   promise(): Promise<void>;
   playing(): boolean;
-  /** Round 24.3: freeze in place — values hold, the promise stays
-   * pending, and the paused span is excluded from the timeline. */
+  /**
+   * : freeze in place — values hold, the promise stays pending, and the
+   * paused span is excluded from the timeline.
+   */
   pause(): AnimationHandle;
   resume(): AnimationHandle;
   /** Swap the tween's ends, remapping elapsed so the current value is
@@ -4981,26 +5029,18 @@ interface TriangleCountResult {
 //#endregion
 //#region src/algorithms/gpu-registry.d.mts
 /**
- * Thrown when something does not fit the GPU device's limits.  Two
- * places throw it:
+ * A graph or algorithm input exceeds the GPU device's limits.
  *
- * - **`cy.add()`, `cy.load()` and `cy.patch()`** (round 138), with a
- *   renderer mounted, when the elements would grow a table past what
- *   the device can bind (its storage binding or buffer limit over the
- *   widest per-element column) or dispatch over — thrown before
- *   anything is added, so the graph is unchanged.  `cy.ready` rejects
- *   with it when a graph built headless is mounted on a device too small
- *   for it.
- * - **a GPU algorithm** whose input does not fit (a dense matrix past
- *   the storage-binding limit, say): under `executor: 'auto'` the run
- *   falls back to the CPU reference, under an explicit `'gpu'` the
- *   promise rejects with it — unlike every other kernel error, which
- *   always propagates.
+ * Adding, loading or patching elements on a rendered core can throw this
+ * error before changing the graph. Mounting a graph that does not fit rejects
+ * `cy.ready`.
  *
- * A factory static (`cytoscape.GpuUnfitError`) so a `catch` can test
- * `instanceof`; `error.name` is `'GpuUnfitError'` for a check without
- * the class.  Defined here, not beside the kernels, so the router's
- * `instanceof` needs no kernel module; `algo-gpu.mts` re-exports it.
+ * An explicit GPU algorithm rejects with this error when its input does not
+ * fit. With `executor: 'auto'`, that algorithm falls back to the CPU instead.
+ * Other GPU errors still propagate.
+ *
+ * Test `error instanceof cytoscape.GpuUnfitError`, or check
+ * `error.name === 'GpuUnfitError'`, to distinguish this failure.
  */
 declare class GpuUnfitError extends Error {
   /**
@@ -5101,40 +5141,32 @@ type DegreeCentralityNormalizedResult = UndirectedDegreeCentralityNormalized | D
 interface ToColumnarOptions {
   /**
    * Carry what the payload names but does not hold as **node references**
-   * (round 103) instead of throwing: an edge endpoint or a node parent
-   * that is not a node in the payload goes into the result's `refs`,
-   * indexed past its own nodes, to be resolved against the graph the
-   * payload loads into.  This is how a chunk of a progressive
-   * `cy.load()` carries its cut edges in the columnar and wire forms.
-   * Default false: the payload must be self-contained.
+   * instead of throwing: an edge endpoint or a node parent that is not a node
+   * in the payload goes into the result's `refs`, indexed past its own nodes,
+   * to be resolved against the graph the payload loads into. This is how a
+   * chunk of a progressive `cy.load()` carries its cut edges in the columnar
+   * and wire forms. Default false: the payload must be self-contained.
    */
   refs?: boolean;
 }
 /**
- * Convert classic v3-style elements JSON into the columnar bulk-load
- * form: typed-array columns with edge endpoints as node *indices*.
+ * Convert element definitions to a compact columnar payload for bulk loading
+ * or binary serialization. Node fields use typed arrays, and edge endpoints
+ * refer to indices in the payload's node list.
  *
- * This is the compatibility path for callers holding definition-form
- * JSON; the columnar form is what the loader ingests fastest, since
- * contiguous slot runs become memcpys and no per-element objects or
- * per-edge id lookups are needed.  Exposed publicly as
- * `cytoscape.toColumnarElements`.
- *
- * **The columnar form has no column for `locked`, `grabbable` or
- * `pannable`**, so a def setting one of those converts without it.  The
- * factory's own definition-form load does not go through this function
- * for that reason — it uses the internal {@link buildColumnar}, which
- * reports the deviations so it can write them after the ingest.
+ * This form does not preserve `locked`, `grabbable` or `pannable` overrides.
+ * Pass definitions directly to the constructor when those flags must survive.
+ * Use the `refs` option to include references to nodes already in the graph.
  *
  * @param defs — one element, an array, or `{ nodes, edges }`
- * @param options — `{ refs }`: carry endpoints and parents the payload
- *   does not hold as node references rather than throwing (round 103)
- * @returns the equivalent columnar payload — self-contained, or with
- *   `refs` when that option is on and something was referenced
- * @throws if an edge lacks a source or target; without `refs`, also if
- *   an edge names a source or target that is not a node in the same
- *   payload — columnar payloads are self-contained unless they carry
- *   references; and on an unknown option
+ * @param options — `{ refs }`: carry endpoints and parents the payload does
+ * not hold as node references rather than throwing
+ * @returns the equivalent columnar payload — self-contained, or with `refs`
+ * when that option is on and something was referenced
+ * @throws if an edge lacks a source or target; without `refs`, also if an
+ * edge names a source or target that is not a node in the same payload —
+ * columnar payloads are self-contained unless they carry references; and on
+ * an unknown option
  */
 declare const toColumnarElements: (defs: ElementsDefinition | ElementDefinition, options?: ToColumnarOptions) => ColumnarElements;
 //#endregion
@@ -5222,8 +5254,7 @@ type NativeEvent = globalThis.Event;
 /**
  * What an event can target: the core for core-level events (viewport
  * gestures, `layoutstart`, graph `data`), or a one-element collection for
- * element events.  Typed by the instance's data shapes (round 140),
- * untyped by default.
+ * element events. Typed by the instance's data shapes, untyped by default.
  */
 type EventTarget<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Core<NodeData, EdgeData> | Collection<NodeData, EdgeData>;
 /** The fields an emit may carry. */
@@ -5235,30 +5266,33 @@ interface EventProps {
   position?: Position;
   /** rendered-space position; derived from `position` when omitted */
   renderedPosition?: Position;
-  /** the DOM event behind a gesture (round 41.4) */
+  /** the DOM event behind a gesture  */
   originalEvent?: NativeEvent;
   /** the layout instance, on `layoutstart`/`layoutready`/`layoutstop` */
   layout?: unknown;
-  /** on `layoutstop`: true when the run was abandoned by
-   * `layout.cancel()` or `cy.destroy()` rather than finished or
-   * stopped (round 128); on `loadstop`, when the load was cancelled
-   * (round 103) */
+  /**
+   * on `layoutstop`: true when the run was abandoned by `layout.cancel()` or
+   * `cy.destroy()` rather than finished or stopped; on `loadstop`, when the
+   * load was cancelled
+   */
   cancelled?: boolean;
-  /** on `patch`: what the patch added, removed and updated (round 107) */
+  /** on `patch`: what the patch added, removed and updated  */
   diff?: PatchDiff;
-  /** on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the
-   * load has got (round 103) */
+  /**
+   * on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the load has
+   * got
+   */
   progress?: LoadProgress;
   timeStamp?: number;
 }
 /**
- * A v4 event (round 41.1).  Handlers receive one of these; `cy.emit()` and
- * `eles.emit()` accept either a type string or a props object, and build it.
+ * A v4 event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
+ * accept either a type string or a props object, and build it.
  *
  * @see Core#on for what a name may be, and which names never fire
  */
 declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
-  /** the event type, e.g. `'tap'` — never namespaced (round 41.1) */
+  /** the event type, e.g. `'tap'` — never namespaced  */
   type: string;
   /** the core for core-level events, the element for element events */
   target?: EventTarget<NodeData, EdgeData>;
@@ -5268,31 +5302,33 @@ declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   position?: Position;
   /** rendered-space position; derived from `position` and the viewport */
   renderedPosition?: Position;
-  /** the DOM event behind a gesture, when there was one (round 41.4) */
+  /** the DOM event behind a gesture, when there was one  */
   originalEvent?: NativeEvent;
   /** the layout instance, on the layout lifecycle events */
   layout?: unknown;
-  /** on `layoutstop`, whether the run was cancelled (round 128); on
-   * `loadstop`, whether the load was (round 103) */
+  /**
+   * on `layoutstop`, whether the run was cancelled; on `loadstop`, whether
+   * the load was
+   */
   cancelled?: boolean;
-  /** on `patch`, what the patch added, removed and updated (round 107) */
+  /** on `patch`, what the patch added, removed and updated  */
   diff?: PatchDiff<NodeData, EdgeData>;
   /** on the load lifecycle events, the chunks and elements so far
-   * (round 103) */
+   *  */
   progress?: LoadProgress;
   /** when the event was built, `Date.now()` unless the caller supplied one */
   timeStamp: number;
   /**
-   * Whether `preventDefault()` has been called.
-   *
-   * **Recorded, never read by v4**: by decided design `preventDefault()`
-   * suppresses no gesture default — it forwards to the DOM event when one
-   * is attached, and gesture defaults are controlled by their explicit
-   * toggles instead.  See the module comment.
+   * Whether `preventDefault()` was called on this event. This flag concerns
+   * the browser's default behaviour, such as page scrolling. Use the core's
+   * interaction controls to disable graph selection, dragging or box
+   * selection.
    */
   isDefaultPrevented: () => boolean;
-  /** Whether `stopPropagation()` has been called — read by the compound
-   * bubbling walk (round 14.5), where it halts the phase sequence. */
+  /**
+   * Whether `stopPropagation()` has been called — read by the compound
+   * bubbling walk, where it halts the phase sequence.
+   */
   isPropagationStopped: () => boolean;
   /**
    * Build an event.
@@ -5303,23 +5339,17 @@ declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   constructor(props?: EventProps);
   /**
-   * Mark the event's default as prevented, and prevent the DOM event's
-   * default when one is attached.
-   *
-   * **Browser-level only, by decided design** — no v4 code reads
-   * `isDefaultPrevented()`, so this cannot stop a tap from selecting or a
-   * grab from starting; use the explicit toggles (`autoungrabify`,
-   * `autounselectify`, `boxSelectionEnabled`, …) for gesture control.
-   * With `originalEvent` populated (round 41.4) this reaches the
-   * browser's default.
+   * Prevent the original browser event's default behaviour when one is
+   * attached, for example page scrolling. This does not disable graph
+   * selection or dragging; use core controls such as `autounselectify()`,
+   * `autoungrabify()` and `boxSelectionEnabled()` for graph gestures.
    */
   preventDefault(): void;
   /**
    * Stop the event bubbling to further phases: the remaining ancestors and
-   * the core do not see it (round 14.5).  Returning `false` from a handler
-   * does the same.  With `originalEvent` attached (round 41.4) this also
-   * calls the DOM event's `stopPropagation()`, so an outer DOM listener
-   * stops seeing it too.
+   * the core do not see it. Returning `false` from a handler does the same.
+   * With `originalEvent` attached this also calls the DOM event's
+   * `stopPropagation()`, so an outer DOM listener stops seeing it too.
    */
   stopPropagation(): void;
 }
@@ -5460,23 +5490,24 @@ interface Query<Data = Untyped> {
   active?: boolean;
   /** whether the pointer is over the element */
   hovered?: boolean;
-  /** whether the element is in the current emphasis (round 102,
-   * `cy.emphasize()`) */
+  /** whether the element is in the current emphasis (* `cy.emphasize()`) */
   emphasized?: boolean;
-  /** structural (round 14.7, nodes only): has at least one child */
+  /** structural (nodes only): has at least one child */
   parent?: boolean;
   /** structural (nodes only): has no children — v3's `:childless`, and
    * exactly `{ parent: false }` */
   childless?: boolean;
-  /** structural (round 14.7, nodes only): has a parent */
+  /** structural (nodes only): has a parent */
   child?: boolean;
   /** structural (nodes only): has no parent — v3's `:orphan`, and
    * exactly `{ child: false }` */
   orphan?: boolean;
   /** whether this compound parent is in collapsed miniature state (nodes only) */
   collapsed?: boolean;
-  /** data-sidecar conditions per key; a bare value means equality.
-   * Typed (round 140), the keys are the queried elements' fields. */
+  /**
+   * data-sidecar conditions per key; a bare value means equality. Typed, the
+   * keys are the queried elements' fields.
+   */
   data?: QueryData<Data>;
 }
 /** A query's `data` block: any key untyped, the shape's keys typed. */
@@ -5583,10 +5614,12 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
     singleton?: boolean;
     unique?: boolean;
     live?: boolean;
-    /** interned handles matching `refs` one-for-one (round 62.4):
-     * a slice of an existing collection passes its own — they are
-     * exactly what re-interning would return, minus the per-element
-     * validation the source collection already carries */
+    /**
+     * interned handles matching `refs` one-for-one: a slice of an existing
+     * collection passes its own — they are exactly what re-interning would
+     * return, minus the per-element validation the source collection
+     * already carries
+     */
     handles?: Collection[];
   });
   _first(): Ref | undefined;
@@ -5623,22 +5656,19 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   cy(): Core<NodeData, EdgeData>;
   /**
-   * An empty collection in the same core.
-   *
-   * Takes no arguments, and throws if given any — the same round-64
-   * guard as `cy.collection()`, since this delegate shared the same
-   * silently-ignored-argument shape.
+   * Create an empty collection bound to the same core. Takes no arguments.
+   * Use `union()` to build a set from existing elements, or `filter()` to
+   * select members of this collection.
    *
    * @returns a fresh empty collection bound to this core — the seed for
-   *   building a set up by union
-   * @throws if called with any argument (v3's building forms are not
-   *   ported; the message names the replacements)
+   * building a set up by union
+   * @throws if called with any argument (v3's building forms are not ported;
+   * the message names the replacements)
    */
   collection(): Collection<NodeData, EdgeData, Data>;
   /**
    * Whether this collection contains an element with the given id.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param id — the element id
    * @returns true when a member has that id
@@ -5647,7 +5677,6 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Index of an element within this collection.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param ele — the element to find; only its first element is used
    * @returns the index, or -1 when it is not in this collection
@@ -5656,7 +5685,6 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Position of the element with this id within the collection.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param id — the element id
    * @returns the index, or -1 when absent
@@ -5685,28 +5713,27 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * public form is toArray(), which copies). */
   _arr(): Collection[];
   /**
-   * Call `fn` for each element.  Returning `false` from the callback
-   * stops the iteration early, as in v3.
+   * Call `fn` for each element. Returning `false` from the callback stops the
+   * iteration early, as in v3.
    *
-   * With no `thisArg` the callback is plain-called, so `this` is
-   * undefined inside it — v3's semantics, and deliberate: rebinding the
-   * receiver per element costs about 2x on large collections.
+   * With no `thisArg` the callback is plain-called, so `this` is undefined
+   * inside it — v3's semantics, and deliberate: rebinding the receiver per
+   * element costs about 2x on large collections.
    *
-   * @param fn — `( ele, i, eles )`; return `false` to stop
+   * @param fn — `( ele, i, eles)`; return `false` to stop
    * @param thisArg — optional receiver for the callback
    * @returns this collection, for chaining
    */
   forEach(fn: (ele: Collection<NodeData, EdgeData, Data>, i: number, eles: Collection<NodeData, EdgeData, Data>) => void | false, thisArg?: unknown): this;
   each: this['forEach'];
   /**
-   * Iterate the members (round 75.3): one interned length-1 handle per
-   * element, in collection order — so `for (const ele of eles)`, spread
-   * and `Array.from( eles )` work, and `[ ...eles ][ 0 ] === eles[ 0 ]`
-   * (the handles are the same objects indexing returns).  Like every
-   * collection, the iteration sees the members the collection was made
-   * with: a member removed since yields as its stale handle, exactly as
-   * `forEach` passes it.  v3's collections were not iterable; this is
-   * a v4 addition.
+   * Iterate the members: one interned length-1 handle per element, in
+   * collection order — so `for (const ele of eles)`, spread and `Array.from(
+   * eles)` work, and `[...eles ][ 0 ] === eles[ 0 ]` (the handles are the
+   * same objects indexing returns). Like every collection, the iteration sees
+   * the members the collection was made with: a member removed since yields
+   * as its stale handle, exactly as `forEach` passes it. v3's collections
+   * were not iterable; this is a v4 addition.
    *
    * @returns an iterator over the members' handles
    */
@@ -5727,12 +5754,12 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   slice(start?: number, end?: number): Collection<NodeData, EdgeData, Data>;
   /**
-   * A copy sorted by a comparator.  Note that sort order is a property
-   * of the *collection*, not of drawing: v4 draw order is structural and
-   * there is no `z-index`.
+   * A copy sorted by a comparator. Note that sort order is a property of the
+   * *collection*, not of drawing: v4 draw order is structural and there is no
+   * `z-index`.
    *
-   * @param sortFn — `( a, b )` comparator over length-1 collections; a
-   *   non-function is ignored and returns this collection unchanged
+   * @param sortFn — `( a, b)` comparator over length-1 collections; a
+   * non-function is ignored and returns this collection unchanged
    * @returns a new, sorted collection
    */
   sort(sortFn: (a: Collection<NodeData, EdgeData, Data>, b: Collection<NodeData, EdgeData, Data>) => number): Collection<NodeData, EdgeData, Data>;
@@ -5758,24 +5785,24 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Map each element through `fn` into a plain array.
    *
-   * @param fn — `( ele, i, eles )`
+   * @param fn — `( ele, i, eles)`
    * @param thisArg — optional receiver for the callback
    * @returns an array of the results
    */
   map<T>(fn: (ele: Collection<NodeData, EdgeData, Data>, i: number, eles: Collection<NodeData, EdgeData, Data>) => T, thisArg?: unknown): T[];
   /**
-   * Whether any element satisfies the predicate.  Short-circuits.
+   * Whether any element satisfies the predicate. Short-circuits.
    *
-   * @param fn — `( ele, i, eles ) => boolean`
+   * @param fn — `( ele, i, eles) => boolean`
    * @param thisArg — optional receiver for the callback
    * @returns true when at least one element matches
    */
   some(fn: EleFilterFn<NodeData, EdgeData, Data>, thisArg?: unknown): boolean;
   /**
-   * Whether every element satisfies the predicate.  Short-circuits, and
-   * is vacuously true for an empty collection.
+   * Whether every element satisfies the predicate. Short-circuits, and is
+   * vacuously true for an empty collection.
    *
-   * @param fn — `( ele, i, eles ) => boolean`
+   * @param fn — `( ele, i, eles) => boolean`
    * @param thisArg — optional receiver for the callback
    * @returns true when all elements match
    */
@@ -5886,16 +5913,15 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether every element matches the criterion.
    *
-   * @param criterion — a query object or an `( ele ) => boolean`
-   *   predicate (there are no selector strings in v4)
+   * @param criterion — a query object or an `( ele) => boolean` predicate
+   * (there are no selector strings in v4)
    * @returns true when all elements match
    */
   allAre(criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>): boolean;
   /**
    * Whether any element matches the criterion.
    *
-   * @param criterion — a query object or an `( ele ) => boolean`
-   *   predicate
+   * @param criterion — a query object or an `( ele) => boolean` predicate
    * @returns true when at least one element matches
    */
   is(criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>): boolean;
@@ -5942,18 +5968,16 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * The subset matching the criterion.
    *
-   * A structured **query object** is answered directly off the flags
-   * column — no per-element handles and no closures — while a
-   * **predicate function** is called per element.  v4 has no selector
-   * strings, so those two forms cover what v3 spelled with a selector.
+   * A structured **query object** is answered directly off the flags column —
+   * no per-element handles and no closures — while a **predicate function**
+   * is called per element. v4 has no selector strings, so those two forms
+   * cover what v3 spelled with a selector.
    *
-   * @param criterion — a query object (`{ selected: true }`,
-   *   `{ data: { weight: { gt: 0.5 } } }`, …) or an
-   *   `( ele, i, eles ) => boolean` predicate
+   * @param criterion — a query object (`{ selected: true }`, `{ data: { weight: { gt: 0.5 } } }`, …) or an `( ele, i, eles) => boolean` predicate
    * @param thisArg — optional receiver, for the predicate form
    * @returns a new collection of the matching elements
-   * @throws if a query object carries an unknown key — a typo must not
-   *   silently match everything
+   * @throws if a query object carries an unknown key — a typo must not silently match everything
+   * @example const selected = cy.nodes().filter({ selected: true });
    */
   filter(criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>, thisArg?: unknown): Collection<NodeData, EdgeData, Data>;
   /**
@@ -5971,8 +5995,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   edges(criterion?: FilterLike<NodeData, EdgeData, EdgeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, EdgeData>;
   /**
-   * Find a member by id.  This is a linear scan of the collection; use
-   * `cy.$id( id )` for the O(1) whole-graph index.
+   * Find a member by id. This is a linear scan of the collection; use
+   * `cy.$id( id)` for the O(1) whole-graph index.
    *
    * @param id — the element id
    * @returns a collection of one element, or an empty collection
@@ -6002,19 +6026,19 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Fold the collection into a single value.
    *
-   * @param fn — `( accumulator, ele, i, eles )`
+   * @param fn — `( accumulator, ele, i, eles)`
    * @param initial — the starting accumulator (required, unlike
-   *   `Array#reduce`)
+   * `Array#reduce`)
    * @returns the final accumulator
    */
   reduce<T>(fn: (acc: T, ele: Collection<NodeData, EdgeData, Data>, i: number, eles: Collection<NodeData, EdgeData, Data>) => T, initial: T): T;
   /**
    * The element maximizing `valFn`, with its value.
    *
-   * @param valFn — `( ele, i, eles ) => number`
+   * @param valFn — `( ele, i, eles) => number`
    * @param thisArg — optional receiver for the callback
-   * @returns `{ value, ele }`, or `{ value: -Infinity, ele: undefined }`
-   *   when the collection is empty
+   * @returns `{ value, ele }`, or `{ value: -Infinity, ele: undefined }` when
+   * the collection is empty
    */
   max(valFn: (ele: Collection<NodeData, EdgeData, Data>, i: number, eles: Collection<NodeData, EdgeData, Data>) => number, thisArg?: unknown): {
     value: number;
@@ -6023,33 +6047,30 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * The element minimizing `valFn`, with its value.
    *
-   * @param valFn — `( ele, i, eles ) => number`
+   * @param valFn — `( ele, i, eles) => number`
    * @param thisArg — optional receiver for the callback
-   * @returns `{ value, ele }`, or `{ value: Infinity, ele: undefined }`
-   *   when the collection is empty
+   * @returns `{ value, ele }`, or `{ value: Infinity, ele: undefined }` when
+   * the collection is empty
    */
   min(valFn: (ele: Collection<NodeData, EdgeData, Data>, i: number, eles: Collection<NodeData, EdgeData, Data>) => number, thisArg?: unknown): {
     value: number;
     ele: Collection<NodeData, EdgeData, Data> | undefined;
   };
   /**
-   * Get or set the first element's model-space position (nodes only).
+   * Read the first node's model-space position. Compound parent positions are
+   * derived from their children.
    *
-   * Reading a **compound parent** settles pending auto-bounds first, so
-   * the derived centre is current.  Reading a node under an offloaded
-   * position animation — an animated layout's tween included — reports
-   * the value the last frame drew (round 144; v3's answer, and the CPU
-   * path's), though the CPU column holds the start until the tween
-   * settles, so column scans (bounding boxes, box selection) read that.
-   * Under a live GPU force layout it reports the stale column until the
-   * run settles — the motion-staleness rule; geometry channels like
-   * `width()` never go stale.
+   * During an offloaded position animation, the read reflects the last drawn
+   * frame. Bounding-box scans may still see the animation's starting
+   * positions until it settles. During a live GPU force layout, positions may
+   * remain stale until completion. Width and other geometry reads remain
+   * synchronous.
    *
-   * @param dim — `'x'` or `'y'` to read/write one axis, or a
-   *   `{ x, y }` object to write both; omit to read the pair
+   * @param dim — `'x'` or `'y'` to read/write one axis, or a `{ x, y }`
+   * object to write both; omit to read the pair
    * @param value — the new coordinate, with the `'x'`/`'y'` form
-   * @returns the position or coordinate when reading (undefined for
-   *   edges and removed elements), this collection when writing
+   * @returns the position or coordinate when reading (undefined for edges and
+   * removed elements), this collection when writing
    */
   position(dim?: string | Position, value?: number): Position | number | undefined | this;
   modelPosition: this['position'];
@@ -6057,44 +6078,41 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Set every node's position, from a constant or per-element function.
    *
-   * @param pos — a `{ x, y }` for all of them, or
-   *   `( ele, i ) => ( { x, y } )`
+   * @param pos — a `{ x, y }` for all of them, or `( ele, i) => ( { x, y })`
    * @returns this collection, for chaining
    */
   positions(pos: Position | ElePositionFn<NodeData, EdgeData, Data>): this;
   modelPositions: this['positions'];
   points: this['positions'];
   /**
-   * Animate these elements' style and/or position to explicit targets
-   * over `duration` ms, easing the normalized time.
+   * Animate these elements' style and/or position to explicit targets over
+   * `duration` ms, easing the normalized time.
    *
-   * There is no queue (round 21): the animation starts immediately,
-   * animations on disjoint channels run concurrently, and starting one
-   * that overlaps a running animation's channels stops the older one in
-   * place — its promise resolves, its values freeze, and the new
-   * animation captures from there.  Sequence with `await
-   * animation( … ).play()` rather than by queueing.
+   * There is no queue: the animation starts immediately, animations on
+   * disjoint channels run concurrently, and starting one that overlaps a
+   * running animation's channels stops the older one in place — its promise
+   * resolves, its values freeze, and the new animation captures from there.
+   * Sequence with `await animation( …).play()` rather than by queueing.
    *
    * Animatable: `position`; `opacity` (both groups); node
-   * `background-color`/`border-color`/`border-width`, edge `line-color`;
-   * and — since round 25 — the geometry numerics node `width`/`height`,
-   * edge `width`, compound `padding` and `font-size`.  Colours
-   * interpolate in **OKLab**, matching the colour mappers, which
-   * deliberately differs from v3's per-channel sRGB tweening.
+   * `background-color`/`border-color`/`border-width`, edge `line-color`; and
+   * the geometry numerics node `width`/`height`, edge `width`, compound
+   * `padding` and `font-size`. Colours interpolate in **OKLab**, matching the
+   * colour mappers, which deliberately differs from v3's per-channel sRGB
+   * tweening.
    *
-   * Easings are names, not functions: v3's full enum plus
-   * `cubic-bezier( … )`, CSS `linear( … )` and `spring( bounce )`.  A
-   * custom easing *function* is rejected — a closure cannot cross to the
-   * GPU, so accepting one would mean a curve that silently depended on
-   * whether the animation got offloaded.
+   * Easings are names, not functions: v3's full enum plus `cubic-bezier( …)`,
+   * CSS `linear( …)` and `spring( bounce)`. A custom easing *function* is
+   * rejected — a closure cannot cross to the GPU, so accepting one would mean
+   * a curve that silently depended on whether the animation got offloaded.
    *
    * @param opts — targets (`position`, `style`, or `collapsed` for compound
-   *   parents; viewport forms apply on `cy.animate`), `duration`,
-   *   `easing`, `delay`, `complete`
-   * @returns this collection, for chaining; use `animation()` when you
-   *   want the handle
+   * parents; viewport forms apply on `cy.animate`), `duration`, `easing`,
+   * `delay`, `complete`
+   * @returns this collection, for chaining; use `animation()` when you want
+   * the handle
    * @see Collection#animation for the handle form with
-   *   `promise`/`pause`/`resume`/`reverse`
+   * `promise`/`pause`/`resume`/`reverse`
    */
   animate(opts: AnimateOptions): this;
   /**
@@ -6107,9 +6125,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   animation(opts: AnimateOptions): AnimationHandle;
   /**
-   * A no-op tween — a timed pause that touches no channels, so it
-   * composes with any running animation (round 21: use
-   * `delayAnimation().play()` + await to sequence).
+   * A no-op tween — a timed pause that touches no channels, so it composes
+   * with any running animation (use `delayAnimation().play()` + await to
+   * sequence).
    *
    * @param duration — the pause in ms
    * @param complete — called when it elapses
@@ -6132,11 +6150,11 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   animated(): boolean;
   /**
-   * Stop every running animation on these elements (round 21: no queue —
-   * the v3 clearQueue argument is gone).
+   * Stop every running animation on these elements (no queue — the v3
+   * clearQueue argument is gone).
    *
    * @param jumpToEnd — apply each animation's final values instead of
-   *   freezing each channel where its tween reached
+   * freezing each channel where its tween reached
    * @returns this collection, for chaining
    */
   stop(jumpToEnd?: boolean): this;
@@ -6151,10 +6169,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Compound-relative position: the model position minus the immediate
    * parent's (derived) position — the model position for orphans and
-   * compound-free graphs (round 14.3, v3 semantics).
+   * compound-free graphs (v3 semantics).
    *
-   * @param dim — omit to read the pair, 'x' / 'y' to read one axis, or
-   *   pass a `{ x, y }` (with no `value`) to write both
+   * @param dim — omit to read the pair, 'x' / 'y' to read one axis, or pass a
+   * `{ x, y }` (with no `value`) to write both
    * @param value — the relative coordinate to write, when `dim` names an axis
    * @returns the position or coordinate when reading, this when writing
    */
@@ -6175,56 +6193,40 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   renderedPosition(dim?: string | Position, value?: number): Position | number | undefined | this;
   renderedPoint: this['renderedPosition'];
   /**
-   * The first element's width — a node's model-space width, or an edge's
-   * stroke width.
-   *
-   * For a compound parent this is the *content* width, with the padding
-   * subtracted from the stored drawn box (v3's `autoWidth`).  Mid-tween
-   * this reads the exact current value: geometry tweens are
-   * CPU-canonical every tick and never leased to the GPU (round 25), so
-   * unlike a position tween there is no staleness window.
+   * Read the first node's content width in model pixels, excluding padding and
+   * border. A compound parent's width is derived from its children.
+   * The read reflects the current value during size animations.
    *
    * @returns the width, or undefined when empty or removed
    * @see Collection#outerWidth to include the border
    */
   width(): number | undefined;
   /**
-   * The first element's height — a node's model-space height, or an
-   * edge's stroke width (as in v3, where an edge's `height` is its
-   * width).
-   *
-   * For a compound parent this is the *content* height: the column
-   * stores the padded drawn box, so the padding is subtracted here
-   * (v3's `autoHeight`).  Mid-tween this reads the exact current value:
-   * geometry tweens are CPU-canonical every tick and never leased to the
-   * GPU (round 25).
+   * Read the first node's content height in model pixels, excluding padding and
+   * border. A compound parent's height is derived from its children.
+   * The read reflects the current value during size animations.
    *
    * @returns the height, or undefined when empty or removed
    */
   height(): number | undefined;
   /**
-   * data() over the sidecar columns.  `id` (and `source`/`target` on
-   * edges) are first-class and immutable — reading them works, writing
-   * them throws.  Setters apply to every element in the collection and
-   * emit `data` per element; a write refreshes data-mapped labels.
-   * The whole-object read returns a built snapshot, not the store's
-   * internals — and the *same* snapshot until a data write (or a
-   * reparent/re-point) invalidates it, so mutating it never corrupts
-   * the store but is visible to the mutator until the next write
-   * (v3 hands out its live internal object here, where mutation
-   * corrupts the actual store — v4's exposure is strictly narrower).
+   * Read all application data from the first element. Returns undefined for an
+   * empty collection. To read a single key, use `data(key)`; to update elements,
+   * use `data(key, value)` or `data(object)`.
    *
-   * **Typed** (round 140) when the instance was made with
-   * `cytoscape<NodeData, EdgeData>( … )`: a key must name a field of the
-   * collection's shape (or a first-class one), the read answers that
-   * field's type, and a write takes it.  A mixed collection's shape is
-   * the union, whose keys are the fields the two share.  Untyped, every
-   * form keeps its pre-140 type — any key, an `unknown` read.
+   * The returned object is a cached snapshot. Changing it does not update the
+   * graph. Use a data setter to emit events and update data-dependent styles.
    *
-   * With no argument, reads the first element's whole object.
+   * `id`, `source`, `target` and `parent` can be read through `data()`, but
+   * identity and topology cannot be changed with a data setter. Use `move()` to
+   * change an edge's endpoints or a node's parent.
    *
-   * @returns the first element's data — the collection's shape when
-   *   typed — or undefined when the collection is empty
+   * Typed instances check keys and values against the data shapes supplied to
+   * `cytoscape<NodeData, EdgeData>()`. Narrow a mixed collection with `nodes()`
+   * or `edges()` to access fields that are specific to one group.
+   *
+   * @returns the first element's data — the collection's shape when typed —
+   * or undefined when the collection is empty
    */
   data(): IfTyped<NodeData, EdgeData, Data | undefined, unknown>;
   /**
@@ -6258,16 +6260,18 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   data<K extends keyof Data & string>(key: K, value: IfTyped<NodeData, EdgeData, Data[K], unknown>): this;
   /**
-   * Merge keys into every element's data (see the whole-object form).
+   * Set several application data fields on every element in this collection.
+   * Each supplied key replaces its value; other keys are unchanged. Writes
+   * emit `data` and update data-dependent styles and labels.
    *
    * @param patch — the keys to write
    * @returns this collection, for chaining
-   * @throws when the patch names `'id'`, or `'source'`/`'target'` on an
-   *   edge — first-class fields are immutable
+   * @throws when the patch names `'id'`, or `'source'`/`'target'` on an edge
+   * — first-class fields are immutable
    */
   data(patch: IfTyped<NodeData, EdgeData, Partial<Data>, Record<string, unknown>>): this;
   /**
-   * Remove sidecar data keys.
+   * Remove application data keys.
    *
    * @param names — space-separated key names; omit to clear every key
    * @returns this collection, for chaining
@@ -6307,34 +6311,33 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   style(): unknown;
   /**
-   * Resolved style read off the stored channels — one value.  A
-   * bypassed prop reads its bypass value, since a bypass writes stored
-   * truth (round 63).
+   * Resolved style read off the stored channels — one value. A bypassed prop
+   * reads its bypass value, since a bypass writes stored truth.
    *
    * @param name — the property to read, dash-case or camelCase
-   * @returns the resolved value, or undefined when the collection is
-   *   empty or the prop belongs to the other group
+   * @returns the resolved value, or undefined when the collection is empty or
+   * the prop belongs to the other group
    */
   style(name: string): unknown;
   /**
-   * Set a per-element style bypass on every element (round 63.4 — the
-   * v3 spelling, returned).  Sugar over the stylesheet's `bypasses`
-   * section: the value must be a constant (mappers belong in the
-   * sheet's group blocks), the entry is keyed by the element's id and
-   * survives remove/re-add, it beats every sheet rule including the
-   * default sheet's selection color, and it exports from `cy.json()`.
+   * Set a per-element style bypass on every element (the v3 spelling,
+   * returned). Sugar over the stylesheet's `bypasses` section: the value must
+   * be a constant (mappers belong in the sheet's group blocks), the entry is
+   * keyed by the element's id and survives remove/re-add, it beats every
+   * sheet rule including the default sheet's selection color, and it exports
+   * from `cy.json()`.
    *
    * @param name — the property to bypass, dash-case or camelCase
    * @param value — the constant value to pin
    * @returns this collection, for chaining
-   * @throws on a mapper value, a global font prop, a transition config
-   *   prop, a wrong-group prop, or an invalid value
+   * @throws on a mapper value, a global font prop, a transition config prop,
+   * a wrong-group prop, or an invalid value
    */
   style(name: string, value: unknown): this;
   /**
-   * Set several per-element style bypasses on every element (round
-   * 63.4).  The object form of the setter: each key–value pair joins
-   * the element's bypass declaration.
+   * Set several per-element style bypasses on every element. The object form
+   * of the setter: each key–value pair joins the element's bypass
+   * declaration.
    *
    * @param props — prop → constant value, dash-case or camelCase keys
    * @returns this collection, for chaining
@@ -6343,12 +6346,11 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   style(props: Record<string, unknown>): this;
   css: this['style'];
   /**
-   * Remove per-element style bypasses from every element (round 63.4 —
-   * v3's `removeStyle`).  The sheet-resolved values return through the
-   * normal apply, transitions included.
+   * Remove per-element style bypasses from every element. Values return to
+   * those supplied by the stylesheet, including any configured transitions.
    *
-   * @param name — the property to un-bypass, dash-case or camelCase;
-   *   omit to clear each element's whole bypass declaration
+   * @param name — the property to un-bypass, dash-case or camelCase; omit to
+   * clear each element's whole bypass declaration
    * @returns this collection, for chaining
    */
   removeStyle(name?: string): this;
@@ -6371,13 +6373,14 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * @throws if the prop resolves to a colour or a keyword rather than a number
    */
   numericStyle(name: string): number | undefined;
-  /** The rendered opacity: a node's own opacity times its ancestors'
-   * (v3's product rule — the store keeps the folded value in the
-   * column, round 14.4); an edge's own opacity (edges have no parent).
+  /**
+   * The rendered opacity: a node's own opacity times its ancestors' (v3's
+   * product rule — the store keeps the folded value in the column); an edge's
+   * own opacity (edges have no parent).
    *
    * @returns the opacity actually rendered, which is what `transparent()`
-   *   tests against 0 — not the declared `opacity` style value, which
-   *   `style('opacity')` reads; undefined when empty or removed
+   * tests against 0 — not the declared `opacity` style value, which
+   * `style('opacity')` reads; undefined when empty or removed
    */
   effectiveOpacity(): number | undefined;
   /**
@@ -6387,23 +6390,23 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * @returns true when invisible through opacity
    */
   transparent(): boolean;
-  /** The space tier (round 22): shown elements occupy space — they join
-   * bb/fit and size their compound parents — even when `visibility:
-   * 'hidden'` keeps them from rendering.  display-tier hide() clears it.
+  /**
+   * The space tier: shown elements occupy space — they join bb/fit and size
+   * their compound parents — even when `visibility: 'hidden'` keeps them from
+   * rendering. display-tier hide() clears it.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
-   * @returns whether the element occupies space — since round 22 this can
-   *   differ from `visible()`, which is the paint tier
+   * @returns whether the element occupies space — this can differ from
+   * `visible()`, which is the paint tier
    */
   takesUpSpace(): boolean;
-  /** Whether the element can be interacted with: visible and not
-   * pointer-transparent (`events: 'no'` — round 20.2).
+  /**
+   * Whether the element can be interacted with: visible and not
+   * pointer-transparent (`events: 'no'`).
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
-   * @returns whether any pointer path will resolve to this element; it
-   *   rides `visible()`, so an element hidden either way is inert
+   * @returns whether any pointer path will resolve to this element; it rides
+   * `visible()`, so an element hidden either way is inert
    */
   interactive(): boolean;
   /**
@@ -6415,32 +6418,29 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   label(): string | undefined;
   /**
-   * v3-parity accessor: node padding.  Leaves have no padding in v4
-   * (no compound-free `padding` prop); parents answer the resolved
-   * auto-bounds padding (round 14.3).
+   * v3-parity accessor: node padding. Leaves have no padding in v4 (no
+   * compound-free `padding` prop); parents answer the resolved auto-bounds
+   * padding.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns the resolved padding in model px — 0 for leaves and for any
-   *   graph with no compounds at all, the derived value for a parent;
-   *   undefined when the collection is empty
+   * graph with no compounds at all, the derived value for a parent; undefined
+   * when the collection is empty
    */
   padding(): number | undefined;
   /**
    * The drawn box: core dims + 2 x padding (v3's paddedWidth).
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
-   * @returns the padded width — identical to `width()` for leaves, which
-   *   have no padding; undefined when empty or removed
+   * @returns the padded width — identical to `width()` for leaves, which have
+   * no padding; undefined when empty or removed
    */
   paddedWidth(): number | undefined;
   /**
    * The drawn box height: content height plus twice the padding (v3's
-   * `paddedHeight`).  Identical to `height()` for leaves, which have no
+   * `paddedHeight`). Identical to `height()` for leaves, which have no
    * padding.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns the padded height, or undefined when empty or removed
    */
@@ -6461,17 +6461,17 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * The model-space box enclosing every element of the collection.
    *
-   * **Labels are included by default** (round 16.4) — v3 excluded them
-   * unless asked.  Node label terms are exact (the laid text block at its
-   * anchor plus text-box padding); edge label terms are conservative (a
-   * rotation-safe radius about both endpoints), so a box may be slightly
-   * larger than the ink but never smaller.  The box also covers ghost
-   * offsets, overlay/underlay padding and outlines.
+   * **Labels are included by default** — v3 excluded them unless asked. Node
+   * label terms are exact (the laid text block at its anchor plus text-box
+   * padding); edge label terms are conservative (a rotation-safe radius about
+   * both endpoints), so a box may be slightly larger than the ink but never
+   * smaller. The box also covers ghost offsets, overlay/underlay padding and
+   * outlines.
    *
    * @param options — `{ includeLabels }` (default true)
    * @returns `{ x1, y1, x2, y2, w, h }` in model coordinates
-   * @throws on an unknown option key — a typo must not silently change
-   *   fit semantics
+   * @throws on an unknown option key — a typo must not silently change fit
+   * semantics
    * @see Collection#labelBoundingBox for the label box alone
    */
   boundingBox(options?: {
@@ -6485,11 +6485,11 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
     h: number;
   };
   /**
-   * The exact laid label boxes of this collection's elements, unioned
-   * (round 16.4 — the v4 form of v3's text-metrics surface): node
-   * labels at their anchors, edge mid-labels at the drawn midpoint,
-   * end labels conservatively about their endpoint.  Empty (zero) when
-   * nothing is labelled.  Headless dims are estimates (recorded).
+   * The exact laid label boxes of this collection's elements, unioned (the v4
+   * form of v3's text-metrics surface): node labels at their anchors, edge
+   * mid-labels at the drawn midpoint, end labels conservatively about their
+   * endpoint. Empty (zero) when nothing is labelled. Headless dims are
+   * estimates (recorded).
    */
   labelBoundingBox(): {
     x1: number;
@@ -6560,31 +6560,25 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   renderedMidpoint(): Position | undefined;
   /**
-   * The edge's source-side endpoint in model space, resolved through the
-   * route evaluator — so it accounts for curve family, node boundary
-   * clipping, haystack offsets and any manual `source-endpoint`.
+   * Get the first edge's source arrow position in model coordinates. Straight
+   * edges meet the source node's boundary with the arrowhead's spacing
+   * applied. The line can end farther back to leave room for a hollow
+   * arrowhead.
    *
-   * A **straight** edge answers the node boundary along the chord
-   * between the node centres, pulled back by the arrow shape's
-   * `spacing` (round 55 landed the boundary, round 56 the spacing) —
-   * v3's `rs.arrowStartX/Y`.  That is the *arrow* point, not the drawn
-   * line's end: the line stops `gap` behind the boundary, further back
-   * again, which is what makes a hollow head read as one shape.
+   * Curved routes return the corresponding point along their computed
+   * geometry. Returns undefined when the first element is not an edge.
    *
    * @returns the endpoint, or undefined for non-edges
    */
   sourceEndpoint(): Position | undefined;
   /**
-   * The edge's target-side endpoint in model space, resolved through the
-   * route evaluator — so it accounts for curve family, node boundary
-   * clipping, haystack offsets and any manual `target-endpoint`.
+   * Get the first edge's target arrow position in model coordinates. Straight
+   * edges meet the target node's boundary with the arrowhead's spacing
+   * applied. The line can end farther back to leave room for a hollow
+   * arrowhead.
    *
-   * A **straight** edge answers the node boundary along the chord
-   * between the node centres, pulled back by the arrow shape's
-   * `spacing` (round 55 landed the boundary, round 56 the spacing) —
-   * v3's `rs.arrowStartX/Y`.  That is the *arrow* point, not the drawn
-   * line's end: the line stops `gap` behind the boundary, further back
-   * again, which is what makes a hollow head read as one shape.
+   * Curved routes return the corresponding point along their computed
+   * geometry. Returns undefined when the first element is not an edge.
    *
    * @returns the endpoint, or undefined for non-edges
    */
@@ -6705,17 +6699,17 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   ungrabify(): this;
   /**
-   * Whether the first element renders (round 22: the derived FLAG_DRAWN
-   * — shown AND not `visibility: 'hidden'` on self or, for nodes, any
-   * ancestor; edges additionally fold their endpoints, v3's rule).  The
-   * renderer's cull pass and CPU picking mask on the same bit, so an
-   * element that is not visible() neither draws nor picks.  For
-   * space-tier state (in the bb, sizing its compound parent) see
-   * `takesUpSpace()` — an invisible element keeps its space.
+   * Whether the first element renders (the derived FLAG_DRAWN — shown AND not
+   * `visibility: 'hidden'` on self or, for nodes, any ancestor; edges
+   * additionally fold their endpoints, v3's rule). The renderer's cull pass
+   * and CPU picking mask on the same bit, so an element that is not visible()
+   * neither draws nor picks. For space-tier state (in the bb, sizing its
+   * compound parent) see `takesUpSpace()` — an invisible element keeps its
+   * space.
    *
    * @returns whether the element draws and picks; false for a removed
-   *   element, for an edge either of whose endpoints is hidden, and for a
-   *   node under a hidden or invisible ancestor
+   * element, for an edge either of whose endpoints is hidden, and for a node
+   * under a hidden or invisible ancestor
    */
   visible(): boolean;
   /**
@@ -6725,52 +6719,47 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   hidden(): boolean;
   /**
-   * Show these elements — the **display tier**, v3's structural
-   * `display: element`.  Shown elements take up space again, rejoin
-   * bounds and fit, and re-fan their bezier bundles.
+   * Show these elements — the **display tier**, v3's structural `display:
+   * element`. Shown elements take up space again, rejoin bounds and fit, and
+   * re-fan their bezier bundles.
    *
-   * For paint-only invisibility that keeps space and bundle ranks, use
-   * the `visibility` style property instead (round 22), and for a fade
-   * use an `opacity` transition.
+   * For paint-only invisibility that keeps space and bundle ranks, use the
+   * `visibility` style property instead, and for a fade use an `opacity`
+   * transition.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns this collection, for chaining
    */
   show(): this;
   /**
-   * Hide these elements structurally — v3's `display: none`.  They stop
+   * Hide these elements structurally — v3's `display: none`. They stop
    * drawing and picking, leave the bounding box and their ancestors'
-   * auto-bounds, and their bezier bundles re-fan without them.
-   * Descendants of a hidden node are gated too.
+   * auto-bounds, and their bezier bundles re-fan without them. Descendants of
+   * a hidden node are gated too.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns this collection, for chaining
    */
   hide(): this;
   /**
-   * Whether the first element is locked — immovable, by layouts,
-   * position writes and position tweens alike (one rule since round
-   * 114.3: every layout holds a locked node where it is and keeps it in
-   * the layout's structure; force treats it as an obstacle its settle
-   * separates the others from).  A locked child stays where it is when
-   * its compound parent is positioned, shifted or dragged — its own
-   * subtree with it — and the parent re-derives about the stayers and
-   * the movers (116.3, v3's rule).  True for every node while
-   * `cy.autolock( true )` is set,
-   * as in v3; the flag column alone is what `{ locked: true }` filters
+   * Whether the first element is locked — immovable, by layouts, position
+   * writes and position tweens alike (one rule every layout holds a locked
+   * node where it is and keeps it in the layout's structure; force treats it
+   * as an obstacle its settle separates the others from). A locked child
+   * stays where it is when its compound parent is positioned, shifted or
+   * dragged — its own subtree with it — and the parent re-derives about the
+   * stayers and the movers. True for every node while `cy.autolock( true)` is
+   * set, as in v3; the flag column alone is what `{ locked: true }` filters
    * read.
    *
    * @returns true when locked
    */
   locked(): boolean;
   /**
-   * Lock these elements against movement.  A node locked mid-tween holds
-   * where its position tween got to (round 144, as v3's animation step
-   * skips a locked node); the rest of the animation — other nodes, and
-   * this node's paint channels — runs on, and unlocking does not resume
-   * it.
+   * Lock these elements against movement. A node locked mid-tween holds where
+   * its position tween got to (as v3's animation step skips a locked node);
+   * the rest of the animation — other nodes, and this node's paint channels —
+   * runs on, and unlocking does not resume it.
    *
    * @returns this collection, for chaining
    */
@@ -6810,12 +6799,12 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   unpanify(): this;
   /**
-   * Whether the first element is in the current emphasis — the set the
-   * last `cy.emphasize( eles )` named.
+   * Whether the first element is in the current emphasis — the set the last
+   * `cy.emphasize( eles)` named.
    *
-   * @returns the element's emphasized flag; false for a removed element
-   *   and while no emphasis is set.  An element outside a set emphasis
-   *   is the one the renderer dims — derived, so there is no `dimmed()`
+   * @returns the element's emphasized flag; false for a removed element and
+   * while no emphasis is set. An element outside a set emphasis is the one
+   * the renderer dims — derived, so there is no `dimmed()`
    */
   emphasized(): boolean;
   /**
@@ -6831,17 +6820,17 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   remove(): Collection<NodeData, EdgeData, Data>;
   /**
-   * Move elements in place, keeping slot, id and data: `{ parent }`
-   * re-parents nodes (null orphans them; the compound move, round 14.2 —
-   * emits `moveout` before and `move` after per changed node), while
-   * `{ source, target }` re-points edges.  As in v3 the modes are
-   * exclusive — a `parent` key takes precedence.  An unknown parent id is
-   * a silent no-op (v3); a cyclic assignment warns and drops (the
-   * hierarchy rule).
+   * Set a node's parent or an edge's endpoints without changing its id or data.
    *
-   * @param opts — `{ parent }` to re-parent nodes (null orphans them), or
-   *   `{ source, target }` to re-point edges; `parent` wins if both are
-   *   given
+   * Use `{ parent: id }` to reparent nodes, or `{ parent: null }` to make them
+   * orphans. Use `{ source: id, target: id }` to rewire edges. If `parent` is
+   * present it takes precedence over endpoint keys. A changed parent emits
+   * `moveout` before the change and `move` afterwards.
+   *
+   * An unknown parent is ignored. Cyclic parent assignments warn and are ignored.
+   *
+   * @param opts — `{ parent }` to re-parent nodes (null orphans them), or `{
+   * source, target }` to re-point edges; `parent` wins if both are given
    * @returns this collection, for chaining
    */
   move(opts: {
@@ -7158,17 +7147,17 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Apply a layout's position function to this collection's nodes with the
    * standard layout options (spacingFactor, transform, fit/zoom/pan, animate)
-   * and the layoutstart/layoutready/layoutstop event flow — v3's helper.
-   * With `animate: true` the viewport animates concurrently (a fit targets
-   * the bounding box at the *final* positions, as v3 does).
+   * and the layoutstart/layoutready/layoutstop event flow — v3's helper. With
+   * `animate: true` the viewport animates concurrently (a fit targets the
+   * bounding box at the *final* positions, as v3 does).
    *
    * @param layout — the layout instance the lifecycle events carry as
-   *   `event.layout`; it is not called back, only reported
+   * `event.layout`; it is not called back, only reported
    * @param options — the standard layout options (`spacingFactor`,
-   *   `transform`, `fit`/`padding`, `zoom`/`pan`, `animate`,
-   *   `animationDuration`, `animateFilter`)
-   * @param fn — `( node, i ) => position`, evaluated once per positioned
-   *   node; parents are excluded (auto-bounds derive them)
+   * `transform`, `fit`/`padding`, `zoom`/`pan`, `animate`,
+   * `animationDuration`, `animateFilter`)
+   * @param fn — `( node, i) => position`, evaluated once per positioned node;
+   * parents are excluded (auto-bounds derive them)
    * @returns this collection, for chaining
    */
   layoutPositions(layout: object, options: LayoutBaseOptions, fn: (node: Collection<NodeData, EdgeData, Data>, i: number) => Position): this;
@@ -7273,18 +7262,18 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   bellmanFord(options?: BellmanFordOptions): BellmanFordResult;
   /**
-   * Floyd–Warshall all-pairs shortest paths.  O(n³) — for a single
-   * source prefer `dijkstra`/`bellmanFord`.  Async (round 65): the
-   * expensive whole-graph tier returns promises, and `executor`
-   * ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks where the maths
+   * Floyd–Warshall all-pairs shortest paths. O(n³) — for a single source
+   * prefer `dijkstra`/`bellmanFord`. Async: the expensive whole-graph tier
+   * returns promises, and `executor` ('cpu' | 'gpu' | 'auto', default 'auto';
+   * 'workers' runs the reference on one pool worker) picks where the maths
    * runs; 'cpu' is the reproducible reference.
    *
    * @param options — `{ weight, directed, executor }`
-   * @returns a promise of the `{ distance, path }` accessors
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @returns a promise of the `{ distance, path }` accessors — with
+   * `cancel()` on it: a pending run rejects with `CancelledError`, a `'cpu'`
+   * run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment
+   * unavailable in this environment
    */
   floydWarshall(options?: FloydWarshallOptions): AlgoRun<FloydWarshallResult>;
   /**
@@ -7350,23 +7339,21 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   kargerStein(): KargerSteinResult;
   /**
-   * PageRank over the subgraph.  Undirected by default since round 150
-   * — each edge is walked both ways, as NetworkX and igraph do — and
-   * `directed: true` follows source → target only, v3's sole behaviour.
-   * Async (round 65): returns a
-   * promise, and `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1)
-   * picks where the power method runs; 'cpu' is the reproducible
-   * reference.
+   * PageRank over the subgraph. Undirected by default — each edge is walked
+   * both ways, as NetworkX and igraph do — and `directed: true` follows
+   * source → target only, v3's sole behaviour. Async: returns a promise, and
+   * `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the
+   * reference on one pool worker) picks where the power method runs; 'cpu' is
+   * the reproducible reference.
    *
    * @param options — `{ dampingFactor, precision, iterations, weight,
-   *   directed, executor }`;
-   *   `dampingFactor` is the textbook α in (0, 1], default 0.85 (v3's
-   *   d was α = 1/(2 − d), default 0.8)
-   * @returns a promise of `{ rank }`, a per-node accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * directed, executor }`; `dampingFactor` is the textbook α in (0, 1],
+   * default 0.85 (v3's d was α = 1/(2 − d), default 0.8)
+   * @returns a promise of `{ rank }`, a per-node accessor — with `cancel()`
+   * on it: a pending run rejects with `CancelledError`, a `'cpu'` run has
+   * already completed
    * @throws if `executor` or `dampingFactor` is invalid; rejects if
-   *   `executor: 'gpu'` is unavailable in this environment
+   * `executor: 'gpu'` is unavailable in this environment
    */
   pageRank(options?: PageRankOptions): AlgoRun<PageRankResult>;
   /**
@@ -7385,74 +7372,70 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   dc: this['degreeCentrality'];
   /**
    * Compute each node's Opsahl generalized degree and normalize against the
-   * maximum in this collection (default) or, under `normalization:
-   * 'size'`, against n − 1 — NetworkX's `degree_centrality` and igraph's
-   * `normalized = TRUE` (round 150; a lone node scores 1, as in
-   * NetworkX). Directed in- and out-degree are normalized
-   * independently. Nodes outside the collection's captured subgraph read as
-   * zero.
+   * maximum in this collection (default) or, under `normalization: 'size'`,
+   * against n − 1 — NetworkX's `degree_centrality` and igraph's `normalized =
+   * TRUE` (a lone node scores 1, as in NetworkX). Directed in- and out-degree
+   * are normalized independently. Nodes outside the collection's captured
+   * subgraph read as zero.
    *
-   * @param options — `{ weight, alpha, directed, normalization }`; the
-   *   shared option type also allows `root`, which this all-node method
-   *   ignores. `weight(edge)` defaults to 1, `alpha` defaults to 0,
-   *   `directed` defaults to false and `normalization` to 'max'
+   * @param options — `{ weight, alpha, directed, normalization }`; the shared
+   * option type also allows `root`, which this all-node method ignores.
+   * `weight(edge)` defaults to 1, `alpha` defaults to 0, `directed` defaults
+   * to false and `normalization` to 'max'
    * @returns a `degree(node)` accessor, or `indegree(node)` and
-   *   `outdegree(node)` accessors when directed. Each divides by its
-   *   corresponding maximum or by n − 1; under 'max' results are in
-   *   [0, 1] when weights and alpha produce nonnegative finite degrees.
-   *   These numeric constraints are not validated.
+   * `outdegree(node)` accessors when directed. Each divides by its
+   * corresponding maximum or by n − 1; under 'max' results are in [0, 1] when
+   * weights and alpha produce nonnegative finite degrees. These numeric
+   * constraints are not validated.
    * @throws if `normalization` is neither 'max' nor 'size'
    */
   degreeCentralityNormalized(options?: DegreeCentralityOptions): DegreeCentralityNormalizedResult;
   dcn: this['degreeCentralityNormalized'];
   degreeCentralityNormalised: this['degreeCentralityNormalized'];
   /**
-   * Closeness centrality of one node — how near it is, by shortest
-   * path, to the rest of the collection.  Harmonic (default): Σ 1/d,
-   * an unreachable node contributing 0.  `harmonic: false`: the classic
-   * (n − 1)/Σd, and over r reachable nodes the Wasserman–Faust
-   * (r/Σd)·(r/(n − 1)) — NetworkX's definition (round 150; v3's 1/Σd
-   * was n − 1 times smaller, and 0 once any node was unreachable).
-   * Directed runs sum distances from the node (`direction: 'out'`,
-   * default, as R igraph and graph-tool) or to it (`'in'`, as NetworkX
-   * and Neo4j GDS).
+   * Closeness centrality of one node — how near it is, by shortest path, to
+   * the rest of the collection. Harmonic (default): Σ 1/d, an unreachable
+   * node contributing 0. `harmonic: false`: the classic (n − 1)/Σd, and over
+   * r reachable nodes the Wasserman–Faust (r/Σd)·(r/(n − 1)) — NetworkX's
+   * definition (v3's 1/Σd was n − 1 times smaller, and 0 once any node was
+   * unreachable). Directed runs sum distances from the node (`direction:
+   * 'out'`, default, as R igraph and graph-tool) or to it (`'in'`, as
+   * NetworkX and Neo4j GDS).
    *
    * @param options — `{ root, weight, directed, direction, harmonic }`
    * @returns the closeness score
-   * @throws if `root` is not a node of the collection, or `direction`
-   *   is neither 'out' nor 'in'
+   * @throws if `root` is not a node of the collection, or `direction` is
+   * neither 'out' nor 'in'
    */
   closenessCentrality(options?: ClosenessCentralityOptions): number;
   cc: this['closenessCentrality'];
   /**
-   * Closeness centrality for every node, normalized to [0, 1].  Async
-   * (round 69): the whole-collection form is the all-pairs tier, so
-   * like `floydWarshall` it returns a promise and `executor`
-   * ('cpu' | 'gpu' | 'workers' | 'auto', default 'auto') picks where
-   * it runs; 'cpu' is the reproducible reference.  Unweighted runs
-   * walk a BFS per source, O(n·(n+E)) (round 72.3) — on the worker
-   * pool too (round 74: one source range per worker, bit-identical to
-   * 'cpu'; under 'auto' a sparse graph takes the pool first from 512
-   * nodes, since it measured ahead of the GPU's batched BFS at every
-   * size, and a dense one the GPU first); weighted runs relax
-   * Floyd–Warshall, O(n³), and take the offload lane (round 129.1: one pool worker).  The single-root
-   * `closenessCentrality` stays synchronous.
+   * Closeness centrality for every node, normalized to [0, 1]. Async: the
+   * whole-collection form is the all-pairs tier, so like `floydWarshall` it
+   * returns a promise and `executor` ('cpu' | 'gpu' | 'workers' | 'auto',
+   * default 'auto') picks where it runs; 'cpu' is the reproducible reference.
+   * Unweighted runs walk a BFS per source, O(n·(n+E)) — on the worker pool
+   * too (one source range per worker, bit-identical to 'cpu'; under 'auto' a
+   * sparse graph takes the pool first from 512 nodes, using workers for
+   * sparse graphs, and a dense one the GPU first); weighted runs relax
+   * Floyd–Warshall, O(n³), and take the offload lane (one pool worker). The
+   * single-root `closenessCentrality` stays synchronous.
    *
-   * Each score is `closenessCentrality`'s for that node (the same
-   * `harmonic` and `direction`), divided by the largest.
+   * Each score is `closenessCentrality`'s for that node (the same `harmonic`
+   * and `direction`), divided by the largest.
    *
    * `normalization: 'size'` divides a harmonic score by n − 1 instead,
-   * igraph's and graph-tool's normalized harmonic centrality, and leaves
-   * a classic score, which already carries n − 1, as is (round 150).
+   * igraph's and graph-tool's normalized harmonic centrality, and leaves a
+   * classic score, which already carries n − 1, as is.
    *
-   * @param options — `{ weight, directed, direction, harmonic,
-   *   normalization, executor }`
-   * @returns a promise of a `closeness` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `direction` or `normalization` is invalid;
-   *   rejects if `executor: 'gpu'` or `'workers'` is unavailable in this environment, or `'workers'` is
-   *   asked of a weighted run
+   * @param options — `{ weight, directed, direction, harmonic, normalization,
+   * executor }`
+   * @returns a promise of a `closeness` accessor — with `cancel()` on it: a
+   * pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
+   * @throws if `executor`, `direction` or `normalization` is invalid; rejects
+   * if `executor: 'gpu'` or `'workers'` is unavailable in this environment,
+   * or `'workers'` is asked of a weighted run
    */
   closenessCentralityNormalized(options?: ClosenessCentralityOptions): AlgoRun<ClosenessCentralityNormalizedResult>;
   ccn: this['closenessCentralityNormalized'];
@@ -7461,358 +7444,333 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * Betweenness centrality — how often each node lies on shortest paths
    * between other pairs: the sum over pairs s ≠ v ≠ t of the share of
    * shortest s–t paths through v, each unordered pair counted once when
-   * undirected (Freeman's definition, NetworkX's and igraph's
-   * unnormalized score; v3 counted it twice — round 150, #3543).
-   * `betweennessNormalized` divides by the largest score.  Async (round 65): returns a promise, and
-   * `executor` ('cpu' | 'gpu' | 'workers' | 'auto', default 'auto')
-   * picks where the Brandes sweep runs.  Weighted runs have no GPU
-   * path: 'auto' takes the worker pool (round 74 — one source range
-   * per worker, f64-tight to 'cpu' and bit-stable across pool sizes)
-   * from 128 nodes and an explicit 'gpu' rejects; unweighted runs keep
-   * the GPU first under 'auto', then the pool from 256 nodes where no
-   * adapter fits.
+   * undirected (Freeman's definition, NetworkX's and igraph's unnormalized
+   * score; v3 counted it twice — #3543). `betweennessNormalized` divides by
+   * the largest score. Async: returns a promise, and `executor` ('cpu' |
+   * 'gpu' | 'workers' | 'auto', default 'auto') picks where the Brandes sweep
+   * runs. Weighted runs have no GPU path: 'auto' takes the worker pool (one
+   * source range per worker, f64-tight to 'cpu' and bit-stable across pool
+   * sizes) from 128 nodes and an explicit 'gpu' rejects; unweighted runs keep
+   * the GPU first under 'auto', then the pool from 256 nodes where no adapter
+   * fits.
    *
    * `betweennessNormalized` divides by the largest score, or under
-   * `normalization: 'size'` by the pairs a node can sit between —
-   * (n − 1)(n − 2)/2 undirected, (n − 1)(n − 2) directed — as
-   * NetworkX's `normalized=True` and igraph's `normalized = TRUE`
-   * (round 150).
+   * `normalization: 'size'` by the pairs a node can sit between — (n − 1)(n −
+   * 2)/2 undirected, (n − 1)(n − 2) directed — as NetworkX's
+   * `normalized=True` and igraph's `normalized = TRUE`.
    *
    * @param options — `{ weight, directed, normalization, executor }`
    * @returns a promise of the `{ betweenness, betweennessNormalized }`
-   *   accessors
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * accessors — with `cancel()` on it: a pending run rejects with
+   * `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` or `normalization` is invalid; rejects if
-   *   `executor: 'gpu'` is unavailable or the run is weighted
+   * `executor: 'gpu'` is unavailable or the run is weighted
    */
   betweennessCentrality(options?: BetweennessCentralityOptions): AlgoRun<BetweennessCentralityResult>;
   bc: this['betweennessCentrality'];
   /**
-   * Katz centrality — attenuated walk counting, where a node is
-   * central when many short walks end at it and a walk of length k is
-   * worth alphaᵏ.  Async (round 69): returns a promise, and `executor`
-   * ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks where the iteration
-   * runs; like `pageRank`, 'auto' always uses the sparse CPU iteration
-   * and the GPU path serves an explicit 'gpu'.  v4-only — v3 has no
-   * counterpart.  `katzNormalized` divides by the largest score, or by
-   * the scores' Euclidean norm under `normalization: 'l2'` — NetworkX's
-   * `normalized=True` (round 150).
+   * Katz centrality — attenuated walk counting, where a node is central when
+   * many short walks end at it and a walk of length k is worth alphaᵏ. Async:
+   * returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
+   * 'auto'; 'workers' runs the reference on one pool worker) picks where the
+   * iteration runs; like `pageRank`, 'auto' always uses the sparse CPU
+   * iteration and the GPU path serves an explicit 'gpu'. v4-only — v3 has no
+   * counterpart. `katzNormalized` divides by the largest score, or by the
+   * scores' Euclidean norm under `normalization: 'l2'` — NetworkX's
+   * `normalized=True`.
    *
-   * @param options — `{ alpha, beta, maxIterations, tolerance,
-   *   directed, weight, normalization, executor }`
-   * @returns a promise of the `{ katz, katzNormalized }` accessors
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `alpha`, `beta` or `normalization` is
-   *   invalid; rejects if `executor: 'gpu'` is unavailable in this
-   *   environment
+   * @param options — `{ alpha, beta, maxIterations, tolerance, directed,
+   * weight, normalization, executor }`
+   * @returns a promise of the `{ katz, katzNormalized }` accessors — with
+   * `cancel()` on it: a pending run rejects with `CancelledError`, a `'cpu'`
+   * run has already completed
+   * @throws if `executor`, `alpha`, `beta` or `normalization` is invalid;
+   * rejects if `executor: 'gpu'` is unavailable in this environment
    */
   katzCentrality(options?: KatzCentralityOptions): AlgoRun<KatzCentralityResult>;
   /**
    * Triangle counting: per-node triangle counts, local clustering
-   * coefficients, and the collection's transitivity, read over the
-   * simple undirected graph (direction ignored, parallel edges
-   * collapsed, loops excluded).  Async (round 69): returns a promise,
-   * and `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks
-   * where the counting runs — under 'auto' the GPU's A²∘A matmul is
-   * used only on graphs dense enough to beat the CPU's sparse walk (a
-   * mean degree of 64, round 72.6).  v4-only — v3 has no counterpart.
+   * coefficients, and the collection's transitivity, read over the simple
+   * undirected graph (direction ignored, parallel edges collapsed, loops
+   * excluded). Async: returns a promise, and `executor` ('cpu' | 'gpu' |
+   * 'auto', default 'auto'; 'workers' runs the reference on one pool worker)
+   * picks where the counting runs — under 'auto' the GPU's A²∘A matmul is
+   * used only on graphs dense enough to beat the CPU's sparse walk (a mean
+   * degree of 64). v4-only — v3 has no counterpart.
    *
    * @param options — `{ executor }`
    * @returns a promise of `{ triangles, clusteringCoefficient,
-   *   totalTriangles, transitivity }`
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * totalTriangles, transitivity }` — with `cancel()` on it: a pending run
+   * rejects with `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment
+   * unavailable in this environment
    */
   triangleCount(options?: TriangleCountOptions): AlgoRun<TriangleCountResult>;
   /**
    * Neighborhood similarity — pairwise Jaccard, cosine or overlap
-   * coefficients over neighbor sets (deduped; loops excluded;
-   * `directed: true` compares out-neighborhoods).  The result is
-   * all-pairs, so it holds O(n²) counts like `floydWarshall`.  Async
-   * (round 69): returns a promise, and `executor` ('cpu' | 'gpu' |
-   * 'auto', default 'auto') picks where the shared-neighbor counts
-   * are computed — under 'auto' the GPU's A·Aᵀ matmul is used only on
-   * graphs dense enough to beat the CPU's wedge walk (a mean degree
-   * of 64, round 72.6).  v4-only — v3 has no counterpart.
+   * coefficients over neighbor sets (deduped; loops excluded; `directed:
+   * true` compares out-neighborhoods). The result is all-pairs, so it holds
+   * O(n²) counts like `floydWarshall`. Async: returns a promise, and
+   * `executor` ('cpu' | 'gpu' | 'auto', default 'auto') picks where the
+   * shared-neighbor counts are computed — under 'auto' the GPU's A·Aᵀ matmul
+   * is used only on graphs dense enough to beat the CPU's wedge walk (a mean
+   * degree of 64). v4-only — v3 has no counterpart.
    *
    * @param options — `{ metric, directed, executor }`
-   * @returns a promise of the `{ similarity }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor` or `metric` is invalid; rejects if
-   *   `executor: 'gpu'` is unavailable in this environment
+   * @returns a promise of the `{ similarity }` accessor — with `cancel()` on
+   * it: a pending run rejects with `CancelledError`, a `'cpu'` run has
+   * already completed
+   * @throws if `executor` or `metric` is invalid; rejects if `executor:
+   * 'gpu'` is unavailable in this environment
    */
   neighborhoodSimilarity(options?: NeighborhoodSimilarityOptions): AlgoRun<NeighborhoodSimilarityResult>;
   /**
-   * SimRank — "two nodes are similar when their neighbors are
-   * similar", the Jeh–Widom recursive fixed point, iterated as dense
-   * products S′ = C·Q·S·Qᵀ.  Async (round 70): returns a promise, and
-   * `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks where
-   * the iteration runs — under 'auto' the GPU from 256 nodes at any
-   * density (round 72.6 measured it ahead everywhere).  The undirected default
-   * compares all neighbors; `directed: true` compares the classic
-   * in-neighborhoods.  All-pairs (O(n²) memory).  v4-only — v3 has no
-   * counterpart.
+   * SimRank — "two nodes are similar when their neighbors are similar", the
+   * Jeh–Widom recursive fixed point, iterated as dense products S′ =
+   * C·Q·S·Qᵀ. Async: returns a promise, and `executor` ('cpu' | 'gpu' |
+   * 'auto', default 'auto'; 'workers' runs the reference on one pool worker)
+   * picks where the iteration runs — under 'auto' the GPU from 256 nodes at
+   * any density. The undirected default compares all neighbors; `directed:
+   * true` compares the classic in-neighborhoods. All-pairs (O(n²) memory).
+   * v4-only — v3 has no counterpart.
    *
-   * @param options — `{ dampingFactor, maxIterations, tolerance,
-   *   directed, executor }`
-   * @returns a promise of the `{ similarity }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @param options — `{ dampingFactor, maxIterations, tolerance, directed,
+   * executor }`
+   * @returns a promise of the `{ similarity }` accessor — with `cancel()` on
+   * it: a pending run rejects with `CancelledError`, a `'cpu'` run has
+   * already completed
    * @throws if `executor` or `dampingFactor` is invalid; rejects if
-   *   `executor: 'gpu'` is unavailable in this environment
+   * `executor: 'gpu'` is unavailable in this environment
    */
   simRank(options?: SimRankOptions): AlgoRun<SimRankResult>;
   /**
-   * Random walk with restart — network propagation from a `seeds`
-   * collection: a walker follows edges with probability 1−c and
-   * restarts at the seeds with probability c, and the stationary
-   * distribution scores every node by proximity to the seeds.  Async
-   * (round 70); the vector iteration is O(E) per step on the CPU, so
-   * there is no GPU path — an explicit `executor: 'gpu'` rejects and
-   * points at `randomWalkWithRestartProximity`.  A node with no
-   * out-edges sends the walker back to the seeds (`dangling:
-   * 'restart'`, default since round 150 — NetworkX's personalised
-   * PageRank), so scores sum to 1; `dangling: 'absorb'` ends the walk
-   * there instead, round 70's behaviour, and scores can sum below 1.
+   * Random walk with restart — network propagation from a `seeds` collection:
+   * a walker follows edges with probability 1−c and restarts at the seeds
+   * with probability c, and the stationary distribution scores every node by
+   * proximity to the seeds. Async; the vector iteration is O(E) per step on
+   * the CPU, so there is no GPU path — an explicit `executor: 'gpu'` rejects
+   * and points at `randomWalkWithRestartProximity`. A node with no out-edges
+   * sends the walker back to the seeds (`dangling: 'restart'`, default —
+   * NetworkX's personalised PageRank), so scores sum to 1; `dangling:
+   * 'absorb'` ends the walk there instead, and scores can sum below 1.
    * v4-only — v3 has no counterpart.
    *
-   * @param options — `{ seeds, restartProbability, maxIterations,
-   *   tolerance, directed, weight, dangling, executor }`
-   * @returns a promise of the `{ score }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `restartProbability` or `dangling` is
-   *   invalid, or if `seeds` holds no node of the collection
+   * @param options — `{ seeds, restartProbability, maxIterations, tolerance,
+   * directed, weight, dangling, executor }`
+   * @returns a promise of the `{ score }` accessor — with `cancel()` on it: a
+   * pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
+   * @throws if `executor`, `restartProbability` or `dangling` is invalid, or
+   * if `seeds` holds no node of the collection
    */
   randomWalkWithRestart(options?: RandomWalkWithRestartOptions): AlgoRun<RandomWalkWithRestartResult>;
   /**
-   * All-pairs random-walk-with-restart proximity — the full matrix
-   * S = c·(I − (1−c)·W)⁻¹, whose column s is the walk restarting at
-   * s.  Async (round 70): `executor` ('cpu' | 'gpu' | 'workers' |
-   * 'auto', default 'auto') picks between one sparse solve per column
-   * on the CPU, the same solves spread over the worker pool (round
-   * 74 — bit-identical to 'cpu') and the dense Neumann iteration on
-   * the GPU — under 'auto' the GPU from 256 nodes at any density
-   * (round 72.6 measured it ahead everywhere), else the pool from 128.
-   * All-pairs (O(n²) memory).  `dangling` is the seed form's: dead
-   * ends restart at the column's node by default (round 150), or
-   * absorb.  v4-only — v3 has no counterpart.
+   * All-pairs random-walk-with-restart proximity — the full matrix S = c·(I −
+   * (1−c)·W)⁻¹, whose column s is the walk restarting at s. Async: `executor`
+   * ('cpu' | 'gpu' | 'workers' | 'auto', default 'auto') picks between one
+   * sparse solve per column on the CPU, the same solves spread over the
+   * worker pool (matching 'cpu') and the dense Neumann
+   * iteration on the GPU — under 'auto' the GPU from 256 nodes at any
+   * density, else the pool from 128. All-pairs (O(n²) memory). `dangling` is
+   * the seed form's: dead ends restart at the column's node by default, or
+   * absorb. v4-only — v3 has no counterpart.
    *
    * @param options — `{ restartProbability, maxIterations, tolerance,
-   *   directed, weight, dangling, executor }`
-   * @returns a promise of the `{ proximity }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `restartProbability` or `dangling` is
-   *   invalid; rejects if `executor: 'gpu'` is unavailable in this
-   *   environment
+   * directed, weight, dangling, executor }`
+   * @returns a promise of the `{ proximity }` accessor — with `cancel()` on
+   * it: a pending run rejects with `CancelledError`, a `'cpu'` run has
+   * already completed
+   * @throws if `executor`, `restartProbability` or `dangling` is invalid;
+   * rejects if `executor: 'gpu'` is unavailable in this environment
    */
   randomWalkWithRestartProximity(options?: RandomWalkWithRestartOptions): AlgoRun<RandomWalkWithRestartProximityResult>;
   /**
-   * Heat diffusion from a `seeds` collection: unit heat spread over
-   * the seeds flows along edges for `time`, through the kernel
-   * exp(−t·L) of the weighted Laplacian.  Total heat is conserved
-   * under the default `laplacian: 'combinatorial'`; `'normalized'`
-   * (round 72.4) diffuses over I − D^{-½}AD^{-½} instead, whose
-   * spectrum is bounded whatever the degrees — hubs neither hoard nor
-   * flood — at the price of conservation.  Async (round 70); the
-   * vector form is O(E) per series term on the CPU, so there is no
-   * GPU path — an explicit `executor: 'gpu'` rejects and points at
-   * `heatKernel`.  Edges are read undirected with positive weights.
-   * v4-only — v3 has no counterpart.
+   * Heat diffusion from a `seeds` collection: unit heat spread over the seeds
+   * flows along edges for `time`, through the kernel exp(−t·L) of the
+   * weighted Laplacian. Total heat is conserved under the default `laplacian:
+   * 'combinatorial'`; `'normalized'` diffuses over I − D^{-½}AD^{-½} instead,
+   * whose spectrum is bounded whatever the degrees — hubs neither hoard nor
+   * flood — at the price of conservation. Async; the vector form is O(E) per
+   * series term on the CPU, so there is no GPU path — an explicit `executor:
+   * 'gpu'` rejects and points at `heatKernel`. Edges are read undirected with
+   * positive weights. v4-only — v3 has no counterpart.
    *
    * @param options — `{ seeds, time, weight, laplacian, executor }`
-   * @returns a promise of the `{ score }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `time` or `laplacian` is invalid, if
-   *   `seeds` holds no node of the collection, or if an edge weight
-   *   is not positive
+   * @returns a promise of the `{ score }` accessor — with `cancel()` on it: a
+   * pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
+   * @throws if `executor`, `time` or `laplacian` is invalid, if `seeds` holds
+   * no node of the collection, or if an edge weight is not positive
    */
   heatDiffusion(options?: HeatDiffusionOptions): AlgoRun<HeatDiffusionResult>;
   /**
-   * The all-pairs heat kernel exp(−t·L) — `heat(from, to)` is the
-   * heat at `to` after unit heat starts at `from` (symmetric).  Async
-   * (round 70): `executor` ('cpu' | 'gpu' | 'workers' | 'auto',
-   * default 'auto') picks between per-column sparse series on the
-   * CPU, the same columns spread over the worker pool (round 74 —
-   * bit-identical to 'cpu') and the dense scaling-and-squaring chain
-   * on the GPU — under 'auto' the GPU from 256 nodes at any density
-   * (round 72.6), else the pool from 256.  `laplacian`
-   * ('combinatorial' | 'normalized',
-   * default 'combinatorial') picks L = D − A or I − D^{-½}AD^{-½}
-   * (round 72.4).  All-pairs (O(n²) memory).  v4-only — v3 has no
-   * counterpart.
+   * The all-pairs heat kernel exp(−t·L) — `heat(from, to)` is the heat at
+   * `to` after unit heat starts at `from` (symmetric). Async: `executor`
+   * ('cpu' | 'gpu' | 'workers' | 'auto', default 'auto') picks between
+   * per-column sparse series on the CPU, the same columns spread over the
+   * worker pool (bit-identical to 'cpu') and the dense scaling-and-squaring
+   * chain on the GPU — under 'auto' the GPU from 256 nodes at any density,
+   * else the pool from 256. `laplacian` ('combinatorial' | 'normalized',
+   * default 'combinatorial') picks L = D − A or I − D^{-½}AD^{-½}. All-pairs
+   * (O(n²) memory). v4-only — v3 has no counterpart.
    *
    * @param options — `{ time, weight, laplacian, executor }`
-   * @returns a promise of the `{ heat }` accessor
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor`, `time` or `laplacian` is invalid, or if an
-   *   edge weight is not positive
+   * @returns a promise of the `{ heat }` accessor — with `cancel()` on it: a
+   * pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
+   * @throws if `executor`, `time` or `laplacian` is invalid, or if an edge
+   * weight is not positive
    */
   heatKernel(options?: HeatDiffusionOptions): AlgoRun<HeatKernelResult>;
   /**
-   * Effective resistance and commute time — the graph as a resistor
-   * network.  Weights are conductances by default, the convention of
-   * the papers that define the weighted measure; `weightAs:
-   * 'resistance'` reads them as resistances, NetworkX's default (round
-   * 150).  `resistance(a, b)` comes from the
-   * Laplacian pseudo-inverse, `commuteTime(a, b)` the expected
-   * round-trip steps of the random walk (component volume ×
-   * resistance).  Pairs in different components answer Infinity.
-   * Async (round 70): `executor` ('cpu' | 'gpu' | 'auto', default
-   * 'auto') picks between dense f64 elimination on the CPU and
-   * Newton–Schulz matmul iteration on the GPU; both are O(n³), so
-   * 'auto' takes the GPU on size alone.  v4-only — v3 has no
-   * counterpart.
+   * Effective resistance and commute time — the graph as a resistor network.
+   * Weights are conductances by default, the convention of the papers that
+   * define the weighted measure; `weightAs: 'resistance'` reads them as
+   * resistances, NetworkX's default. `resistance(a, b)` comes from the
+   * Laplacian pseudo-inverse, `commuteTime(a, b)` the expected round-trip
+   * steps of the random walk (component volume × resistance). Pairs in
+   * different components answer Infinity. Async: `executor` ('cpu' | 'gpu' |
+   * 'auto', default 'auto') picks between dense f64 elimination on the CPU
+   * and Newton–Schulz matmul iteration on the GPU; both are O(n³), so 'auto'
+   * takes the GPU on size alone. v4-only — v3 has no counterpart.
    *
    * @param options — `{ weight, weightAs, executor }`
-   * @returns a promise of the `{ resistance, commuteTime }` accessors
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
-   * @throws if `executor` or `weightAs` is invalid; rejects if an edge
-   *   weight is not positive or `executor: 'gpu'` is unavailable
+   * @returns a promise of the `{ resistance, commuteTime }` accessors — with
+   * `cancel()` on it: a pending run rejects with `CancelledError`, a `'cpu'`
+   * run has already completed
+   * @throws if `executor` or `weightAs` is invalid; rejects if an edge weight
+   * is not positive or `executor: 'gpu'` is unavailable
    */
   effectiveResistance(options?: EffectiveResistanceOptions): AlgoRun<EffectiveResistanceResult>;
   /**
-   * The triad census — every three-node subgraph classified into the
-   * sixteen Holland–Leinhardt classes ('003' … '300'; '030T' is the
-   * feed-forward loop).  The counts sum to C(n, 3).  Async (round
-   * 70): `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks
-   * between sparse wedge walks on the CPU and matmul trace products
-   * on the GPU — under 'auto' the GPU only on dense graphs (a mean
-   * degree of 64, round 72.6).  `directed: false` reads every edge as
-   * mutual, so only 003 / 102 /
-   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero.
-   * v4-only — v3 has no counterpart.
+   * The triad census — every three-node subgraph classified into the sixteen
+   * Holland–Leinhardt classes ('003' … '300'; '030T' is the feed-forward
+   * loop). The counts sum to C(n, 3). Async: `executor` ('cpu' | 'gpu' |
+   * 'auto', default 'auto'; 'workers' runs the reference on one pool worker)
+   * picks between sparse wedge walks on the CPU and matmul trace products on
+   * the GPU — under 'auto' the GPU only on dense graphs (a mean degree of
+   * 64). `directed: false` reads every edge as mutual, so only 003 / 102 /
+   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero. v4-only —
+   * v3 has no counterpart.
    *
    * @param options — `{ directed, executor }`
-   * @returns a promise of `{ counts }`
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @returns a promise of `{ counts }` — with `cancel()` on it: a pending run
+   * rejects with `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment
+   * unavailable in this environment
    */
   motifCensus(options?: MotifCensusOptions): AlgoRun<MotifCensusResult>;
   /**
-   * k-means clustering in attribute space.  Like v3's clustering
-   * algorithms this works on handles and `attributes` accessors rather
-   * than on graph structure.
+   * k-means clustering in attribute space. Like v3's clustering algorithms
+   * this works on handles and `attributes` accessors rather than on graph
+   * structure.
    *
-   * Async (round 65): returns a promise, and `executor`
-   * ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker for a named `distance`, round 134) picks where the iteration
-   * runs; 'cpu' is the reproducible reference.  A custom `distance`
-   * function is called inside the iteration, so it runs on the calling
-   * thread under 'cpu' and 'auto', and 'workers' rejects it.
+   * Async: returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
+   * 'auto'; 'workers' runs the reference on one pool worker for a named
+   * `distance`) picks where the iteration runs; 'cpu' is the reproducible
+   * reference. A custom `distance` function is called inside the iteration,
+   * so it runs on the calling thread under 'cpu' and 'auto', and 'workers'
+   * rejects it.
    *
    * @param options — `{ k, attributes, distance, maxIterations,
-   *   sensitivityThreshold, executor }`, with `attributes` as plain
-   *   functions
-   * @returns a promise of one collection per cluster
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * sensitivityThreshold, executor }`, with `attributes` as plain functions
+   * @returns a promise of one collection per cluster — with `cancel()` on it:
+   * a pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment, or `executor: 'workers'` is
-   *   given a custom `distance` function
+   * unavailable in this environment, or `executor: 'workers'` is given a
+   * custom `distance` function
    */
   kMeans(options?: KClusteringOptions): AlgoRun<Collection<NodeData, EdgeData, NodeData>[]>;
   /**
    * k-medoids clustering — like k-means, but cluster centres are actual
-   * elements, which makes it robust to outliers.  Async, with the same
+   * elements, which makes it robust to outliers. Async, with the same
    * `executor` contract as `kMeans`.
    *
    * @param options — as `kMeans`
-   * @returns a promise of one collection per cluster
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @returns a promise of one collection per cluster — with `cancel()` on it:
+   * a pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable, if `executor: 'workers'` is given a custom
-   *   `distance` function, or if `k` exceeds the node count
+   * unavailable, if `executor: 'workers'` is given a custom `distance`
+   * function, or if `k` exceeds the node count
    */
   kMedoids(options?: KClusteringOptions): AlgoRun<Collection<NodeData, EdgeData, NodeData>[]>;
   /**
-   * Fuzzy c-means clustering: each element gets a degree of membership
-   * in every cluster rather than one hard assignment.  Async, with the
-   * same `executor` contract as `kMeans`.
+   * Fuzzy c-means clustering: each element gets a degree of membership in
+   * every cluster rather than one hard assignment. Async, with the same
+   * `executor` contract as `kMeans`.
    *
    * @param options — as `kMeans`, plus the fuzziness exponent
-   * @returns a promise of `{ clusters, degreeOfMembership }`
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @returns a promise of `{ clusters, degreeOfMembership }` — with
+   * `cancel()` on it: a pending run rejects with `CancelledError`, a `'cpu'`
+   * run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment, or `executor: 'workers'` is
-   *   given a custom `distance` function
+   * unavailable in this environment, or `executor: 'workers'` is given a
+   * custom `distance` function
    */
   fuzzyCMeans(options?: KClusteringOptions): AlgoRun<FuzzyCMeansResult>;
   fcm: this['fuzzyCMeans'];
   /**
-   * Agglomerative hierarchical clustering.  Async (round 65): returns a
-   * promise, and `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 134)
-   * picks where the distance matrix is built; the merge chain itself is
-   * sequential and runs with the reference — in-thread, or on the pool
-   * worker for a named `distance` and a 'min' / 'max' / 'mean'
-   * `linkage`.  A custom `distance` function or a per-pair linkage
-   * consults the metric inside the run, on the calling thread, and
-   * 'workers' rejects them.  Threshold mode merges every closest pair
-   * at most `threshold` apart, a merge at exactly `threshold` included,
-   * as SciPy's `fcluster` and R's `cutree` (round 150; v3 stopped
-   * there).
+   * Agglomerative hierarchical clustering. Async: returns a promise, and
+   * `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the
+   * reference on one pool worker) picks where the distance matrix is built;
+   * the merge chain itself is sequential and runs with the reference —
+   * in-thread, or on the pool worker for a named `distance` and a 'min' /
+   * 'max' / 'mean' `linkage`. A custom `distance` function or a per-pair
+   * linkage consults the metric inside the run, on the calling thread, and
+   * 'workers' rejects them. Threshold mode merges every closest pair at most
+   * `threshold` apart, a merge at exactly `threshold` included, as SciPy's
+   * `fcluster` and R's `cutree` (v3 stopped there).
    *
    * @param options — `{ attributes, distance, linkage, mode, threshold,
-   *   dendrogramDepth, executor }`
-   * @returns a promise of one collection per cluster
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * dendrogramDepth, executor }`
+   * @returns a promise of one collection per cluster — with `cancel()` on it:
+   * a pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable in this environment, or `executor: 'workers'` is
-   *   given a custom `distance` function or a per-pair linkage
+   * unavailable in this environment, or `executor: 'workers'` is given a
+   * custom `distance` function or a per-pair linkage
    */
   hierarchicalClustering(options?: HierarchicalClusteringOptions): AlgoRun<Collection<NodeData, EdgeData, NodeData>[]>;
   hca: this['hierarchicalClustering'];
   /**
-   * Markov clustering (MCL) — flow simulation over the graph, so unlike
-   * the attribute-space algorithms this one clusters by structure.
+   * Markov clustering (MCL) — flow simulation over the graph, so unlike the
+   * attribute-space algorithms this one clusters by structure.
    *
-   * Async (round 65): returns a promise, and `executor`
-   * ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks where the
+   * Async: returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
+   * 'auto'; 'workers' runs the reference on one pool worker) picks where the
    * expand/inflate iteration runs; 'cpu' is the reproducible reference.
-   * `maxIterations` defaults to 100 (round 150, as Python
-   * `markov_clustering` and R `MCL`; v3's 20 could stop short of the
-   * fixed point), and `pruneThreshold` (default 0) drops each inflated
-   * matrix's entries under it, keeping each column's largest, as
-   * `markov_clustering`'s `pruning_threshold` does.
+   * `maxIterations` defaults to 100 (as Python `markov_clustering` and R
+   * `MCL`; v3's 20 could stop short of the fixed point), and `pruneThreshold`
+   * (default 0) drops each inflated matrix's entries under it, keeping each
+   * column's largest, as `markov_clustering`'s `pruning_threshold` does.
    *
-   * @param options — `{ attributes, expandFactor, inflateFactor,
-   *   multFactor, maxIterations, pruneThreshold, executor }`
-   * @returns a promise of one collection per cluster
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * @param options — `{ attributes, expandFactor, inflateFactor, multFactor,
+   * maxIterations, pruneThreshold, executor }`
+   * @returns a promise of one collection per cluster — with `cancel()` on it:
+   * a pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
    * @throws if `executor` or `pruneThreshold` is invalid; rejects if
-   *   `executor: 'gpu'` is unavailable in this environment
+   * `executor: 'gpu'` is unavailable in this environment
    */
   markovClustering(options?: MarkovClusteringOptions): AlgoRun<Collection<NodeData, EdgeData, NodeData>[]>;
   mcl: this['markovClustering'];
   /**
-   * Affinity propagation, which picks exemplars by message passing and
-   * so needs no target cluster count.
+   * Affinity propagation, which picks exemplars by message passing and so
+   * needs no target cluster count.
    *
-   * Async (round 65): returns a promise, and `executor`
-   * ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the reference on one pool worker, round 129.1) picks where the message
-   * passing runs; 'cpu' is the reproducible reference.
+   * Async: returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
+   * 'auto'; 'workers' runs the reference on one pool worker) picks where the
+   * message passing runs; 'cpu' is the reproducible reference.
    *
    * @param options — `{ attributes, distance, preference, damping,
-   *   minIterations, maxIterations, executor }`
-   * @returns a promise of one collection per cluster
-   *   — with `cancel()` on it (round 128): a pending run rejects
-   *   with `CancelledError`, a `'cpu'` run has already completed
+   * minIterations, maxIterations, executor }`
+   * @returns a promise of one collection per cluster — with `cancel()` on it:
+   * a pending run rejects with `CancelledError`, a `'cpu'` run has already
+   * completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
-   *   unavailable, or if `damping`/`preference` are invalid
+   * unavailable, or if `damping`/`preference` are invalid
    */
   affinityPropagation(options?: AffinityPropagationOptions): AlgoRun<Collection<NodeData, EdgeData, NodeData>[]>;
   ap: this['affinityPropagation'];
@@ -7896,19 +7854,19 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   totalDegree(includeLoops?: boolean): number;
   /**
-   * Listen for events on each element of this collection.  The handler
-   * is bound per element, and keeps firing across slot compaction —
-   * listeners repair with their elements rather than going stale.
+   * Listen for events on each element of this collection. The handler is
+   * bound per element, and keeps firing across slot compaction — listeners
+   * repair with their elements rather than going stale.
    *
-   * Events bubble from an element through its compound ancestors to the
-   * core (round 14.5), with `stopPropagation()` honoured.
+   * Events bubble from an element through its compound ancestors to the core,
+   * with `stopPropagation()` honoured.
    *
    * **Any name registers**, as on the core and for the same reason — custom
-   * events are supported API (`ele.emit( 'foo' )`), so names cannot be gated.
+   * events are supported API (`ele.emit( 'foo')`), so names cannot be gated.
    * A name v4 never emits registers cleanly and never fires: that is v3's
-   * `vmouse*` aliases and its raw mouse/touch re-emits — and, since round
-   * 41.2, any name containing a dot: there is no namespace machinery, so
-   * `'data.ns'` is a literal type v4 never raises.  See `Core#on`.
+   * `vmouse*` aliases and its raw mouse/touch re-emits — and, any name
+   * containing a dot: there is no namespace machinery, so `'data.ns'` is a
+   * literal type v4 never raises. See `Core#on`.
    *
    * @param events — one or more space-separated event names
    * @param callback — the handler
@@ -7987,10 +7945,12 @@ interface Extent {
 //#endregion
 //#region src/style.d.mts
 declare class StyleEngine {
-  /** Round 24.1: styled-generation marks (gen + 1; 0 = never styled).  A
-   * slot joins transition diffs only when its *current* element has been
-   * styled before — the first application on add is instant (v3's rule),
-   * and a recycled slot's fresh generation fails the check on its own. */
+  /**
+   * : styled-generation marks (gen + 1; 0 = never styled). A slot joins
+   * transition diffs only when its *current* element has been styled before —
+   * the first application on add is instant (v3's rule), and a recycled
+   * slot's fresh generation fails the check on its own.
+   */
   private styledGen;
   /**
    * How many edge runs have taken the round-67.2 bulk route.
@@ -8011,32 +7971,31 @@ declare class StyleEngine {
    */
   hasBypasses(): boolean;
   /**
-   * Set bypass props for one live element — the sugar path behind
-   * `ele.style( name, value )` (round 63.4).  Unlike the sheet
-   * section, whose entries parse against both groups because their ids
-   * may not have resolved yet, this validates against the element's
-   * own group, so a wrong-group prop throws with the group's own
-   * message.  The slot re-applies through the normal single-slot apply
-   * afterwards, which is what makes transitions and the write-funnel
+   * Set bypass props for one live element — the sugar path behind `ele.style(
+   * name, value)`. Unlike the sheet section, whose entries parse against both
+   * groups because their ids may not have resolved yet, this validates
+   * against the element's own group, so a wrong-group prop throws with the
+   * group's own message. The slot re-applies through the normal single-slot
+   * apply afterwards, which is what makes transitions and the write-funnel
    * merge ride the same path every restyle does.
    *
    * @param ref — the live element's ref (the caller validates liveness)
    * @param id — its id, the declaration key
    * @param props — prop → constant, dash-case or camelCase
-   * @throws on a mapper value, a global font prop, a transition config
-   *   prop, a wrong-group prop, or an invalid value
+   * @throws on a mapper value, a global font prop, a transition config prop,
+   * a wrong-group prop, or an invalid value
    */
   setBypass(ref: Ref, id: string, props: Record<string, unknown>): void;
   /**
    * Remove bypass props for one live element — the path behind
-   * `ele.removeStyle( name? )` (round 63.4).  Removing re-applies the
-   * slot, so the sheet-resolved values return through the normal
-   * funnel (transitions included).
+   * `ele.removeStyle( name?)`. Removing re-applies the slot, so the
+   * sheet-resolved values return through the normal funnel (transitions
+   * included).
    *
    * @param ref — the live element's ref
    * @param id — its id, the declaration key
-   * @param name — the prop to remove, either spelling; omit to clear
-   *   the element's whole declaration
+   * @param name — the prop to remove, either spelling; omit to clear the
+   * element's whole declaration
    */
   removeBypass(ref: Ref, id: string, name?: string): void;
   private pendingCollapseScaleRetargets;
@@ -8047,22 +8006,20 @@ declare class StyleEngine {
    */
   constructor(store: GraphStore);
   /**
-   * Replace the stylesheet and re-apply it to every live element,
-   * mapped channels included — as a diff against the installed sheet
-   * (round 133): only the channels whose declaration changed are
-   * re-written, with the end state a whole-sheet re-apply leaves.
+   * Replace the stylesheet and re-apply it to every live element, mapped
+   * channels included — as a diff against the installed sheet: only the
+   * channels whose declaration changed are re-written, with the end state a
+   * whole-sheet re-apply leaves.
    *
-   * The sheet is a plain `{ nodes, edges, parents, core }` object of
-   * prop objects — no selector blocks, no style functions.  The
-   * `parents` group overlays the `nodes` block under v3's `:parent`
-   * defaults.
+   * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
+   * objects — no selector blocks, no style functions. The `parents` group
+   * overlays the `nodes` block under v3's `:parent` defaults.
    *
    * @param sheet — the stylesheet to install
-   * @param apply — when false, compile and validate without applying;
-   *   the core uses this to defer the apply to the outermost
-   *   `endBatch()` while still throwing on a bad sheet at the call site
-   * @throws on an unknown sheet key, an unknown property, or an invalid
-   *   value
+   * @param apply — when false, compile and validate without applying; the
+   * core uses this to defer the apply to the outermost `endBatch()` while
+   * still throwing on a bad sheet at the call site
+   * @throws on an unknown sheet key, an unknown property, or an invalid value
    */
   setSheet(sheet: Stylesheet, apply?: boolean): void;
   /**
@@ -8116,11 +8073,12 @@ interface DimsOptions {
 interface LayoutImpl {
   run(ctx: LayoutContext): void | Promise<void>;
   stop?(): void;
-  /** abandon the run (round 128): exit the loop *without* landing
-   * positions — the wrapper restores the pre-run snapshot once `run`
-   * settles.  An impl without one is asked to `stop()` instead, and
-   * one with neither runs to completion before the wrapper closes the
-   * cancelled run. */
+  /**
+   * abandon the run: exit the loop *without* landing positions — the wrapper
+   * restores the pre-run snapshot once `run` settles. An impl without one is
+   * asked to `stop()` instead, and one with neither runs to completion before
+   * the wrapper closes the cancelled run.
+   */
   cancel?(): void;
   /** heat a running layout back up (118.3): a force layout's
    * `infinite` run ticks only while its field moves, and this asks it
@@ -8135,20 +8093,11 @@ declare class LayoutContext {
   private _eles;
   private _nodes;
   /**
-   * The layout scope (handles tier); the whole graph unless this run
-   * came from `eles.layout()`.
+   * The elements included in this layout. For `eles.layout()`, this is the
+   * supplied collection; for `cy.layout()`, it is the whole graph.
+   * The collection is created on first access and cached for this run.
    *
-   * **Lazy since round 34.4.**  It used to be assigned in the
-   * constructor, which meant every run of every layout materialized
-   * `cy.elements()` — a handle per element — including for the
-   * columnar-first layouts this contract exists to encourage, which
-   * never touch it.  That cost 333 µs per run at 25k elements for an
-   * impl that does nothing.  Reading it still costs what it always did;
-   * not reading it is now free.
-   *
-   * @returns the scope's handles — `eles.layout()`'s collection, or the
-   *   whole graph's elements when the layout was started from the core.
-   *   Materialized on first read and cached for the run
+   * @returns the collection of elements being laid out
    */
   get eles(): Collection;
   /**
@@ -8225,18 +8174,17 @@ declare class LayoutContext {
    */
   degreeOf(slot: number): number;
   /**
-   * The layout boxes of the scope's nodes (round 114.1): slot-parallel
-   * node-local extents read off the size, border and label columns —
-   * the one reading every built-in spaces by.  Labels are included
-   * when the run's `nodeDimensionsIncludeLabels` is `true` (115: v3's
-   * default again), making the box asymmetric when a label hangs
-   * below the body; take
-   * `max( -y1, y2 )` for a symmetric half.  Headless label dimensions
-   * are estimates (16.4), exact once a renderer has laid the glyphs.
+   * The layout boxes of the scope's nodes: slot-parallel node-local extents
+   * read off the size, border and label columns — the one reading every
+   * built-in spaces by. Labels are included when the run's
+   * `nodeDimensionsIncludeLabels` is `true` (115: v3's default again), making
+   * the box asymmetric when a label hangs below the body; take `max( -y1,
+   * y2)` for a symmetric half. Headless label dimensions are estimates
+   * (16.4), exact once a renderer has laid the glyphs.
    *
    * @param slots — the node slots to measure (default `nodeSlots()`)
    * @param options — `includeLabels` (default: the run's option, itself
-   *   defaulting to false) and `padding` (split half per side)
+   * defaulting to false) and `padding` (split half per side)
    * @returns the boxes, parallel to `slots`
    */
   nodeDimensions(slots?: ArrayLike<number>, options?: DimsOptions): LayoutNodeDims;
@@ -8261,54 +8209,53 @@ declare class LayoutContext {
    */
   height(): number;
   /**
-   * The bulk write: xy[i*2], xy[i*2+1] land on slots[i] — one dirty
-   * span, no handles (the round-5 slot path; under compounds it takes
-   * the per-slot sequential path so auto-bounds stay exact).
+   * Write model-space coordinates for the supplied node slots. For each index
+   * `i`, `xy[i * 2]` and `xy[i * 2 + 1]` are the x and y values for
+   * `slots[i]`. Use this helper to keep rendering and compound bounds up to
+   * date.
    *
    * @param slots — the node slots to move
    * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` land on
-   *   `slots[i]`
+   * `slots[i]`
    */
   setPositions(slots: number[], xy: number[] | Float32Array): void;
   /**
-   * The scope's connected components over `nodeSlots()` (round 114.4,
-   * factored out of `packComponents` for layouts that pack their own
-   * arrays): union-find over the scope's own edges — an edge with an
-   * endpoint outside the scope connects nothing here — indexed by
-   * position in `nodeSlots()`.
+   * The scope's connected components over `nodeSlots()` (* factored out of
+   * `packComponents` for layouts that pack their own arrays): union-find over
+   * the scope's own edges — an edge with an endpoint outside the scope
+   * connects nothing here — indexed by position in `nodeSlots()`.
    *
    * @returns the component assignment, ids in first-seen node order
    */
   components(): Components;
   /**
-   * Separate the scope's disconnected components (round 87.1): v3's
-   * `separateComponents` as a one-call, translation-only post-pass.
-   * Per-component bounding boxes at the current positions are
-   * shelf-packed largest-first with `spacing` between them, every
-   * member translated with its component, and the largest component's
-   * centre held fixed — the dominant structure keeps its place and the
-   * strays come to it.
+   * Separate the scope's disconnected components: v3's `separateComponents`
+   * as a one-call, translation-only post-pass. Per-component bounding boxes
+   * at the current positions are shelf-packed largest-first with `spacing`
+   * between them, every member translated with its component, and the largest
+   * component's centre held fixed — the dominant structure keeps its place
+   * and the strays come to it.
    *
-   * The boxes are **body** boxes since round 114.4 (`nodeDimensions()`,
-   * labels included by the run's option), so two singleton components
-   * end up `spacing` apart edge to edge rather than centre to centre;
-   * `bodies: false` restores the 87.1 point boxes.
+   * The boxes are **body** boxes (`nodeDimensions()`, labels included by the
+   * run's option), so two singleton components end up `spacing` apart edge to
+   * edge rather than centre to centre; `bodies: false` restores the 87.1
+   * point boxes.
    *
    * Components are computed over the scope's own edges (an edge with an
    * endpoint outside the scope connects nothing here), and only the
-   * `nodeSlots()` nodes move — a locked node neither moves nor holds
-   * its component in place, so a scope mixing locked and unlocked
-   * members of one component can separate them.  The write lands
-   * through `setPositions` (one dirty span).
+   * `nodeSlots()` nodes move — a locked node neither moves nor holds its
+   * component in place, so a scope mixing locked and unlocked members of one
+   * component can separate them. The write lands through `setPositions` (one
+   * dirty span).
    *
-   * @param spacing — the gap between packed component boxes
-   *   (default 40, the force layout's `componentSpacing` default)
-   * @param options — `bodies` (default true) packs the nodes' boxes
-   *   rather than their positions; `includeLabels` overrides the run's
-   *   `nodeDimensionsIncludeLabels` for those boxes; `positions` packs
-   *   that array (2n, parallel to `nodeSlots()`) in place instead of
-   *   the store — for a layout that lands through `finish()` and must
-   *   not write positions before the tween starts
+   * @param spacing — the gap between packed component boxes (default 40, the
+   * force layout's `componentSpacing` default)
+   * @param options — `bodies` (default true) packs the nodes' boxes rather
+   * than their positions; `includeLabels` overrides the run's
+   * `nodeDimensionsIncludeLabels` for those boxes; `positions` packs that
+   * array (2n, parallel to `nodeSlots()`) in place instead of the store — for
+   * a layout that lands through `finish()` and must not write positions
+   * before the tween starts
    */
   packComponents(spacing?: number, options?: {
     bodies?: boolean;
@@ -8316,32 +8263,30 @@ declare class LayoutContext {
     positions?: Float32Array | Float64Array;
   }): void;
   /**
-   * The discrete finisher: v3's layoutPositions plumbing over the
-   * scope — spacingFactor, transform, animate (with the
-   * fit-at-final-positions viewport animation), fit/zoom/pan, and the
-   * layoutready/layoutstop events.  The wrapper's layoutstart covers
-   * the start (no double emit).
+   * The discrete finisher: v3's layoutPositions plumbing over the scope —
+   * spacingFactor, transform, animate (with the fit-at-final-positions
+   * viewport animation), fit/zoom/pan, and the layoutready/layoutstop events.
+   * The wrapper's layoutstart covers the start (no double emit).
    *
-   * @param fn — called per scoped node with the node and its index,
-   *   returning the model position to place it at
-   * @param overrides — an impl's own defaults, merged over the run's
-   *   options (round 114.2: flow's `fit: true` default never reached
-   *   the finisher before this).  `ready` and `stop` are never
-   *   overridden — the wrapper's `stop` is what resolves `promise()`
+   * @param fn — called per scoped node with the node and its index, returning
+   * the model position to place it at
+   * @param overrides — an impl's own defaults, merged over the run's options
+   * Shared options apply consistently to built-in and custom layouts.
+   * `ready` and `stop` are never overridden — the wrapper's `stop` is what
+   * resolves `promise()`
    */
   layoutPositions(fn: (node: Collection, i: number) => Position, overrides?: LayoutBaseOptions): void;
   /**
-   * Land computed positions the way a built-in does (round 114.2): the
-   * finisher when the run asks for anything it owns — `animate`,
-   * `animateFilter`, `transform`, `spacingFactor` — and otherwise the
-   * bulk slot write followed by fit / zoom / pan.  One rule for flow,
-   * force and any extension that computes into an array.
+   * Land computed positions the way a built-in does: the finisher when the
+   * run asks for anything it owns — `animate`, `animateFilter`, `transform`,
+   * `spacingFactor` — and otherwise the bulk slot write followed by fit /
+   * zoom / pan. One rule for flow, force and any extension that computes into
+   * an array.
    *
    * @param slots — the node slots the positions land on
-   * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` for
-   *   `slots[i]`
+   * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` for `slots[i]`
    * @param overrides — the impl's defaults, merged as `layoutPositions`
-   *   merges them
+   * merges them
    */
   finish(slots: number[], xy: ArrayLike<number>, overrides?: LayoutBaseOptions): void;
 }
@@ -8354,55 +8299,53 @@ declare class CustomLayout {
   private impl;
   private donePromise;
   /**
-   * Wrap a layout impl.  Reached through `cy.layout( { impl } )` /
-   * `eles.layout( { impl } )` rather than constructed directly.
+   * Wrap a layout impl. Reached through `cy.layout( { impl })` /
+   * `eles.layout( { impl })` rather than constructed directly.
    *
    * @param cy — the core to lay out
-   * @param options — must carry `impl`, a class constructed with no
-   *   arguments or a plain object, implementing `{ run( ctx ), stop?() }`
-   * @throws if `impl` is missing, or does not implement `run( ctx )`
+   * @param options — must carry `impl`, a class constructed with no arguments
+   * or a plain object, implementing `{ run( ctx), stop?() }`
+   * @throws if `impl` is missing, or does not implement `run( ctx)`
    */
   constructor(cy: Core, options: CustomLayoutOptions);
   /**
-   * Start the layout.  Emits `layoutstart` on the core, calls
-   * `impl.run( ctx )` and awaits it if it returns a promise (the shape a
-   * GPU-resident layout needs).
+   * Start the layout. Emits `layoutstart` on the core, calls `impl.run( ctx)`
+   * and awaits it if it returns a promise (the shape a GPU-resident layout
+   * needs).
    *
    * The lifecycle fires exactly once per run either way: an impl that
    * finishes through `ctx.layoutPositions()` lets the finisher emit
-   * `layoutready`/`layoutstop`, and one that writes positions directly
-   * has them emitted here instead.
+   * `layoutready`/`layoutstop`, and one that writes positions directly has
+   * them emitted here instead.
    *
-   * @returns this layout, for chaining; await `promise()` for
-   *   completion
+   * @returns this layout, for chaining; await `promise()` for completion
    */
   run(): this;
   /**
-   * Resolves at this run's `layoutstop` (immediately when never run);
-   * rejects with `CancelledError` when the run was cancelled (round
-   * 128) — by `cancel()` or by `cy.destroy()`.
+   * Resolves at this run's `layoutstop` (immediately when never run); rejects
+   * with `CancelledError` when the run was cancelled — by `cancel()` or by
+   * `cy.destroy()`.
    *
    * @returns the run's promise
    */
   promise(): Promise<void>;
   /**
-   * Ask the layout to stop early, by calling the impl's optional
-   * `stop()`.  An impl without one simply runs to completion.  Once the
-   * impl has settled and only its finisher tween is in flight (round
-   * 144), the tween stops where it got to and `layoutstop` fires now,
-   * as a built-in's `stop()` does.
+   * Ask the layout to stop early, by calling the impl's optional `stop()`. An
+   * impl without one simply runs to completion. Once the impl has settled and
+   * only its finisher tween is in flight, the tween stops where it got to and
+   * `layoutstop` fires now, as a built-in's `stop()` does.
    *
    * @returns this layout, for chaining
    */
   stop(): this;
   /**
-   * Abandon the run in flight (round 128) — the alternative to
-   * `stop()`, which keeps what stands.  The impl is asked to `cancel()`
-   * (or `stop()` when it has no `cancel`), and once its `run` settles
-   * the scope's nodes go back to where `run()` found them, a tween
-   * under way is dropped where it is, the viewport is left alone,
-   * `layoutstop` fires with `cancelled: true`, and `promise()` rejects
-   * with `CancelledError`.  A layout that is not running is unchanged.
+   * Abandon the run in flight — the alternative to `stop()`, which keeps what
+   * stands. The impl is asked to `cancel()` (or `stop()` when it has no
+   * `cancel`), and once its `run` settles the scope's nodes go back to where
+   * `run()` found them, a tween under way is dropped where it is, the
+   * viewport is left alone, `layoutstop` fires with `cancelled: true`, and
+   * `promise()` rejects with `CancelledError`. A layout that is not running
+   * is unchanged.
    *
    * @returns this layout, for chaining
    */
@@ -9025,16 +8968,21 @@ type Layout = CustomLayout | GridLayout | PresetLayout | CircleLayout | Concentr
  * documented public surface reachable via `cy.renderer()` (e.g. `stats()`). */
 interface RendererLike {
   destroy(): void;
-  /** resolves with the packed pick id under the point (a slot + 1, with
-   * the edge namespace bit for edges), or null for background — decoded
-   * and re-validated by {@link Core._decodePick} (round 86.2) */
+  /**
+   * resolves with the packed pick id under the point (a slot + 1, with the
+   * edge namespace bit for edges), or null for background — decoded and
+   * re-validated by {@link Core._decodePick}
+   */
   pick(x: number, y: number): Promise<number | null>;
-  /** the synchronous CPU node pick at a rendered point: the node's slot,
-   * or null — what the pointer's pan-vs-grab uses, public as
-   * {@link Core.nodeAt} (round 75.4) */
+  /**
+   * the synchronous CPU node pick at a rendered point: the node's slot, or
+   * null — what the pointer's pan-vs-grab uses, public as {@link Core.nodeAt}
+   */
   pickNodeSync(x: number, y: number, padPx?: number): number | null;
-  /** the next drawn frame's visible counts, read back from the cull
-   * (round 75.6) — public as {@link Core.viewportCounts} */
+  /**
+   * the next drawn frame's visible counts, read back from the cull — public
+   * as {@link Core.viewportCounts}
+   */
   viewportCounts(): Promise<ViewportCounts | null>;
   requestRender(): void;
   resize(): void;
@@ -9066,10 +9014,9 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /** wired by the factory: (re)attaches a renderer + pointer to a container */
   _attachFn: ((container: HTMLElement) => void) | null;
   /**
-   * Resolves once the render pipeline is usable (immediately when
-   * headless) — and, under an initial `cy.load()`, once its **first
-   * chunk is drawn** (round 103; headless, once it is in the model).
-   * Rejects when no adapter can be had.
+   * Resolves once the render pipeline is usable (immediately when headless) —
+   * and, under an initial `cy.load()`, once its **first chunk is drawn**
+   * (headless, once it is in the model). Rejects when no adapter can be had.
    */
   ready: Promise<Core<NodeData, EdgeData>>;
   /** true once `ready` has resolved (immediately when headless) */
@@ -9105,27 +9052,27 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /** the open layout run per layout object (round 128), for `cancel()` */
   _layoutRuns: Map<object, LayoutRun>;
   /**
-   * Build a core over a fresh columnar store.  Prefer the `cytoscape(
-   * options )` factory: it is the documented entry point and additionally
+   * Build a core over a fresh columnar store. Prefer the `cytoscape(
+   * options)` factory: it is the documented entry point and additionally
    * ingests `options.elements`, runs `options.layout`, and attaches a
-   * renderer when a `container` is given.  Constructing directly yields a
+   * renderer when a `container` is given. Constructing directly yields a
    * headless, empty instance regardless of those options.
    *
    * **Unknown options are ignored, deliberately** (decided 2026-08-04, fifth
-   * design sitting).  This is the one v4 entry point that does not fail loudly
-   * on a name it does not know — an unknown sheet key, style property or query
-   * key all throw — because strictness here resolves at the *type* layer:
-   * TypeScript's excess-property check rejects `{ motionBlur: true }` and any
-   * other typo against `CytoscapeOptions`, and v4 does not replicate at
-   * runtime what the build already checks.  The boundary is TypeScript's:
+   * design sitting). This is the one v4 entry point that does not fail loudly
+   * on a name it does not know — an unknown sheet key, style property or
+   * query key all throw — because strictness here resolves at the *type*
+   * layer: TypeScript's excess-property check rejects `{ motionBlur: true }`
+   * and any other typo against `CytoscapeOptions`, and v4 does not replicate
+   * at runtime what the build already checks. The boundary is TypeScript's:
    * excess-property checking applies to object literals, so options assembled
-   * into a variable first are widened and pass.  Pinned by the compile-only
+   * into a variable first are widened and pass. Pinned by the compile-only
    * consumer test in `typescript/tests/gpu.test-d.ts`.
    *
-   * @param options — the instance options (see `CytoscapeOptions`);
-   *   viewport, interaction-gating and interaction-tuning options are
-   *   applied here, and `style` compiles immediately.  Unrecognized keys are
-   *   kept as given and returned by `options()`, never validated.
+   * @param options — the instance options (see `CytoscapeOptions`); viewport,
+   * interaction-gating and interaction-tuning options are applied here, and
+   * `style` compiles immediately. Unrecognized keys are kept as given and
+   * returned by `options()`, never validated.
    */
   constructor(options?: CytoscapeOptions);
   /**
@@ -9159,25 +9106,17 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   legend(): Legend;
   /**
-   * Slot-moving compaction, explicit form (round 19.5): move live
-   * elements down to a dense slot prefix so `highWater`, column capacity
-   * and pass-iteration widths shrink to the current graph instead of its
-   * peak.  A monotone remap keeps draw order — compaction is a visual
-   * no-op — and held refs/handles/listeners repair through forwarding
-   * (19.3).  The automatic dead-slot-ratio trigger covers the common
-   * shrink/churn profiles; this call is for deterministic timing (e.g.
-   * right after a bulk filter, before an animation).  Throws mid-batch;
-   * defers with a warning while a GPU force layout runs.
+   * Reclaim unused storage after removing many elements. Existing element
+   * handles, listeners and drawing order are preserved.
+   *
+   * Compaction normally happens automatically. Call this method to choose
+   * when its work occurs, for example after a bulk removal. It throws during
+   * a batch and defers with a warning while a GPU force layout is running.
    */
   compact(): this;
   /**
-   * v3's `cy.gc()`, kept as the spelling an upgrading app already has
-   * (round 39.3).  It is an exact alias of `compact()` — the same
-   * slot-moving compaction, the same triggers and the same refusals —
-   * because what `gc` meant in v3 is what round 19 built.  v4 has no
-   * separate garbage-collection concept for it to name: element bytes are
-   * reclaimed by the slot free-list at `remove()`, and the slot-stable
-   * structures self-compact on their own waste thresholds (round 11).
+   * Alias of `compact()`. Reclaims unused storage while preserving live
+   * handles, listeners and drawing order.
    *
    * @see Core#compact — the documented form, and where the semantics live
    */
@@ -9203,73 +9142,62 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   _compact(): void;
   /**
    * Open a batch: defer style application until the matching `endBatch()`.
-   * Pairs nest — only the outermost `endBatch()` flushes.  Prefer
-   * `batch( fn )`, which cannot leak a depth on an exception.
+   * Pairs nest — only the outermost `endBatch()` flushes. Prefer `batch(
+   * fn)`, which cannot leak a depth on an exception.
    *
-   * The outermost open is a **transaction** and fires **`batchstart`** on
-   * the core (round 139) — before any of the batch's mutations, with
-   * `batching()` already true, so a listener sees the state the
-   * transaction starts from (the place to take an undo snapshot) and
-   * anything it mutates belongs to the transaction.  A nested open fires
-   * nothing.
+   * The outermost open is a **transaction** and fires **`batchstart`** on the
+   * core — before any of the batch's mutations, with `batching()` already
+   * true, so a listener sees the state the transaction starts from (the place
+   * to take an undo snapshot) and anything it mutates belongs to the
+   * transaction. A nested open fires nothing.
    *
    * @returns this core, for chaining
    */
   startBatch(): this;
   /**
-   * Close a batch.  At the outermost close the deferred work flushes as
-   * one bulk pass — filtered to elements still live, so adding and
-   * removing within the same batch costs nothing — and the automatic
-   * slot-compaction trigger gets its boundary check.  A sheet change
-   * during the batch applies once, as a diff against the sheet the
-   * columns were derived under (round 133); it writes the batch's
-   * additions in full, and the deferred data refreshes run after it
-   * unless the diff fell back to the whole-sheet pass, which subsumes
-   * them.
+   * Close a batch. Only the outermost close applies deferred styles and fires
+   * `batchend`. After that event, style reads reflect the completed batch.
+   * Nested closes and calls without an open batch do nothing.
    *
-   * The outermost close then fires **`batchend`** (round 139), the
-   * transaction's last event: after every element event of the batch,
-   * after the flush (style reads are fresh, `batching()` is false) and
-   * after a `patch` summary the batch produced.  It carries no diff —
-   * the element events between the pair are the transaction's content.
-   * A nested close, or an unbalanced one, fires nothing.
-   *
-   * Unbalanced calls are a no-op rather than an error, matching v3.
+   * `batchend` follows all element events and any `patch` summary produced by
+   * the batch. It carries no diff: listen to the events between `batchstart`
+   * and `batchend` to collect the changes.
    *
    * @returns this core, for chaining
    */
   endBatch(): this;
   /**
-   * Run `fn` inside a `startBatch()`/`endBatch()` pair.  The batch closes
-   * even if `fn` throws, so this is the form to prefer.  As the outermost
-   * pair it is one transaction, `batchstart` … `batchend` (round 139);
-   * v4 has no rollback, so a throwing `fn` still ends in `batchend`, with
-   * the mutations that landed before the throw.
+   * Run `fn` inside a `startBatch()`/`endBatch()` pair. The batch closes even
+   * if `fn` throws, so this is the form to prefer. As the outermost pair it
+   * is one transaction, `batchstart` … `batchend`; v4 has no rollback, so a
+   * throwing `fn` still ends in `batchend`, with the mutations that landed
+   * before the throw.
    *
    * @param fn — the mutations to batch; its return value is discarded
    * @returns this core, for chaining
+   * @example cy.batch(() => { cy.nodes().unselect(); cy.getElementById('a').select(); });
    */
   batch(fn: () => void): this;
   /**
-   * Make a layout over the whole graph.  The layout does not run until you
+   * Make a layout over the whole graph. The layout does not run until you
    * call `.run()` on it.
    *
    * Built-ins: `grid`, `preset`, `circle`, `concentric`, `breadthfirst`,
    * `random`, `radial`, `pack`, `force` (the GPU-capable spring–electric
-   * layout, round 18) and `flow` (the layered layout, round 112) — the
-   * set `schemas/layout-options.schema.json` describes.  An external
-   * layout is passed **directly** rather than registered — v4 has no
-   * `cytoscape.use` and no string registry — by giving `impl`: a class or
-   * object implementing `{ run( ctx ), stop?() }` (see
-   * `layout/contract.mts` for the `LayoutContext` it receives).
+   * layout) and `flow` (the layered layout) — the set
+   * `schemas/layout-options.schema.json` describes. An external layout is
+   * passed **directly** rather than registered — v4 has no `cytoscape.use`
+   * and no string registry — by giving `impl`: a class or object implementing
+   * `{ run( ctx), stop?() }` (see `layout/contract.mts` for the
+   * `LayoutContext` it receives).
    *
-   * Lifecycle events (`layoutstart`/`layoutready`/`layoutstop`) fire on
-   * the core, once per run; layout instances are not emitters.
+   * Lifecycle events (`layoutstart`/`layoutready`/`layoutstop`) fire on the
+   * core, once per run; layout instances are not emitters.
    *
    * @param options — `{ name }` for a built-in or `{ impl }` for an
-   *   extension, plus that layout's own options and the shared
-   *   `layoutPositions` plumbing (`animate`, `spacingFactor`, `transform`,
-   *   `fit`, `padding`, …)
+   * extension, plus that layout's own options and the shared
+   * `layoutPositions` plumbing (`animate`, `spacingFactor`, `transform`,
+   * `fit`, `padding`, …)
    * @returns the layout instance, unstarted
    * @throws if neither a known `name` nor an `impl` is given
    * @see Collection#layout to lay out a subset
@@ -9280,37 +9208,35 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Add elements to the graph and return them as a collection.
    *
-   * Takes all three input forms: the classic v3 definition form (one
-   * object, an array, or `{ nodes, edges }`), the columnar bulk form
-   * (typed-array columns with edge endpoints as node *indices*), and the
-   * binary wire buffer produced by `serializeElements`/`cy.serialize()`.
-   * Nodes are added before edges, so an edge may reference a node added in
-   * the same call. Wire and columnar inputs may carry miniature state with
-   * current positions; adding them does not rescale those coordinates.
+   * Takes all three input forms: the classic v3 definition form (one object,
+   * an array, or `{ nodes, edges }`), the columnar bulk form (typed-array
+   * columns with edge endpoints as node *indices*), and the binary wire
+   * buffer produced by `serializeElements`/`cy.serialize()`. Nodes are added
+   * before edges, so an edge may reference a node added in the same call.
+   * Wire and columnar inputs may carry miniature state with current
+   * positions; adding them does not rescale those coordinates.
    *
-   * Fires `add` per element.  Inside a batch the first style application
-   * of the new elements defers to the outermost `endBatch()`, so
-   * style-derived reads (`width()`, `label()`) may be stale until then.
+   * Fires `add` per element. Inside a batch the first style application of
+   * the new elements defers to the outermost `endBatch()`, so style-derived
+   * reads (`width()`, `label()`) may be stale until then.
    *
-   * **Graph-level `data()` in a wire buffer is ignored here** (round
-   * 39.2), where `options.elements` applies it: adding elements to a
-   * populated graph must not overwrite that graph's own `data()`.  Apply
-   * it explicitly with `cy.data( deserializeElements( buf ).data )` if
-   * that is what you want.
+   * **Graph-level `data()` in a wire buffer is ignored here**, where
+   * `options.elements` applies it: adding elements to a populated graph must
+   * not overwrite that graph's own `data()`. Apply it explicitly with
+   * `cy.data( deserializeElements( buf).data)` if that is what you want.
    *
-   * **Any iterable of element definitions** is accepted too (round
-   * 75.3) — a generator, a `Set`, a `Map`'s `values()` — and is read
-   * once into an array, then added exactly as that array would be.  A
-   * wire buffer's typed-array view is iterable as well, and is decoded
-   * as a wire payload, never walked as definitions.
+   * **Any iterable of element definitions** is accepted too — a generator, a
+   * `Set`, a `Map`'s `values()` — and is read once into an array, then added
+   * exactly as that array would be. A wire buffer's typed-array view is
+   * iterable as well, and is decoded as a wire payload, never walked as
+   * definitions.
    *
    * @param input — elements in definition, columnar or wire form, or an
-   *   iterable of element definitions
+   * iterable of element definitions
    * @returns a collection of the added elements
-   * @throws if `input` is a collection: v4 does not restore removed
-   *   elements (MIGRATING.md, "Removed elements are terminally dead") —
-   *   add the definitions you kept, e.g. from `eles.jsons()` taken
-   *   before the removal
+   * @throws if `input` is a collection: v4 does not restore removed elements
+   * (MIGRATING.md, "Removed elements are terminally dead") — add the
+   * definitions you kept, e.g. from `eles.jsons()` taken before the removal
    */
   add(input: ElementsInput<NodeData, EdgeData> | Iterable<ElementDefinition<NodeData | EdgeData>>): Collection<NodeData, EdgeData>;
   /**
@@ -9343,221 +9269,194 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   remove<Data>(eles: Collection<NodeData, EdgeData, Data>): Collection<NodeData, EdgeData, Data>;
   /**
-   * Reconcile a fresh payload into the live graph **by id** (round 107):
-   * the payload is the next state of the *same* graph — the next query
-   * result, a server's refresh — and the patch computes what to add,
-   * remove and update, applies it as one batch, and returns what it did.
-   * A surviving element keeps selection, bypasses, running animations,
-   * listeners and scratch. Position follows the payload when carried;
-   * miniature state and its applied factor are adopted together with
-   * those current positions. The sheet, viewport and
-   * graph-level `data()` are never touched — elements only.
+   * Reconcile a fresh payload into the live graph **by id**: the payload is
+   * the next state of the *same* graph — the next query result, a server's
+   * refresh — and the patch computes what to add, remove and update, applies
+   * it as one batch, and returns what it did. A surviving element keeps
+   * selection, bypasses, running animations, listeners and scratch. Position
+   * follows the payload when carried; miniature state and its applied factor
+   * are adopted together with those current positions. The sheet, viewport
+   * and graph-level `data()` are never touched — elements only.
    *
-   * `json( obj )` restores a *serialized session* and is not in v4
-   * (`cy.json()` is export-only); `patch()` is not that.  It reconciles
-   * a data refresh, and it takes all three input forms — definition,
-   * columnar and wire — through the load path's one funnel.
+   * `json( obj)` restores a *serialized session* and is not in v4
+   * (`cy.json()` is export-only); `patch()` is not that. It reconciles a data
+   * refresh, and it takes all three input forms — definition, columnar and
+   * wire — through the load path's one funnel.
    *
-   * The rules, per payload element, keyed on its id:
-   * - **Survives** when the graph holds the id in the same group (and,
-   *   for an edge, the same source and target).  Its data record is
-   *   **replaced**, not deep-merged: a key the payload element lacks is
-   *   cleared, and a value compares structurally, so a fresh payload
-   *   equal to the state changes nothing.  Its position is written when
-   *   the payload carries one and kept when it does not — except that a
-   *   locked node (or every node, under `autolock`) holds its position
-   *   and a compound parent's derives from its children, as at load.
-   *   Its parent follows the payload (none means an orphan). Its
-   *   miniature state follows when carried; the payload's applied factor
-   *   is installed without rescaling its already-current positions. Its
-   *   selection and `selectable`/`locked`/`grabbable`/`pannable` flags are
-   *   session state and are never read from the payload.
-   * - **Added** when the id is new, and when the payload element has no
-   *   id — exactly as `cy.add()` would add it, flags included.
-   * - **Removed and re-added** when an edge's source or target changed
-   *   identity (rewiring is not a patch), or when the id changed group.
-   * - **Removed** when the graph holds an id the payload does not name —
-   *   in `'reconcile'` mode, the default.  In `'merge'` mode it is kept,
-   *   and a definition-form payload may name kept nodes as endpoints and
-   *   parents.  Removal cascades as `remove()` does.
+   * The rules, per payload element, keyed on its id: - **Survives** when the
+   * graph holds the id in the same group (and, for an edge, the same source
+   * and target). Its data record is **replaced**, not deep-merged: a key the
+   * payload element lacks is cleared, and a value compares structurally, so a
+   * fresh payload equal to the state changes nothing. Its position is written
+   * when the payload carries one and kept when it does not — except that a
+   * locked node (or every node, under `autolock`) holds its position and a
+   * compound parent's derives from its children, as at load. Its parent
+   * follows the payload (none means an orphan). Its miniature state follows
+   * when carried; the payload's applied factor is installed without rescaling
+   * its already-current positions. Its selection and
+   * `selectable`/`locked`/`grabbable`/`pannable` flags are session state and
+   * are never read from the payload. - **Added** when the id is new, and when
+   * the payload element has no id — exactly as `cy.add()` would add it, flags
+   * included. - **Removed and re-added** when an edge's source or target
+   * changed identity (rewiring is not a patch), or when the id changed group.
+   * - **Removed** when the graph holds an id the payload does not name — in
+   * `'reconcile'` mode, the default. In `'merge'` mode it is kept, and a
+   * definition-form payload may name kept nodes as endpoints and parents.
+   * Removal cascades as `remove()` does.
    *
    * Events: `remove`, `add`, `moveout` + `move` (a reparented survivor),
-   * `data`, `position`, and committed `collapse`/`expand` state changes
-   * fire once per element, inside the batch and
-   * after every mutation has landed; then one core-level **`patch`**
-   * event carries the diff as `event.diff` — for an app that only wants
-   * the summary.  A patch whose payload equals the state fires no
-   * element event, writes nothing and returns an empty diff (its
-   * `patch` event still fires).  The patch is one transaction:
-   * `batchstart`, the element events, `patch`, then `batchend` (round
-   * 139); inside an app's batch it joins that one, and `patch` fires
-   * before the app's `batchend`.
-   *
-   * **Cost**: at 100k elements and 90% id overlap a patch is 1.7–2.4×
-   * cheaper than destroy + recreate, and a payload equal to the state
-   * costs one scan (~20 ms).  **Below ~70% id overlap recreating is
-   * cheaper** (1.8× at 50%, 2.3× at 10%), since removals and adds run
-   * per element — reload a low-overlap refresh that has no state worth
-   * keeping.  `benchmark/patch.mjs` has the table.
+   * `data`, `position`, and committed `collapse`/`expand` state changes fire
+   * once per element, inside the batch and after every mutation has landed;
+   * then one core-level **`patch`** event carries the diff as `event.diff` —
+   * for an app that only wants the summary. A patch whose payload equals the
+   * state fires no element event, writes nothing and returns an empty diff
+   * (its `patch` event still fires). The patch is one transaction:
+   * `batchstart`, the element events, `patch`, then `batchend`; inside an
+   * app's batch it joins that one, and `patch` fires before the app's
+   * `batchend`.
    *
    * @param input — the payload, in definition, columnar or wire form
    * @param options — `{ mode }`: `'reconcile'` (default) or `'merge'`
    * @returns the diff: the `added`, `removed` and `updated` collections
-   * @throws before anything is mutated, if the payload names an id twice,
-   *   if an edge lacks a source or target or names one that is not a
-   *   node (in the payload, or — merge mode — in the graph), if a
-   *   column does not fit the payload's counts, or on an unknown option
-   *   or mode
+   * @throws before anything is mutated, if the payload names an id twice, if
+   * an edge lacks a source or target or names one that is not a node (in the
+   * payload, or — merge mode — in the graph), if a column does not fit the
+   * payload's counts, or on an unknown option or mode
    */
   patch(input: ElementsInput<NodeData, EdgeData>, options?: PatchOptions): PatchDiff<NodeData, EdgeData>;
   /**
-   * **Progressive ingest** (round 103): load the graph chunk by chunk from
-   * an async iterable — a streamed response, a server's pages — and show
-   * a correct partial graph before the last byte arrives.  Each chunk is
-   * any input form (definition, columnar or wire); a chunk may name nodes
-   * an earlier chunk loaded — by id in the definition form, and through
-   * node references (`refs`) in the columnar and wire forms, which is
-   * what keeps a chunk's cut edges as cheap as its own.  A plain
-   * iterable (an array of chunks) works too.
+   * **Progressive ingest**: load the graph chunk by chunk from an async
+   * iterable — a streamed response, a server's pages — and show a correct
+   * partial graph before the last byte arrives. Each chunk is any input form
+   * (definition, columnar or wire); a chunk may name nodes an earlier chunk
+   * loaded — by id in the definition form, and through node references
+   * (`refs`) in the columnar and wire forms, which is what keeps a chunk's
+   * cut edges as cheap as its own. A plain iterable (an array of chunks)
+   * works too.
    *
-   * Every chunk lands through the bulk load path — one bulk style pass,
-   * no per-element handle — and the renderer gets a turn between chunks,
-   * even when the source hands them over synchronously; the second chunk
-   * is not asked for until the first is drawn.  **Every element
-   * drawn is correct; completeness arrives** — a frame may show some of
-   * the graph, never a wrong piece of it.
+   * Every chunk lands through the bulk load path — one bulk style pass, no
+   * per-element handle — and the renderer gets a turn between chunks, even
+   * when the source hands them over synchronously; the second chunk is not
+   * asked for until the first is drawn. **Every element drawn is correct;
+   * completeness arrives** — a frame may show some of the graph, never a
+   * wrong piece of it.
    *
-   * **An initial load** — one that starts on an instance holding no
-   * elements, the streamed counterpart of `options.elements` — holds
-   * **`cy.ready` until its first chunk is drawn** (headless: until it is
-   * in the model), fits the viewport **once** to that chunk and then
-   * holds it (never a re-fit per chunk; `fit: false` keeps the viewport
-   * as it is), and applies the graph-level `data()` a wire chunk carries.
-   * The load re-points `cy.ready`, so read it after calling `load()` — a
-   * reference taken before resolves on the renderer alone.
-   * A load into a populated graph is a streamed `cy.add()`: `cy.ready`,
-   * the viewport and `data()` are left alone.  Positions are the
-   * payload's (the preset case both flagship apps stream); a layout
-   * cannot start while a load runs — run it once the promise resolves.
+   * **An initial load** — one that starts on an instance holding no elements,
+   * the streamed counterpart of `options.elements` — holds **`cy.ready` until
+   * its first chunk is drawn** (headless: until it is in the model), fits the
+   * viewport **once** to that chunk and then holds it (never a re-fit per
+   * chunk; `fit: false` keeps the viewport as it is), and applies the
+   * graph-level `data()` a wire chunk carries. The load re-points `cy.ready`,
+   * so read it after calling `load()` — a reference taken before resolves on
+   * the renderer alone. A load into a populated graph is a streamed
+   * `cy.add()`: `cy.ready`, the viewport and `data()` are left alone.
+   * Positions are the payload's (the preset layout case); a layout cannot
+   * start while a load runs — run it once the promise resolves.
    *
-   * Events: `loadstart`; `loadchunk` after each chunk (with `add` per
-   * element while anyone listens for it, as the bulk path emits them);
-   * `loadready` once the first chunk is drawn; `loadstop` when the load
-   * ends — completed, failed or cancelled (`event.cancelled`).  Each
-   * carries `event.progress`: `{ chunks, nodes, edges }` so far.
+   * Events: `loadstart`; `loadchunk` after each chunk (with `add` per element
+   * while anyone listens for it, as the bulk path emits them); `loadready`
+   * once the first chunk is drawn; `loadstop` when the load ends — completed,
+   * failed or cancelled (`event.cancelled`). Each carries `event.progress`:
+   * `{ chunks, nodes, edges }` so far.
    *
    * **Completion is the returned promise**, resolving with the final
-   * progress; it carries `cancel()` (round 128's contract): cancelling
-   * stops pulling chunks, closes the source's iterator, keeps what has
-   * landed, and rejects with a `CancelledError`.  `cy.destroy()` cancels
-   * a running load.  A chunk that fails to ingest rejects the load; the
-   * chunks before it stay, and a node reference that names no node fails
-   * its chunk before anything of it is added.
-   *
-   * **Cost** (`benchmark/progressive.mjs`, ndex-x-large, 19.6k nodes /
-   * 465k edges): 5–20 chunks is the useful range, with a small first
-   * chunk.
+   * progress; it carries `cancel()` (contract): cancelling stops pulling
+   * chunks, closes the source's iterator, keeps what has landed, and rejects
+   * with a `CancelledError`. `cy.destroy()` cancels a running load. A chunk
+   * that fails to ingest rejects the load; the chunks before it stay, and a
+   * node reference that names no node fails its chunk before anything of it
+   * is added.
    *
    * @param source — an async iterable (or iterable) of chunks, each a
-   *   definition, columnar or wire payload
+   * definition, columnar or wire payload
    * @param options — `{ fit, padding }`: fit once to the first chunk
-   *   (default: on for an initial load), and that fit's padding
-   * @returns the load's completion: a promise of the final
-   *   `{ chunks, nodes, edges }`, with `cancel()`
-   * @throws synchronously, when `source` is not an (async) iterable of
-   *   chunks (a single payload is refused — pass `[ payload ]`), on an
-   *   unknown option, while another load is running on this instance, or
-   *   on a destroyed instance
+   * (default: on for an initial load), and that fit's padding
+   * @returns the load's completion: a promise of the final `{ chunks, nodes,
+   * edges }`, with `cancel()`
+   * @throws synchronously, when `source` is not an (async) iterable of chunks
+   * (a single payload is refused — pass `[ payload ]`), on an unknown option,
+   * while another load is running on this instance, or on a destroyed
+   * instance
    */
   load(source: AsyncIterable<ElementsInput<NodeData, EdgeData>> | Iterable<ElementsInput<NodeData, EdgeData>>, options?: LoadOptions): LoadRun;
   /**
-   * An empty collection bound to this core — the accumulator for
-   * `union`/`add` chains.
+   * Create an empty collection bound to this core. Use it as an accumulator,
+   * for example `cy.collection().union(cy.nodes({ selected: true }))`.
    *
-   * Takes **no arguments**, and throws if given any (round 64, closing
-   * ledger item 28): v3's `collection( eles, opts )` also built from a
-   * string, an array or a collection, so the v3-shaped call used to
-   * return the empty collection *silently* — the one method boundary
-   * where a typo did nothing, against the unknown-key/unknown-prop
-   * throws everywhere else.  Build a set with `union()` over this
-   * accumulator, or query with `cy.$( query )` / `cy.filter( query )`.
+   * This method takes no arguments. Query with `cy.elements(query)` or build
+   * a collection with `union()` to include existing elements.
    *
    * @returns a collection of zero elements
-   * @throws if called with any argument — v3's building forms are not
-   *   ported; the message names the replacements
+   * @throws if called with any argument — v3's building forms are not ported;
+   * the message names the replacements
    */
   collection(): Collection<NodeData, EdgeData>;
   /**
    * Look up one element by id through the O(1) id index.
    *
    * @param id — the element id
-   * @returns a collection of one element, or an empty collection when no
-   *   element has that id
+   * @returns a collection of one element, or an empty collection when no element has that id
+   * @example const node = cy.getElementById('a');
    */
   getElementById(id: string): Collection<NodeData, EdgeData>;
   /**
-   * All elements, optionally filtered — nodes (in insertion order) then
-   * edges.
+   * Get all nodes and edges, or only those matching a query. Nodes appear
+   * first, in insertion order, followed by edges.
    *
-   * v4 has no selector strings: pass a structured **query object**
-   * (`{ group, selected, parent, data: { weight: { gt: 0.5 } } }`), which
-   * compiles to per-group flag tests answered by one columnar scan, or a
-   * **predicate function** for anything richer.  Unknown query keys throw,
-   * so a typo cannot silently match everything.
+   * Pass a query object such as `{ selected: true, data: { score: { gt: 2 } }
+   * }` or a predicate such as `ele => ele.data('score') > 2`. Unknown query
+   * keys and selector strings throw.
    *
-   * Called with **no query**, the result is memoized until the graph
-   * next gains or loses an element (round 34.2), so repeated calls are
-   * O(1) and two of them return *the same collection object*.  A v4
-   * collection is an immutable snapshot holding refs into the columns,
-   * so it still reads live values — a style, position or data write
-   * neither invalidates it nor goes unseen through it.
+   * Collections preserve their membership while reading current element
+   * values. Query again to include newly matching elements. Calls without a
+   * query return the same collection object until an element is added or
+   * removed.
    *
-   * @param query — a query object or an `( ele ) => boolean` predicate;
-   *   omit for everything
+   * @param query — a query object or an `( ele) => boolean` predicate; omit
+   * for everything
    * @returns the matching elements
    */
   elements(query?: FilterLike<NodeData, EdgeData>): Collection<NodeData, EdgeData>;
   /**
-   * The graph's nodes, optionally filtered.  Same query forms as
-   * `elements()`, restricted to the node group — and, with no query,
-   * the same memo (34.2).
+   * The graph's nodes, optionally filtered. Same query forms as `elements()`,
+   * restricted to the node group — and, with no query, the same cached
+   * collection behaviour.
    *
-   * @param query — a query object or an `( ele ) => boolean` predicate
+   * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching nodes
    */
   nodes(query?: FilterLike<NodeData, EdgeData, NodeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
-   * The graph's edges, optionally filtered.  Same query forms as
-   * `elements()`, restricted to the edge group — and, with no query,
-   * the same memo (34.2).
+   * The graph's edges, optionally filtered. Same query forms as `elements()`,
+   * restricted to the edge group — and, with no query, the same cached
+   * collection behaviour.
    *
-   * @param query — a query object or an `( ele ) => boolean` predicate
+   * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching edges
    */
   edges(query?: FilterLike<NodeData, EdgeData, EdgeData>): Collection<NodeData, EdgeData, EdgeData>;
   /**
-   * Filter the whole graph.  Identical to `elements( query )`, kept for
+   * Filter the whole graph. Identical to `elements( query)`, kept for
    * symmetry with `eles.filter()`.
    *
-   * @param query — a query object or an `( ele ) => boolean` predicate
+   * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching elements
    */
   filter(query: FilterLike<NodeData, EdgeData>): Collection<NodeData, EdgeData>;
   $: this['filter'];
   /**
-   * Live, visible elements contained in the model-coordinate box (corners
-   * in any order): the box-selection query, answered by one columnar
-   * scan.  Nodes count when their bounding box lies fully inside; edges
-   * when both endpoint node centers do (v3's default 'contain'
-   * semantics, with straight-edge endpoints taken at the node centers).
+   * Live, visible elements contained in the model-coordinate box (corners in
+   * any order): the box-selection query, answered by one columnar scan. Nodes
+   * count when their bounding box lies fully inside; edges when both endpoint
+   * node centers do (v3's default 'contain' semantics, with straight-edge
+   * endpoints taken at the node centers).
    *
-   * **`boxSelectionMode` does not reach here** (round 39.1): this stays
-   * the pure geometric containment query whatever the *gesture* is set
-   * to.  For the overlap question, `boxSelectionMode( 'overlap' )` and
-   * drag a box, or test intersection yourself against
-   * `eles.boundingBox()`.  (`boxSelectionIncludesLabels` is the one
-   * interaction setting that *does* reach here: with it on, a node's
-   * label box must be contained too.)
+   * **`boxSelectionMode` does not reach here**: this stays the pure geometric
+   * containment query whatever the *gesture* is set to. For the overlap
+   * question, `boxSelectionMode( 'overlap')` and drag a box, or test
+   * intersection yourself against `eles.boundingBox()`.
+   * (`boxSelectionIncludesLabels` is the one interaction setting that *does*
+   * reach here: with it on, a node's label box must be contained too.)
    *
    * @param x1 — one corner's model x
    * @param y1 — that corner's model y
@@ -9575,42 +9474,19 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   _elementsInGestureBox(x1: number, y1: number, x2: number, y2: number): Collection;
   /**
-   * Emphasize exactly `eles` and dim everything else — the hover
-   * highlight every graph app implements, as view state rather than a
-   * restyle.  The call replaces the previous emphasis (only elements
-   * entering or leaving the set are written), so a hover handler is
-   * one line: `cy.emphasize( node.closedNeighborhood() )` on
-   * `mouseover`, `cy.unemphasize()` on `mouseout`.
+   * Emphasize the given elements and dim the rest of the graph. Use a node's
+   * neighbourhood to highlight a local part of the network.
    *
-   * What it looks like is split by cost.  The emphasized elements carry
-   * a state the sheet can style — `{ when: { emphasized: true } }`, and
-   * the query key `{ emphasized: true }` — restyled in O(set) like any
-   * state flip.  Everything else is **dimmed by the renderer**: the
-   * scene draws in two tiers, the rest composited at the core
-   * `dim-opacity` (default 0.15), then the emphasized elements above it
-   * at full strength — so an emphasized edge is never hidden under a
-   * dimmed node.  The dim is a composite, not a style: `style()` reads
-   * a dimmed element's own values, and there is no `dimmed` state to
-   * condition on (a per-element dim rewrites every element whenever an
-   * emphasis turns on or off — measured at 1.1 s per hover change on a
-   * 484k-element graph, against O(set) here).
-   *
-   * An empty collection is a valid emphasis: everything dims.  The
-   * emphasis stays set until `unemphasize()`, through removals and
-   * adds (a new element is not emphasized).  It is per instance and
-   * never serialized: a `clone()` does not share it and a `patch()`
-   * keeps it on surviving elements.  `png()`/`jpg()` draw it as the
-   * screen does, the rest composited over the export's `bg`.  Picking
-   * ignores it: a dimmed node still answers `pick()` and hover, and
-   * where an emphasized edge is raised over a dimmed node the node wins
-   * the pick, by the structural order `pick()` documents.
-   * v4's own — v3 has no equivalent (apps spelled it with classes and
-   * an opacity rule over the whole graph).
+   * Emphasized elements match `{ emphasized: true }` in queries and style
+   * conditions. The rest are composited using the core's `dim-opacity`
+   * (default 0.15), while emphasized elements appear above them at full
+   * opacity. Dimming does not change individual element style values.
    *
    * @param eles — the elements to emphasize, from this instance
    * @returns this core, for chaining
-   * @throws when `eles` is not a collection, or is one from another
-   *   instance
+   * @throws when `eles` is not a collection, or is one from another instance
+   *
+   * @example cy.emphasize(cy.getElementById('a').closedNeighborhood());
    */
   emphasize(eles: Collection): this;
   /**
@@ -9621,48 +9497,33 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   unemphasize(): this;
   /**
-   * Listen for events on the core.
-   *
-   * Delegation is **predicate-based** — there are no selector strings.
-   * With a trailing callback the middle argument is a predicate over the
-   * event target: `cy.on( 'tap', ele => ele.isNode(), handler )`.
-   *
-   * **Any name registers, and that is deliberate** (decided 2026-08-04,
-   * fifth design sitting).  Custom events are supported API — `emit( 'foo' )`
-   * fires handlers bound to `'foo'` — so event names cannot be validated
-   * against a list without breaking them.  The consequence is worth stating
-   * plainly, because it is a silent one: a name v4 never emits registers
-   * cleanly and then never fires.  That covers the round-17 drops — the
-   * `vmouse*` aliases and v3's raw mouse/touch re-emits (`mousedown`,
-   * `click`, `touchstart`, …), for which `pointer*` is the one modern
-   * spelling; `mouseover`/`mouseout` do still fire.  A ported v3 handler
-   * does nothing at all rather than erroring, so port event names by the
-   * migration guide rather than by trying them.
-   *
-   * **Namespaces are exactly that rule, not an exception to it** (round
-   * 41.2).  There is no namespace machinery: a type is matched whole, so
-   * `'tap.ns'` is one literal name that `emit( 'tap' )` does not reach and
-   * `off( 'tap.ns' )` removes on its own.  Until round 41 v4 imported v3's
-   * emitter and so inherited v3's namespace semantics in full, against its
-   * own design — measured in 37.4 and closed in 41.2.
+   * Listen for core and bubbled element events: `cy.on('tap', handler)`. For
+   * delegation, use `cy.on('tap', ele => ele.isNode(), handler)`. Event names
+   * match literally; `'tap.ns'` is different from `'tap'`. Custom names are
+   * allowed and fire when your application emits them.
    *
    * @param events — one or more space-separated event names
-   * @param predicateOrCb — the delegation predicate when `callback` is
-   *   given, otherwise the handler itself
-   * @param callback — the handler, when delegating
+   * @param callback — the event handler
    * @returns this core, for chaining
-   * @see Core#off — removing a delegated handler takes the same
-   *   `( events, predicate, handler )` triple, since predicates compare
-   *   by function identity
+   * @see Core#off — remove listeners using the same function objects
    */
   on(events: string, callback: EventHandler<NodeData, EdgeData>): this;
   /**
-   * Listen with predicate delegation: the handler runs only for events
-   * whose target satisfies `predicate`.
+   * Listen for events on the core. Use `cy.on('tap', handler)` for core and
+   * bubbled element events. To delegate, use `cy.on('tap', ele =>
+   * ele.isNode(), handler)`.
+   *
+   * Custom event names are accepted; a name the library never emits fires
+   * only when your application emits it. Event names match literally:
+   * `'tap.ns'` is different from `'tap'`. Use the event reference when
+   * porting v3 names.
+   *
+   * To remove a delegated listener, pass the same predicate and handler
+   * objects to `off()`.
    *
    * @param events — one or more space-separated event names
-   * @param predicate — `( ele ) => boolean` over the event target; only
-   *   runs for element targets
+   * @param predicate — `( ele) => boolean` over the event target; only runs
+   * for element targets
    * @param callback — the handler
    * @returns this core, for chaining
    */
@@ -9683,22 +9544,22 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Like `on()` with delegation, but the handler runs at most once.
    *
    * @param events — one or more space-separated event names
-   * @param predicate — `( ele ) => boolean` over the event target
+   * @param predicate — `( ele) => boolean` over the event target
    * @param callback — the handler
    * @returns this core, for chaining
    */
   one(events: string, predicate: ElePredicate<NodeData, EdgeData>, callback: EventHandler<NodeData, EdgeData>): this;
   once: this['one'];
   /**
-   * Stop listening.  Removing a delegated handler takes the same
-   * `( events, predicate, handler )` triple it was added with —
-   * predicates compare by function identity, so the predicate must be the
-   * same function object, not an equivalent one.
+   * Stop listening. Removing a delegated handler takes the same `( events,
+   * predicate, handler)` triple it was added with — predicates compare by
+   * function identity, so the predicate must be the same function object, not
+   * an equivalent one.
    *
    * @param events — one or more space-separated event names
-   * @param predicateOrCb — the delegation predicate when `callback` is
-   *   given, otherwise the handler itself; omit both to remove every
-   *   handler for `events`
+   * @param predicateOrCb — the delegation predicate when `callback` is given,
+   * otherwise the handler itself; omit both to remove every handler for
+   * `events`
    * @param callback — the handler, when delegating
    * @returns this core, for chaining
    */
@@ -9726,15 +9587,14 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Emit an event on the core.
    *
    * **Custom event names are supported API**, which is why `on()` validates
-   * none: `cy.emit( 'myevent' )` runs handlers registered for `'myevent'`,
-   * and the same holds on elements.  Names v4 itself never emits are
-   * therefore legal to register and simply never fire — see `on()` for which
-   * those are.
+   * none: `cy.emit( 'myevent')` runs handlers registered for `'myevent'`, and
+   * the same holds on elements. Names v4 itself never emits are therefore
+   * legal to register and simply never fire — see `on()` for which those are.
    *
    * @param events — one or more space-separated event names, or an event
-   *   props object
+   * props object
    * @param extraParams — extra arguments passed to each handler after the
-   *   event object
+   * event object
    * @returns this core, for chaining
    */
   emit(events: string | EventProps, extraParams?: unknown[]): this;
@@ -9777,9 +9637,9 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Pan and zoom so the given elements fill the viewport.
    *
-   * Bounds **include labels by default** (round 16), so a fit never
-   * clips the text it was asked to show; edge-label terms are
-   * conservative, so a fit may slightly over-fit but never under-fits.
+   * Bounds **include labels by default**, so a fit never clips the text it
+   * was asked to show; edge-label terms are conservative, so a fit may
+   * slightly over-fit but never under-fits.
    *
    * @param eles — the elements to fit; omit for the whole graph
    * @param padding — rendered-space padding around the box
@@ -9825,11 +9685,11 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   animated(): boolean;
   /**
-   * Stop every running viewport animation (round 21: no queue — the v3
-   * clearQueue argument is gone).
+   * Stop every running viewport animation (no queue — the v3 clearQueue
+   * argument is gone).
    *
    * @param jumpToEnd — apply each animation's final values instead of
-   *   freezing the viewport where the tween reached
+   * freezing the viewport where the tween reached
    * @returns this core, for chaining
    */
   stop(jumpToEnd?: boolean): this;
@@ -9873,7 +9733,6 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Set both zoom bounds; accepts (min, max) or { min, max }.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param min — the minimum zoom, or an object carrying both bounds
    * @param max — the maximum zoom, when `min` is a number
@@ -9897,25 +9756,23 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /** Reset the viewport to zoom 1, pan (0, 0). */
   reset(): this;
   /**
-   * Async GPU pick at a rendered (CSS px) position; resolves with the
-   * element under the point or null (always null when headless — the
-   * sync, node-only `cy.nodeAt()` computes headless).
+   * Async GPU pick at a rendered (CSS px) position; resolves with the element
+   * under the point or null (always null when headless — the sync, node-only
+   * `cy.nodeAt()` computes headless).
    *
-   * Exact: a hit is a point on the drawn element.  The pointer gestures
+   * Exact: a hit is a point on the drawn element. The pointer gestures
    * additionally apply v3's hit halos (8 rendered px around edges for a
-   * mouse, 24 for touch; 2/8 around nodes — round 57.9), so a press can
-   * land where this method answers null; the halo belongs to the
-   * gesture, not the API.
+   * mouse, 24 for touch; 2/8 around nodes), so a press can land where this
+   * method answers null; the halo belongs to the gesture, not the API.
    *
-   * **What wins when elements overlap, as contract** (round 97.1): a
-   * non-parent node, then an edge, then a compound parent — the reverse
-   * of the order v4 draws them in (parents, edges, leaves), so the
-   * answer is always the topmost thing drawn at that point.  Nesting
-   * depth does not change it: a parent inside another parent still draws
-   * under every edge, and among parents the deepest wins.  v3 ordered
-   * these by `z-index` / `z-compound-depth` instead, which v4 does not
-   * have, so a deeply nested v3 parent could beat a shallower edge where
-   * v4's edge wins.
+   * **What wins when elements overlap, as contract**: a non-parent node, then
+   * an edge, then a compound parent — the reverse of the order v4 draws them
+   * in (parents, edges, leaves), so the answer is always the topmost thing
+   * drawn at that point. Nesting depth does not change it: a parent inside
+   * another parent still draws under every edge, and among parents the
+   * deepest wins. v3 ordered these by `z-index` / `z-compound-depth` instead,
+   * which v4 does not have, so a deeply nested v3 parent could beat a
+   * shallower edge where v4's edge wins.
    *
    * @param x — rendered (CSS px) x, relative to the container
    * @param y — rendered (CSS px) y
@@ -9923,53 +9780,31 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   pick(x: number, y: number): Promise<Collection<NodeData, EdgeData> | null>;
   /**
-   * The node at a rendered (CSS px) position, synchronously — or null
-   * (round 75.4, #1209).  The sync half of the pick pair: `cy.pick()`
-   * is async because an edge hit is a GPU question, while a node hit is
-   * answered on the CPU from the canonical columns, in the same
-   * microtask — the pick the pointer's own pan-vs-grab decision trusts.
+   * Find the topmost node at a rendered position, measured in CSS pixels from
+   * the container's top-left corner. Returns null when no node is hit. Use
+   * `pick()` to test both nodes and edges asynchronously.
    *
-   * **Nodes only, and exact.**  Edges never answer here — ask
-   * `cy.pick()`, which resolves the whole leaf > edge > parent order —
-   * so over a node that an edge crosses, `nodeAt` answers the node where
-   * `pick` may answer the edge only when the node is a compound parent
-   * (parents draw under edges; a leaf draws over them and both agree).
-   * Among nodes the topmost drawn wins, leaves over parents, as in
-   * `cy.pick()`.  No hit halo: the gestures' 2/8 px node halos (57.9)
-   * belong to the gesture, not the API.  What is not drawn is not
-   * picked — `visibility: hidden`, a hidden (`hide()`) node, and a node
-   * smaller than the renderer's `hidePx` at the current zoom.
-   *
-   * **Headless, it computes** (the eleventh sitting) from the store and
-   * the viewport at a device-pixel ratio of 1 with the renderer's
-   * default thresholds, so a test or a server-side hit test gets the
-   * answer a default renderer would give at dpr 1.
+   * Node visibility and level of detail affect the result. In a headless
+   * core, the calculation uses the viewport and default rendering thresholds
+   * at a device-pixel ratio of 1.
    *
    * @param x — rendered (CSS px) x, relative to the container
    * @param y — rendered (CSS px) y
-   * @returns the node under the point, or null (background, an edge
-   *   only, or a destroyed instance)
+   * @returns the node under the point, or null (background, an edge only, or
+   * a destroyed instance)
    * @see Core#pick for edges and the full draw-order answer
    */
   nodeAt(x: number, y: number): Collection<NodeData, EdgeData, NodeData> | null;
   pickNode: this['nodeAt'];
   /**
-   * How many nodes and edges the renderer draws — the visible counts of
-   * the next frame, after the viewport test, `visibility` and the level
-   * of detail (round 75.6, #2283).  Async because the counts live on the
-   * GPU: the cull writes them into its indirect draw arguments, and this
-   * reads them back.  Schedules a frame when nothing is pending, so it
-   * resolves on a graph at rest too; concurrent calls share one readback.
-   * Compound parents count as nodes; labels are not counted (the glyph
-   * streams count glyphs, not labels).
+   * Count visible nodes and edges at each level of detail in the current
+   * viewport. Resolves after the renderer computes the counts for a frame.
+   * Resolves null when headless, destroyed, or when the device is lost before
+   * that frame completes.
    *
-   * **Resolves null headless** (the eleventh sitting: an honest "no
-   * renderer", as `cy.pick()` answers), and on destroy or device loss
-   * before a frame answered.  The synchronous, geometric alternative is
-   * `cy.elementsInBox( e.x1, e.y1, e.x2, e.y2 )` with `e = cy.extent()`:
-   * model-space containment, which sees no hide or level-of-detail
-   * thresholds — a node too small to draw is in the box and not in these
-   * counts.
+   * For synchronous geometric containment, use `elementsInBox()` with the
+   * bounds returned by `extent()`. That query includes elements regardless of
+   * whether they are large enough to draw.
    *
    * @returns `{ nodes, edges }` for the next frame drawn, or null
    */
@@ -9985,15 +9820,14 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   stats(): RendererStats | null;
   /**
-   * Re-measure the container, redraw and emit `'resize'` (the redraw is
-   * a no-op when headless; the event still fires).
+   * Re-measure the container, redraw and emit `'resize'` (the redraw is a
+   * no-op when headless; the event still fires).
    *
-   * **Rarely needed in v4** (round 75.1): a `ResizeObserver` on the
-   * container re-measures on every size change and emits `'resize'`
-   * itself — once per change, and not again for a change this call
-   * already applied — so v3's "call `cy.resize()` after resizing the
-   * container" is automatic.  Call it where no observer exists or none
-   * can see the change.
+   * **Rarely needed in v4**: a `ResizeObserver` on the container re-measures
+   * on every size change and emits `'resize'` itself — once per change, and
+   * not again for a change this call already applied — so v3's "call
+   * `cy.resize()` after resizing the container" is automatic. Call it where
+   * no observer exists or none can see the change.
    *
    * @returns this core
    */
@@ -10022,16 +9856,17 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   jpg(options?: ExportOptions): Promise<string | Blob>;
   jpeg: this['jpg'];
   /**
-   * Graph-level data — read all, read one key, or write.  This is a plain
-   * object, not a columnar sidecar (which is `ele.data()`).  It **is**
-   * carried by the wire format since round 39.2: `serialize()` writes it
-   * and `options.elements` applies it, while `cy.add( buffer )`
-   * deliberately ignores it.  Writing emits `data`.
+   * Read or write application data associated with the whole graph. Call
+   * `cy.data()` for the object, `cy.data(key)` for one value, or
+   * `cy.data(key, value)` to write. Writes emit `data`.
    *
-   * @param args — `()` for the whole object, `( key )` to read one,
-   *   `( key, value )` or `( patchObject )` to write
-   * @returns the data object or value when reading, this core when
-   *   writing
+   * Graph data is separate from element data. Binary serialization includes
+   * it; constructor loading restores it, while `cy.add(buffer)` does not
+   * replace the destination graph's data.
+   *
+   * @param args — `()` for the whole object, `( key)` to read one, `( key,
+   * value)` or `( patchObject)` to write
+   * @returns the data object or value when reading, this core when writing
    */
   data(...args: [] | [string] | [string, unknown] | [Record<string, unknown>]): unknown;
   /**
@@ -10045,14 +9880,13 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   attr: this['data'];
   removeAttr: this['removeData'];
   /**
-   * Graph-level scratchpad — like `data()`, but for transient state that
-   * is never exported and never emits.  Namespace your keys (an
-   * extension convention: `'_myExtension'`).
+   * Graph-level scratchpad — like `data()`, but for transient state that is
+   * never exported and never emits. Namespace your keys (an extension
+   * convention: `'_myExtension'`).
    *
-   * @param args — `()` for the whole object, `( key )` to read one,
-   *   `( key, value )` or `( patchObject )` to write
-   * @returns the scratch object or value when reading, this core when
-   *   writing
+   * @param args — `()` for the whole object, `( key)` to read one, `( key,
+   * value)` or `( patchObject)` to write
+   * @returns the scratch object or value when reading, this core when writing
    */
   scratch(...args: [] | [string] | [string, unknown] | [Record<string, unknown>]): unknown;
   /**
@@ -10063,10 +9897,10 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   removeScratch(names?: string): this;
   /**
-   * Get or set whether every node is locked (immovable) regardless of its
-   * own `locked` flag — the graph-wide override.  Turned on mid-tween,
-   * every running position tween holds where it got to (round 144),
-   * as a node locked mid-tween does.
+   * Get or set whether every node is locked (immovable) regardless of its own
+   * `locked` flag — the graph-wide override. Turned on mid-tween, every
+   * running position tween holds where it got to, as a node locked mid-tween
+   * does.
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
@@ -10124,31 +9958,29 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   userZoomingEnabled(bool?: boolean): boolean | this;
   /**
-   * Whether box selection considers label boxes as well as node bodies
-   * (round 16.5; v3's box-select-labels, reshaped as a core option —
-   * default off).  Its sense **follows `boxSelectionMode`**: under
-   * `'contain'` the label box must *also* be inside the band, under
-   * `'overlap'` a label that merely crosses the band is *enough*.
+   * Whether box selection considers label boxes as well as node bodies (v3's
+   * box-select-labels, reshaped as a core option — default off). Its sense
+   * **follows `boxSelectionMode`**: under `'contain'` the label box must
+   * *also* be inside the band, under `'overlap'` a label that merely crosses
+   * the band is *enough*.
    *
    * @param bool — the setting to apply; omit to read it
    * @returns the setting, or this when setting
    */
   boxSelectionIncludesLabels(bool?: boolean): boolean | this;
   /**
-   * What the box-selection gesture counts as caught: `'contain'`
-   * (default, v3's) selects only elements wholly inside the band;
-   * `'overlap'` selects anything the band touches — a node whose box
-   * intersects it, an edge any part of whose drawn path crosses it.
-   * Round 39.1.
+   * What the box-selection gesture counts as caught: `'contain'` (default,
+   * v3's) selects only elements wholly inside the band; `'overlap'` selects
+   * anything the band touches — a node whose box intersects it, an edge any
+   * part of whose drawn path crosses it..
    *
-   * Two notes on the boundary.  This setting is read by the **gesture**
-   * only: `cy.elementsInBox()` stays the pure geometric containment
-   * query it has always been, so a programmatic caller's results do not
-   * change under *this* setting.  And
-   * `boxSelectionIncludesLabels` reverses sense with the mode, because
-   * it can only mean one thing in each: under 'contain' the label box
-   * must *also* be inside, under 'overlap' a label that crosses the band
-   * is *enough*.
+   * Two notes on the boundary. This setting is read by the **gesture** only:
+   * `cy.elementsInBox()` stays the pure geometric containment query it has
+   * always been, so a programmatic caller's results do not change under
+   * *this* setting. And `boxSelectionIncludesLabels` reverses sense with the
+   * mode, because it can only mean one thing in each: under 'contain' the
+   * label box must *also* be inside, under 'overlap' a label that crosses the
+   * band is *enough*.
    *
    * @param mode — the mode to set; omit to read the current one
    * @returns the mode, or this when setting
@@ -10164,21 +9996,21 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   boxSelectionEnabled(bool?: boolean): boolean | this;
   /**
    * Get or set whether the canvas writes CSS cursors for the gesture
-   * affordances (round 89): `grab` over a draggable node and `grabbing`
-   * while it or the background is being dragged, `pointer` over any
-   * other interactive element, `crosshair` while box-selecting.
+   * affordances: `grab` over a draggable node and `grabbing` while it or the
+   * background is being dragged, `pointer` over any other interactive
+   * element, `crosshair` while box-selecting.
    *
-   * Three shapes.  `true` (the default) takes the built-in map; `false`
-   * means the interaction layer never touches `style.cursor` at all —
-   * for an app that sets its own, which is what every v3 app did, since
-   * v3 set no cursors and left the affordance to userland.  An object
-   * overrides individual entries (`{ pan: 'move' }`) and falls back to
-   * the defaults for the rest, where `''` means inherit.
+   * Three shapes. `true` (the default) takes the built-in map; `false` means
+   * the interaction layer never touches `style.cursor` at all — for an app
+   * that sets its own, which is what every v3 app did, since v3 set no
+   * cursors and left the affordance to userland. An object overrides
+   * individual entries (`{ pan: 'move' }`) and falls back to the defaults for
+   * the rest, where `''` means inherit.
    *
-   * Idle over background is `''` rather than `default` for that same
-   * reason: v4's canvas fills its container, so an inline cursor would
-   * override the app's own, and a v4 instance with nothing to say says
-   * nothing.  A touch pointer never gets a cursor either way.
+   * Idle over background is `''` rather than `default` for that same reason:
+   * v4's canvas fills its container, so an inline cursor would override the
+   * app's own, and a v4 instance with nothing to say says nothing. A touch
+   * pointer never gets a cursor either way.
    *
    * @param cursors — the setting to apply; omit to read the current one
    * @returns the setting, or this core when setting
@@ -10197,7 +10029,6 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * The dbltap/onetap debounce window in ms (v3 parity; default 250).
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param ms — the window to set; omit to read it
    * @returns the window, or this when setting
@@ -10217,15 +10048,15 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   wheelSensitivity(mult?: number): number | this;
   /**
-   * What a wheel over the canvas does (round 75.5): `'zoom'` (the
-   * default, v3's) zooms about the cursor; `'pan'` pans by the wheel's
-   * delta and emits `scrollpan`, while a ctrl- or meta-wheel — the
-   * encoding a trackpad pinch arrives in — still zooms; `'modifier-zoom'`
-   * leaves the plain wheel to the page (it scrolls past the graph) and
-   * zooms only on a ctrl- or meta-wheel.  Every mode honours the toggles
-   * (`userZoomingEnabled` gates a zoom, `userPanningEnabled` a pan), and
-   * a wheel the settings leave inert is **not** `preventDefault()`ed, so
-   * the page scrolls — v3's contract, restored in the same round.
+   * What a wheel over the canvas does: `'zoom'` (the default, v3's) zooms
+   * about the cursor; `'pan'` pans by the wheel's delta and emits
+   * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
+   * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
+   * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
+   * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
+   * `userPanningEnabled` a pan), and a wheel the settings leave inert is
+   * **not** `preventDefault()`ed, so the page scrolls — v3's contract,
+   * restored in every mode.
    *
    * @param mode — the behaviour to set; omit to read it
    * @returns the behaviour, or this when setting
@@ -10260,50 +10091,44 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   tapholdDuration(ms?: number): number | this;
   /**
-   * Whether the render pipeline is usable yet.  Always true on a headless
+   * Whether the render pipeline is usable yet. Always true on a headless
    * instance; on a rendered one this flips when `cy.ready` resolves.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns true once rendering can proceed
    */
   isReady(): boolean;
   /**
    * Whether this instance has no container and therefore no GPU — the
-   * Node-testable mode, in which every model API works and the render,
-   * pick and image-export paths are no-ops or reject.
+   * Node-testable mode, in which every model API works and the render, pick
+   * and image-export paths are no-ops or reject.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns true when running headless
    */
   headless(): boolean;
   /**
    * Always true: v4 has no style-disabled mode, since the columnar model
-   * derives geometry from stored style channels rather than treating
-   * style as an optional layer.  Kept so v3 code that checks it works.
+   * derives geometry from stored style channels rather than treating style as
+   * an optional layer. Kept so v3 code that checks it works.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns true
    */
   styleEnabled(): boolean;
   /**
-   * Whether any node currently has a parent.  Worth checking because the
-   * compound tier changes paint evaluation and draw order; the renderer
-   * pays nothing for compounds while this is false.
+   * Whether any node currently has a parent. Worth checking because the
+   * compound tier changes paint evaluation and draw order; the renderer pays
+   * nothing for compounds while this is false.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns true when the graph has at least one parent/child relation
    */
   hasCompoundNodes(): boolean;
   /**
-   * Whether an element with this id exists, via the O(1) id index —
-   * cheaper than `getElementById( id ).nonempty()` because no handle is
-   * materialized.
+   * Whether an element with this id exists, via the O(1) id index — cheaper
+   * than `getElementById( id).nonempty()` because no handle is materialized.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @param id — the element id
    * @returns true when the graph holds that element
@@ -10313,9 +10138,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   byId: this['getElementById'];
   /**
    * The `window` this instance renders into, or null when there is no DOM
-   * (Node).  v3 parity, for extensions that need the hosting realm.
+   * (Node). v3 parity, for extensions that need the hosting realm.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
    * @returns the global window, or null outside a browser
    */
@@ -10323,97 +10147,83 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * The options the instance was constructed with.
    *
-   * Public in v4 by decision (round 90) — v3 kept its counterpart internal.
    *
-   * @returns the caller's own options object, held by reference — not a
-   *   copy and not a defaults-resolved view, so an option the caller
-   *   omitted reads back absent rather than as the default in force
+   * @returns the caller's own options object, held by reference — not a copy
+   * and not a defaults-resolved view, so an option the caller omitted reads
+   * back absent rather than as the default in force
    */
   options(): CytoscapeOptions<NodeData, EdgeData>;
   /**
-   * Export the live graph as the binary wire format (the buffer
-   * `options.elements`/`add()` accept directly): the columnar counterpart
-   * of `json()`.  Carries ids, positions, selection state, the data()
-   * sidecar and — since round 39.2 — graph-level `data()`; style,
-   * viewport and scratch are not part of the wire.
+   * Export graph elements and graph-level data as a binary buffer. Load it
+   * into a new instance with `cytoscape({ elements: buffer })`, or add its
+   * elements to an existing instance with `cy.add(buffer)`.
    *
-   * Note the asymmetry in *loading* that graph data back: `options.
-   * elements` applies it, `cy.add( buffer )` ignores it.  Adding elements
-   * to a populated graph must not overwrite that graph's own `data()`,
-   * and there is no third answer that is right in both places.
+   * The buffer carries element identity, positions, topology, selection and
+   * data. It excludes stylesheet, viewport and scratch. Constructor loading
+   * applies its graph-level data; `add()` leaves the destination's graph data
+   * unchanged.
    *
    * @returns a fresh little-endian buffer, self-contained (every edge
-   *   endpoint indexes a node in the same payload) and directly loadable —
-   *   derived geometry is flushed first, so parent boxes are the current
-   *   ones rather than whatever was last materialized
+   * endpoint indexes a node in the same payload) and directly loadable —
+   * derived geometry is flushed first, so parent boxes are the current ones
+   * rather than whatever was last materialized
    */
   serialize(): ArrayBuffer;
   /**
-   * Export the graph as a plain object — elements, stylesheet, viewport,
-   * gating flags and graph-level data.
+   * Export a plain-object snapshot containing elements, stylesheet, viewport,
+   * interaction settings and graph-level data.
    *
-   * Export-only: the v3 import/restore form (`json( obj )`) is not
-   * supported, because rebuilding from a snapshot needs the stored
-   * element definitions that the columnar model deliberately does not
-   * keep.  Use `serialize()` for the compact binary counterpart, which
-   * *can* be fed back in.
+   * This method is export-only: `json(object)` is not supported. Use
+   * `patch()` to reconcile incoming element data, `clone()` to copy a live
+   * instance, or `serialize()` to save a compact element payload for later
+   * loading.
    *
-   * @param flat — when true, elements export as one flat array instead of
-   *   `{ nodes, edges }` (v3's option)
+   * @param flat — when true, elements export as one flat array instead of `{
+   * nodes, edges }` (v3's option)
    * @returns the exported graph
    * @throws if given anything but a boolean — the guard that catches an
-   *   attempted `json( obj )` import
+   * attempted `json( obj)` import
    */
   json(flat?: boolean): Record<string, unknown>;
   /**
-   * Make an independent instance holding a copy of this graph (round 106)
-   * — the way to show one graph in two places, e.g. a minimap beside the
-   * main view.  A second view is a second instance, never a second
-   * renderer over one model: each clone has its own sheet, viewport,
-   * selection, hover, listeners and `png()`.
+   * Make an independent instance holding a copy of this graph — the way to
+   * show one graph in two places, e.g. a minimap beside the main view. A
+   * second view is a second instance, never a second renderer over one model:
+   * each clone has its own sheet, viewport, selection, hover, listeners and
+   * `png()`.
    *
    * What is carried: every element through the wire format — ids, data,
    * positions, parents, endpoints, `selected`/`selectable` — plus each
    * element's `locked`/`grabbable`/`pannable` flags, graph-level `data()`,
-   * the stylesheet with its bypasses, the viewport (zoom, pan, limits),
-   * the gating flags and interaction settings, and the options this
-   * instance was built with.  `options` overrides any of it: a
-   * `container` for the clone (never carried; one container, one
-   * renderer), a `style` (the minimap's simplified sheet — which replaces
-   * the bypasses too), a `zoom` or `pan`, a `layout` to run on the copy.
-   * What is not carried, by design: scratch, running animations and
-   * layouts, listeners, and the transient hover/active/grabbed state.
+   * the stylesheet with its bypasses, the viewport (zoom, pan, limits), the
+   * gating flags and interaction settings, and the options this instance was
+   * built with. `options` overrides any of it: a `container` for the clone
+   * (never carried; one container, one renderer), a `style` (the minimap's
+   * simplified sheet — which replaces the bypasses too), a `zoom` or `pan`, a
+   * `layout` to run on the copy. What is not carried, by design: scratch,
+   * running animations and layouts, listeners, and the transient
+   * hover/active/grabbed state.
    *
    * `follow` keeps the clone current: each sync is `clone.patch(
-   * this.serialize() )`, driven by a dirty-stream consumer on this
-   * instance and throttled (`{ throttle }` ms, default 50, and never more
-   * often than the last sync took).  A sync runs only after a change the
-   * payload carries — an add, remove, move, data write or reparent; a
-   * restyle, hover or selection here costs the clone nothing.  The clone
-   * **owns its state**: patch never reads selection or flags for a
-   * surviving element, so selecting in one view does not select in the
-   * other (linked brushing is app wiring over the two instances' events).
-   * Positions are this instance's to set: a sync moves a clone's node
-   * even where the clone locks it (`autolock`, a locked node).  Its own
-   * edits to elements are reconciled away at the next sync; its sheet,
-   * viewport, bypasses and graph data are never touched.  Following stops
-   * when either instance is destroyed.
-   *
-   * Cost: a clone is one `serialize()` plus a load from the wire — ~25
-   * ms at 10k elements, ~230 ms at 100k — and duplicates the model (~50
-   * MB per 100k elements); a follow sync is one serialize plus one
-   * patch — ~8 ms at 10k elements, ~50 ms at 100k from the source's
-   * write to the clone's `patch` event — so a follower lags by a burst,
-   * not a frame, on a large graph.
-   * `benchmark/clone.mjs` has the numbers.
+   * this.serialize())`, driven by a dirty-stream consumer on this instance
+   * and throttled (`{ throttle }` ms, default 50, and never more often than
+   * the last sync took). A sync runs only after a change the payload carries
+   * — an add, remove, move, data write or reparent; a restyle, hover or
+   * selection here costs the clone nothing. The clone **owns its state**:
+   * patch never reads selection or flags for a surviving element, so
+   * selecting in one view does not select in the other (linked brushing is
+   * app wiring over the two instances' events). Positions are this instance's
+   * to set: a sync moves a clone's node even where the clone locks it
+   * (`autolock`, a locked node). Its own edits to elements are reconciled
+   * away at the next sync; its sheet, viewport, bypasses and graph data are
+   * never touched. Following stops when either instance is destroyed.
    *
    * @param options — construction options over the carried ones, plus
-   *   `follow` (`true` or `{ throttle }`)
+   * `follow` (`true` or `{ throttle }`)
    * @returns the new instance, built by the same entry as this one
    * @throws if `options` carries `elements` (a clone's elements are this
-   *   instance's), on a malformed `follow`, and wherever construction
-   *   throws — a `container` in a build with no renderer, or without
-   *   WebGPU
+   * instance's), on a malformed `follow`, and wherever construction throws —
+   * a `container` in a build with no renderer, or without WebGPU
    */
   clone(options?: CloneOptions<NodeData, EdgeData>): Core<NodeData, EdgeData>;
   /**
@@ -10422,18 +10232,18 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   unmount(): this;
   /**
-   * (Re)attach a renderer to a container.  Re-mounting to a different
-   * container unmounts first; the fresh renderer re-uploads every column
-   * from the CPU-canonical model and rebuilds all glyph runs.
+   * (Re)attach a renderer to a container. Re-mounting to a different
+   * container unmounts first; the fresh renderer re-uploads every column from
+   * the CPU-canonical model and rebuilds all glyph runs.
    *
    * @param container — the element to render into
    * @returns this
    * @throws if no container is given, if the instance was built directly
-   *   rather than through the `cytoscape` factory (there is no renderer
-   *   to attach), if it was built by `cytoscape/headless` or
-   *   `cytoscape/headless-gpu` (a build with no renderer — round 131), or
-   *   if WebGPU is unavailable — mounting is the one way a headless
-   *   instance can demand a GPU after construction
+   * rather than through the `cytoscape` factory (there is no renderer to
+   * attach), if it was built by `cytoscape/headless` or
+   * `cytoscape/headless-gpu` (a build with no renderer), or if WebGPU is
+   * unavailable — mounting is the one way a headless instance can demand a
+   * GPU after construction
    */
   mount(container: HTMLElement): this;
   /**
@@ -10498,26 +10308,24 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 //#region src/wire.d.mts
 /**
  * Serialize elements (definition form or columnar form) into one
- * transferable/fetchable ArrayBuffer.  `deserializeElements` (or passing
- * the buffer straight to `options.elements`/`cy.add()`) reverses it.
+ * transferable/fetchable ArrayBuffer. `deserializeElements` (or passing the
+ * buffer straight to `options.elements`/`cy.add()`) reverses it.
  *
- * @param elements — the elements to serialize, in either accepted form;
- *   a definition-form payload is converted to columnar first.  A columnar
- *   payload's optional graph-level `data` rides along (round 39.2); the
- *   definition form has nowhere to put it, so it carries none.  Its node
- *   references (`refs`, round 103) ride too — convert definitions with
- *   `toColumnarElements( defs, { refs: true } )` first to carry cut
- *   edges
- * @returns one little-endian ArrayBuffer holding the whole payload —
- *   fixed header, columns, and ids as a UTF-8 blob with prefix offsets.
- *   Every section starts at an offset aligned to its element width
- *   (8 for f64 columns), and that alignment is the encoder's contract:
- *   `deserializeElements` returns views over the buffer rather than
- *   copies because of it (round 110's census measured the decode at
- *   zero copies), so a reader may rely on it and a future encoder must
- *   keep it
+ * @param elements — the elements to serialize, in either accepted form; a
+ * definition-form payload is converted to columnar first. A columnar
+ * payload's optional graph-level `data` rides along; the definition form has
+ * nowhere to put it, so it carries none. Its node references (`refs`) ride
+ * too — convert definitions with `toColumnarElements( defs, { refs: true })`
+ * first to carry cut edges
+ * @returns one little-endian ArrayBuffer holding the whole payload — fixed
+ * header, columns, and ids as a UTF-8 blob with prefix offsets. Every section
+ * starts at an offset aligned to its element width (8 for f64 columns), and
+ * that alignment is the encoder's contract: `deserializeElements` returns
+ * views over the buffer rather than copies because of it (census measured the
+ * decode at zero copies), so a reader may rely on it and a future encoder
+ * must keep it
  * @throws if the platform is big-endian, or if a definition-form payload
- *   names an edge endpoint that is not a node in the same payload
+ * names an edge endpoint that is not a node in the same payload
  */
 declare const serializeElements: (elements: ElementsDefinition | ElementDefinition | ColumnarElements) => ArrayBuffer;
 /**
@@ -10539,46 +10347,27 @@ declare const deserializeElements: (input: ArrayBuffer | ArrayBufferView) => Col
 //#endregion
 //#region src/index.d.mts
 /**
- * Create a GPU-prototype cytoscape instance (issue #3486, pass 1): a
- * columnar CPU-canonical model with a WebGPU render pipeline.
+ * Create a graph instance for queries, analysis, layouts and optional
+ * interactive rendering. Supply `container` to display the graph, or omit it
+ * for headless use. Initial elements and the requested layout are applied
+ * during construction.
  *
- * With a `container`, WebGPU is required — this throws synchronously when
- * `navigator.gpu` is unavailable.  Without a container the instance is
- * headless (Node-friendly, never throws for a missing GPU).  Adapter
- * acquisition is asynchronous and reported separately: `cy.ready` rejects
- * when no adapter can be had, which this function cannot know yet.
+ * Rendering requires WebGPU. Construction throws when `navigator.gpu` is
+ * missing; `cy.ready` rejects if adapter acquisition fails later.
  *
- * Beyond the constructor's work, the factory ingests `options.elements`
- * through the bulk path (no per-element handles, no `add` events — nothing
- * can be listening yet), runs `options.layout`, and attaches the renderer and
- * pointer handler when a container is given.
+ * Use `cytoscape/headless` for CPU graph work without rendering, or
+ * `cytoscape/headless-gpu` for headless GPU algorithms and force layouts.
  *
- * This is the full build (`cytoscape`).  Two slimmer entries carry the
- * same core without the renderer (round 131): `cytoscape/headless` (no
- * renderer, no GPU executors) and `cytoscape/headless-gpu` (the GPU
- * algorithm lanes and a headless GPU force host, no renderer).
- *
- * **Unknown options are ignored, deliberately** (decided 2026-08-04, fifth
- * design sitting): unlike an unknown sheet key, style property or query key,
- * a misspelled option does not throw, because strictness here resolves at the
- * type layer — TypeScript's excess-property check rejects `{ motionBlur:
- * true }` against {@link CytoscapeOptions}, and v4 does not replicate at
- * runtime what the build already checks.
- *
- * **Typed element data** (round 140): `cytoscape<NodeData, EdgeData>( … )`
- * types the instance by the application's node and edge data shapes.
- * `data()` then takes only their keys and reads their field types; the
- * collections know their group (`cy.nodes()` reads `NodeData`,
- * `connectedEdges()` reads `EdgeData`); events, `add`/`patch`/`load`/
- * `clone` payloads, queries and the stylesheet's mapper fields are checked
- * against the same shapes.  Give `NodeData` alone to leave the edges'
- * keys open.  The generics are never inferred from `options` — without
- * them every type is exactly the untyped one.
+ * For typed application data, call `cytoscape<NodeData, EdgeData>(options)`.
+ * Those shapes check element data, queries, mapper fields and event targets.
+ * Without type arguments, keys remain unrestricted and reads return `unknown`.
+ * Unknown constructor options are ignored at runtime; use TypeScript's
+ * `CytoscapeOptions` to catch misspelled names.
  *
  * @param options — the instance options; every field is optional, and an
- *   omitted `container` is what selects headless mode
+ * omitted `container` is what selects headless mode
  * @returns the new core, usable synchronously — reads and writes do not wait
- *   on the device, and a rendered instance additionally resolves `cy.ready`
+ * on the device, and a rendered instance additionally resolves `cy.ready`
  * @throws when `container` is given and `navigator.gpu` is missing
  */
 declare function cytoscape<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>>(options?: CytoscapeOptions<NoInfer<NodeData>, NoInfer<EdgeData>>): Core<NodeData, EdgeData>;

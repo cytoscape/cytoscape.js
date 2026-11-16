@@ -75,41 +75,33 @@ export interface ColumnarBulk {
 export interface ToColumnarOptions {
   /**
    * Carry what the payload names but does not hold as **node references**
-   * (round 103) instead of throwing: an edge endpoint or a node parent
-   * that is not a node in the payload goes into the result's `refs`,
-   * indexed past its own nodes, to be resolved against the graph the
-   * payload loads into.  This is how a chunk of a progressive
-   * `cy.load()` carries its cut edges in the columnar and wire forms.
-   * Default false: the payload must be self-contained.
+   * instead of throwing: an edge endpoint or a node parent that is not a node
+   * in the payload goes into the result's `refs`, indexed past its own nodes,
+   * to be resolved against the graph the payload loads into. This is how a
+   * chunk of a progressive `cy.load()` carries its cut edges in the columnar
+   * and wire forms. Default false: the payload must be self-contained.
    */
   refs?: boolean;
 }
 
 /**
- * Convert classic v3-style elements JSON into the columnar bulk-load
- * form: typed-array columns with edge endpoints as node *indices*.
+ * Convert element definitions to a compact columnar payload for bulk loading
+ * or binary serialization. Node fields use typed arrays, and edge endpoints
+ * refer to indices in the payload's node list.
  *
- * This is the compatibility path for callers holding definition-form
- * JSON; the columnar form is what the loader ingests fastest, since
- * contiguous slot runs become memcpys and no per-element objects or
- * per-edge id lookups are needed.  Exposed publicly as
- * `cytoscape.toColumnarElements`.
- *
- * **The columnar form has no column for `locked`, `grabbable` or
- * `pannable`**, so a def setting one of those converts without it.  The
- * factory's own definition-form load does not go through this function
- * for that reason — it uses the internal {@link buildColumnar}, which
- * reports the deviations so it can write them after the ingest.
+ * This form does not preserve `locked`, `grabbable` or `pannable` overrides.
+ * Pass definitions directly to the constructor when those flags must survive.
+ * Use the `refs` option to include references to nodes already in the graph.
  *
  * @param defs — one element, an array, or `{ nodes, edges }`
- * @param options — `{ refs }`: carry endpoints and parents the payload
- *   does not hold as node references rather than throwing (round 103)
- * @returns the equivalent columnar payload — self-contained, or with
- *   `refs` when that option is on and something was referenced
- * @throws if an edge lacks a source or target; without `refs`, also if
- *   an edge names a source or target that is not a node in the same
- *   payload — columnar payloads are self-contained unless they carry
- *   references; and on an unknown option
+ * @param options — `{ refs }`: carry endpoints and parents the payload does
+ * not hold as node references rather than throwing
+ * @returns the equivalent columnar payload — self-contained, or with `refs`
+ * when that option is on and something was referenced
+ * @throws if an edge lacks a source or target; without `refs`, also if an
+ * edge names a source or target that is not a node in the same payload —
+ * columnar payloads are self-contained unless they carry references; and on
+ * an unknown option
  */
 export const toColumnarElements = (
   defs: ElementsDefinition | ElementDefinition,
@@ -131,33 +123,33 @@ export const toColumnarElements = (
 
 /**
  * How {@link buildColumnar} treats a name the payload does not hold:
- * `'strict'` throws (the public converter's default), `'bulk'` answers
- * null so the caller falls back to the definition path (the factory's
- * load), `'refs'` carries it as a node reference (round 103).
+ * `'strict'` throws (the public converter's default), `'bulk'` answers null
+ * so the caller falls back to the definition path (the factory's load),
+ * `'refs'` carries it as a node reference.
  */
 export type ColumnarMode = 'strict' | 'bulk' | 'refs';
 
 /**
  * The conversion itself, over defs already partitioned by group.
  *
- * Three callers with three different needs, hence the mode.  The public
- * converter is `'strict'` and throws on an endpoint it cannot resolve;
- * the core's bulk load path is `'bulk'`, because an unresolvable
- * endpoint there simply means the payload is not a candidate for this
- * route (it may be malformed) — it answers `null` and the caller falls
- * back to the definition path, which is then the one that raises the
- * error, with its own message.  `cy.load()`'s chunks and the public
- * converter's `refs` option are `'refs'` (round 103): an endpoint or a
- * parent outside the payload becomes an entry of `refs`, indexed past
- * the payload's nodes, for the ingest to resolve against the graph.
+ * Three callers with three different needs, hence the mode. The public
+ * converter is `'strict'` and throws on an endpoint it cannot resolve; the
+ * core's bulk load path is `'bulk'`, because an unresolvable endpoint there
+ * simply means the payload is not a candidate for this route (it may be
+ * malformed) — it answers `null` and the caller falls back to the definition
+ * path, which is then the one that raises the error, with its own message.
+ * `cy.load()`'s chunks and the public converter's `refs` option are `'refs'`:
+ * an endpoint or a parent outside the payload becomes an entry of `refs`,
+ * indexed past the payload's nodes, for the ingest to resolve against the
+ * graph.
  *
  * @param part — defs already split into nodes and edges
  * @param mode — what an unresolvable name does (see {@link ColumnarMode})
- * @returns the payload and its flag deviations, or null when an edge
- *   endpoint does not name a node in the same payload (`'bulk'` only)
- * @throws in `'strict'` mode, if an edge names a source or target that
- *   is not a node in the same payload; in `'strict'` and `'refs'`
- *   modes, if an edge lacks a source or target
+ * @returns the payload and its flag deviations, or null when an edge endpoint
+ * does not name a node in the same payload (`'bulk'` only)
+ * @throws in `'strict'` mode, if an edge names a source or target that is not
+ * a node in the same payload; in `'strict'` and `'refs'` modes, if an edge
+ * lacks a source or target
  */
 export const buildColumnar = (
   part: PartitionedDefs,
@@ -400,7 +392,7 @@ export const buildColumnar = (
 };
 
 /**
- * How many node references a columnar payload carries (round 103).
+ * How many node references a columnar payload carries.
  *
  * @param elements — a columnar payload
  * @returns the length of its `refs`, in either id form; 0 when absent
@@ -416,10 +408,10 @@ export const refCount = (elements: ColumnarElements): number => {
 };
 
 /**
- * Sidecar data() keys → sparse index-aligned columns (id/source/target
- * stay first-class; a node's parent is hierarchy, never sidecar).  Shared
- * with `cy.patch()`'s definition-form converter (round 107), so a key
- * the load path keeps is exactly a key the reconcile compares.
+ * Sidecar data() keys → sparse index-aligned columns (id/source/target stay
+ * first-class; a node's parent is hierarchy, never sidecar). Shared with
+ * `cy.patch()`'s definition-form converter, so a key the load path keeps is
+ * exactly a key the reconcile compares.
  *
  * @param defs — one group's definitions
  * @param skipParent — true for nodes, whose `parent` is hierarchy

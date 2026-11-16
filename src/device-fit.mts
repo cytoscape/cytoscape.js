@@ -43,7 +43,7 @@ export interface WidestColumn {
 }
 
 /**
- * What the renderer tells the model about its device (round 138): the
+ * What the renderer tells the model about its device : the
  * limits, and per group the widest column it allocates — which is not
  * always the widest column the contract declares, since the 32-byte
  * gradient columns are allocated only once some element uses a gradient.

@@ -76,8 +76,7 @@ floating-point order; the CPU executor is the repeatable reference.
 
 ## Rendering costs and limits
 
-The full build keeps persistent GPU buffers and uses GPU geometry, label,
-culling and pick paths. Labels, mapped styles, edge routes, arrows and
+Rendering uses the GPU for geometry, labels, visibility and edge picking. Labels, mapped styles, edge routes, arrows and
 compound bounds add work that a node-only graph does not have. Measure the
 features and graph shapes the application actually uses. Headless mode avoids
 the renderer entirely, but headless text dimensions are estimates; a rendered
@@ -114,7 +113,7 @@ What cannot fit or failed to allocate stops drawing once, with a `gpuerror`
 carrying `degraded`, and the frame stays valid. The order is:
 
 1. `'labels'`: a glyph stream past its limit stops uploading and every label
-   pass stands down. Laid dimensions still reach the model.
+   is no longer drawn. Label dimensions remain available to graph operations.
 2. `'charts'`, `'images'`, `'curves'`: an oversized blob is replaced by a
    placeholder and its pass is skipped.
 3. `'gradients'`: gradients draw solid.

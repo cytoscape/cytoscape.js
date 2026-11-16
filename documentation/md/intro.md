@@ -37,13 +37,14 @@ contract to copy.
 
 The package is currently marked `4.0.0-unstable`. The 12 October interview
 sets npm as the alpha publication channel and postpones reconsideration of JSR
-until after alpha. Publication itself has not happened. Bun remains in scope,
-**TODO_PROVISIONAL —** complete Node-tier verification under Bun is required
-but remains planned work. Deno support is dropped from v4 documentation and
+until after alpha. Publication itself has not happened. Bun verification is
+described in [Getting started](getting-started.md) and the
+[supported environments](environments.md). Deno support is dropped from v4 documentation and
 planned support. See the
 authoritative interview
 for the release and runtime decision.
 
-This prototype does not yet have its v4 reference site integrated. This source
-tree and the generated JSDoc model are the content under review in round 46;
-demos, full site wiring and deployment remain later work.
+The static v4 reference preview combines these guides and generated JSDoc
+contracts in Starlight. The complete API remains on one page, with individual
+member pages for discovery. Building the site does not publish it; demo
+porting, deployment and landing-page follow-ups remain later work.

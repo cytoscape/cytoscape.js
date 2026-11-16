@@ -3,7 +3,10 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { getDocsModel } from '../documentation/site/src/lib/docs-model.mjs';
+import {
+  getDocsModel,
+  memberTitle,
+} from '../documentation/site/src/lib/docs-model.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const OUTPUT = join(ROOT, 'site');
@@ -120,7 +123,9 @@ test('mobile static navigation works without JavaScript', async ({
     await expect(page).toHaveURL(/\/docs\/api\/eles\.dijkstra\/$/);
     await expect(page.locator('article.member')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'eles.dijkstra', exact: true }).first(),
+      page
+        .getByRole('heading', { name: 'eles.dijkstra()', exact: true })
+        .first(),
     ).toBeVisible();
     expect(await page.locator('body').innerText()).toContain('Dijkstra');
     await page.screenshot({ path: '/tmp/docs-mobile-nojs.png' });
@@ -229,10 +234,13 @@ test('long guides contain their prose and native RHS headings', async ({
     path: '/tmp/docs-correction-notation-late-heading.png',
   });
   const sidebar = page.locator('#starlight__sidebar');
-  await expect(sidebar.locator('details')).toHaveCount(0);
-  await expect(sidebar.locator('ul.top-level > li > a')).toHaveText(
-    current.sidebar.map((entry) => entry.label),
-  );
+  for (const entry of current.sidebar) {
+    if (entry.items) {
+      for (const item of entry.items)
+        await expect(sidebar.locator(`a[href="${item.link}"]`)).toBeVisible();
+    } else
+      await expect(sidebar.locator(`a[href="${entry.link}"]`)).toBeVisible();
+  }
   await expect(sidebar.locator('a[href^="/docs/api/"]')).toHaveCount(0);
   await expect(
     page.locator('.docs-navigation, .docs-tree, .docs-browse'),
@@ -243,9 +251,11 @@ test('Core and Collection expose full contracts and member links in the native R
   page,
 }) => {
   for (const id of ['core', 'collection']) {
-    await page.goto(`/docs/${id}/`);
-    const expected = current.memberPages.filter((member) =>
-      member.topic.startsWith(`${id}/`),
+    const category = id === 'core' ? 'core/viewport' : 'collection/algorithms';
+    await page.goto(`/docs/${category}/`);
+    const expected = current.memberPages.filter(
+      (member) =>
+        member.topic === category || member.topic.startsWith(`${category}/`),
     );
     await expect(page.locator('article.member')).toHaveCount(expected.length);
     for (const member of expected)
@@ -265,7 +275,7 @@ test('Core and Collection expose full contracts and member links in the native R
 test('guide anchors, member links and continuous compatibility remain reachable', async ({
   page,
 }) => {
-  await page.goto('/docs/core/');
+  await page.goto('/docs/core/viewport/');
   await page
     .locator('starlight-toc a[href="#core%2Fpan-zoom-fit-and-bounds"]')
     .click();
@@ -293,7 +303,7 @@ test('native mobile navigation and heading links work with JavaScript', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/docs/queries/');
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  const menu = page.getByRole('button', { name: /menu/i });
   await menu.focus();
   await page.keyboard.press('Enter');
   const sidebar = page.locator('#starlight__sidebar');
@@ -316,7 +326,7 @@ test('every individual API page carries its complete current contract', async ({
     expect(response.ok(), member.name).toBe(true);
     const html = await response.text();
     expect(html, member.name).toContain(member.html);
-    expect(html).toContain(`<title>${member.name}`);
+    expect(html).toContain(`<title>${memberTitle(member.name)}`);
     expect(html).toContain('name="description"');
   }
 });
@@ -406,5 +416,55 @@ test('every local HTML and CSS asset is present in the complete artifact', () =>
     'build/cytoscape.umd.js',
   ]) {
     expect(readFileSync(join(OUTPUT, alias)).equals(bundle)).toBe(true);
+  }
+});
+
+test('Queries and landing page share usable neutral styling', async ({
+  page,
+}) => {
+  await page.goto('/docs/queries/');
+  await expect(page.locator('.sl-markdown-content table')).toHaveCount(2);
+  await expect(page.locator('aside.version-aside').first()).toBeVisible();
+  await page.screenshot({ path: '/tmp/docs-refined-queries.png' });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: /Make sense of/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: '/tmp/docs-refined-home-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: '/tmp/docs-refined-home-mobile.png' });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
+
+test('old Core and Collection guide hashes lead to current contracts', async ({
+  page,
+  browser,
+}) => {
+  for (const [root, name, category] of [
+    ['core', 'cy.zoom', 'core/viewport'],
+    ['collection', 'eles.dijkstra', 'collection/algorithms'],
+  ]) {
+    await page.goto(`/docs/${root}/#member-${name}`);
+    await expect(page).toHaveURL(
+      new RegExp(`/docs/${category}/#member-${name.replaceAll('.', '\\.')}$`),
+    );
+    await expect(page.locator(`article.member[id="${name}"]`)).toBeVisible();
+  }
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const staticPage = await context.newPage();
+  try {
+    await staticPage.goto('http://127.0.0.1:3336/docs/core/#member-cy.zoom');
+    const details = staticPage
+      .locator('details')
+      .filter({ hasText: 'Links from earlier versions of this guide' });
+    if ((await details.getAttribute('open')) === null)
+      await details.locator('summary').click();
+    await expect(
+      details.locator('a[href="/docs/core/viewport/#member-cy.zoom"]'),
+    ).toBeVisible();
+  } finally {
+    await context.close();
   }
 });

@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import starlightBlack from 'starlight-theme-black';
 import { getDocsModel } from './src/lib/docs-model.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +12,15 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Cytoscape.js',
+      plugins: [starlightBlack({ docs: { showMarkdownActions: false } })],
+      // Keep Starlight's native popover menu: Black's custom mobile menu
+      // omits standalone sidebar links and targets a different panel.
+      components: {
+        SiteTitle: '@astrojs/starlight/components/SiteTitle.astro',
+        MobileMenuToggle:
+          '@astrojs/starlight/components/MobileMenuToggle.astro',
+      },
+      customCss: ['./src/styles/docs.css'],
       favicon: '/docs-logo.svg',
       logo: {
         src: '../../v3/documentation/img/cytoscape-logo.svg',

@@ -250,6 +250,7 @@
     "rolldown": "^1.1.5",
     "rolldown-plugin-dts": "^0.27.9",
     "rollup-plugin-license": "^3.5.3",
+    "starlight-theme-black": "^0.7.1",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2",
     "typescript-compiler-api": "npm:typescript@^6.0.3",

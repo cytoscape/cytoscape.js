@@ -18,3 +18,23 @@ export function initLegacyLinks() {
     }
   }
 }
+
+/** Forward old long-guide fragments to their current category pages. */
+export function initGuideLinks() {
+  const data = document.getElementById('guide-legacy-targets');
+  if (!data) return;
+  const targets = JSON.parse(data.textContent || '{}');
+  function forward() {
+    let hash = window.location.hash.slice(1);
+    try {
+      hash = decodeURIComponent(hash);
+    } catch {
+      /* Keep literal malformed hashes. */
+    }
+    const target = Object.hasOwn(targets, hash) ? targets[hash] : null;
+    if (typeof target === 'string' && target.startsWith('/docs/'))
+      window.location.replace(target);
+  }
+  forward();
+  window.addEventListener('hashchange', forward);
+}

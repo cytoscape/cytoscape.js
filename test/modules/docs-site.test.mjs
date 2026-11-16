@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 import { generate } from '../../scripts/docs-generate.mjs';
-import { buildHierarchy } from '../../documentation/site/src/lib/docs-hierarchy.mjs';
+import {
+  buildHierarchy,
+  guideId,
+} from '../../documentation/site/src/lib/docs-hierarchy.mjs';
 import { getDocsModel } from '../../documentation/site/src/lib/docs-model.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -289,13 +292,30 @@ describe('the documentation site model', () => {
       }
   });
 
-  it('renders complete long guides with native heading destinations, not subsection pages', () => {
-    expect(site.guides.map((guide) => guide.id)).to.have.members(site.roots);
-    expect(site.sidebar.map((entry) => entry.link)).to.eql([
-      ...site.guides.map((guide) => guide.url),
-      '/v3/',
-    ]);
-    expect(site.sidebar.every((entry) => !entry.items)).to.equal(true);
+  it('keeps long guides and gives Core and Collection one Overview-first category level', () => {
+    expect(site.guides.map((guide) => guide.id)).to.have.members(
+      site.topics
+        .filter((topic) => topic.id === guideId(topic.id))
+        .map((topic) => topic.id),
+    );
+    for (const root of site.roots) {
+      const entry = site.sidebar.find(
+        (entry) =>
+          entry.label === site.topics.find((topic) => topic.id === root).title,
+      );
+      if (['core', 'collection'].includes(root)) {
+        expect(entry.items[0]).to.eql({
+          label: 'Overview',
+          link: `/docs/${root}/`,
+        });
+        expect(entry.items.slice(1).map((item) => item.link)).to.eql(
+          site.topics
+            .filter((topic) => topic.parent === root)
+            .map((topic) => topic.url),
+        );
+        expect(entry.items.every((item) => !item.items)).to.equal(true);
+      } else expect(entry.items).to.equal(undefined);
+    }
     const notation = site.guides.find((guide) => guide.id === 'notation');
     const source = site.narrative.find((page) => page.id === 'notation');
     expect(
@@ -306,7 +326,7 @@ describe('the documentation site model', () => {
     for (const guide of site.guides) {
       expect(guide.url).to.equal(`/docs/${guide.id}/`);
       for (const fragment of site.fragments.filter(
-        (fragment) => fragment.topic.split('/')[0] === guide.id,
+        (fragment) => guideId(fragment.topic) === guide.id,
       )) {
         expect(ids(guide.html), `${guide.id} lost ${fragment.id}`).to.include(
           fragment.id,
@@ -319,15 +339,17 @@ describe('the documentation site model', () => {
         expect(ids(guide.html)).to.include(decodeURIComponent(heading.slug));
     }
     for (const topic of site.topics.filter((topic) => topic.parent))
-      expect(topic.url).to.match(/^\/docs\/[^/]+\/#topic-/);
+      expect(topic.url).to.equal(
+        `/docs/${guideId(topic.id)}/${topic.id === guideId(topic.id) ? '' : `#${topic.anchor}`}`,
+      );
   });
 
-  it('includes each full contract in its long subject guide and RHS headings', () => {
+  it('includes each full contract in its category or subject guide and RHS headings', () => {
     const articles = site.guides.flatMap((guide) => memberArticles(guide.html));
     expect(articles.length).to.equal(members.length);
     for (const member of site.memberPages) {
       const guide = site.guides.find(
-        (guide) => guide.id === member.topic.split('/')[0],
+        (guide) => guide.id === guideId(member.topic),
       );
       const article = memberArticles(guide.html).find(
         (article) => ids(article)[0] === member.name,
@@ -342,6 +364,20 @@ describe('the documentation site model', () => {
         member.name,
       ).to.equal(true);
     }
+  });
+
+  it('shows callable headings with parentheses and keeps property headings literal', () => {
+    expect(site.memberPages.find((m) => m.name === 'cy.add').html).to.contain(
+      '>cy.add()<',
+    );
+    expect(
+      site.memberPages.find((m) => m.name === 'event.type').html,
+    ).not.to.contain('event.type()');
+    expect(
+      site.guides
+        .find((g) => g.id === 'core/graph-manipulation')
+        .headings.some((h) => h.text === 'cy.add()'),
+    ).to.equal(true);
   });
 
   it('renders every authored page and keeps provisional notices visible', () => {

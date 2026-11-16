@@ -1,0 +1,25 @@
+/* Keep wide reference tables usable in narrow content columns. */
+.sl-markdown-content table { display: block; overflow-x: auto; }
+.sl-markdown-content .version-aside { margin-block: 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--sl-color-gray-5); border-inline-start: 3px solid var(--sl-color-gray-3); border-radius: .5rem; background: var(--sl-color-gray-6); font-size: .9rem; }
+.sl-markdown-content .version-aside > :first-child { margin-top: 0; }
+.sl-markdown-content .version-aside > :last-child { margin-bottom: 0; }
+.sl-markdown-content .member { margin-block: 2rem; }
+
+/* Black's mobile header replaces the native sidebar. Retain the native
+   popover so all subjects remain available, including without JavaScript. */
+nav.sidebar { display: block; }
+@media (max-width: 49.999rem) {
+  .sidebar-pane {
+    display: none;
+    inset: var(--sl-nav-height) 0 0;
+    width: 100%;
+    height: calc(100dvh - var(--sl-nav-height));
+    max-height: none;
+    margin: 0;
+    padding: 1rem;
+    overflow-y: auto;
+    background: var(--sl-color-black);
+  }
+  .sidebar-pane:popover-open { display: flex; }
+  starlight-theme-black-select { margin-inline-end: 2.75rem; }
+}

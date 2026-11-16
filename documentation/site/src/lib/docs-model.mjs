@@ -12,6 +12,14 @@ import {
 import { esc } from '../../../../scripts/theme.mjs';
 import { buildHierarchy } from './docs-hierarchy.mjs';
 
+export function memberTitle(name) {
+  return /^(?:event\.(?!preventDefault$|isDefaultPrevented$|stopPropagation$|isPropagationStopped$)|cy\.ready$|eles\.length$|cytoscape\.(?:CancelledError|GpuUnfitError)$)/.test(
+    name,
+  )
+    ? name
+    : `${name}()`;
+}
+
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const PAGE_IDS = [
   'intro',
@@ -67,6 +75,22 @@ function linkFor(href, source, sha) {
   return `https://github.com/cytoscape/cytoscape.js/blob/${sha}/${target}${fragment ? `#${fragment}` : ''}`;
 }
 
+/** Present version-specific prose as margin-like notes without changing anchors. */
+function versionNotes(html) {
+  return html
+    .split(/(<aside\b[\s\S]*?<\/aside>)/g)
+    .map((part) =>
+      part.startsWith('<aside')
+        ? part
+        : part.replace(/<p>[^]*?<\/p>/g, (paragraph) =>
+            /\bv3\b/.test(paragraph)
+              ? `<aside class="version-aside" aria-label="Differences from v3">${paragraph}</aside>`
+              : paragraph,
+          ),
+    )
+    .join('');
+}
+
 function narrativePage(id, root, sha) {
   const source = `documentation/md/${id}.md`;
   const rendered = renderMarkdown(readFileSync(join(root, source), 'utf8'), {
@@ -100,7 +124,12 @@ function narrativePage(id, root, sha) {
     },
   );
 
-  return { id, title: rendered.title ?? id, html, headings };
+  return {
+    id,
+    title: rendered.title ?? id,
+    html: versionNotes(html),
+    headings,
+  };
 }
 
 function apiDocument(model, root, sha) {
@@ -128,7 +157,8 @@ function apiDocument(model, root, sha) {
       toc.push({ depth: 3, text: group.name, slug: groupId });
       for (const fn of group.fns) {
         memberIds.set(slugify(`${ns.prefix}-${fn.name}`, slugs), fn.name);
-        toc.push({ depth: 4, text: fn.name, slug: fn.name });
+        const title = memberTitle(fn.name);
+        toc.push({ depth: 4, text: title, slug: fn.name });
         const unique = [];
         for (const alias of fn.pureAliases ?? []) {
           if (occupied.has(alias)) continue;
@@ -158,11 +188,17 @@ function apiDocument(model, root, sha) {
         .map((alias) => `<span class="alias-anchor" id="${esc(alias)}"></span>`)
         .join('');
       let format = 0;
-      const contract = body.replace(
+      const contract = versionNotes(body).replace(
         /class="format"/g,
         () => `class="format" id="${esc(id)}-format-${++format}"`,
       );
-      return `<article class="member" id="${id}">${aliasAnchors}${contract.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
+      const display = memberTitle(id);
+      const titled = contract.replace(
+        /(<h3[^>]*>)([\s\S]*?)(<\/h3>)/,
+        (_, open, text, close) =>
+          `${open}${text.replace(`>${id}<`, `>${display}<`)}${close}`,
+      );
+      return `<article class="member" id="${id}">${aliasAnchors}${titled.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
     },
   );
   html = html.replace(/<h1\b/g, '<h3').replace(/<\/h1>/g, '</h3>');

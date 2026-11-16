@@ -8,13 +8,19 @@ the continuous guide and API reference at `/docs/`. Long subject guides
 at `/docs/<subject>/` use ordinary headings and Starlight’s right-hand table
 of contents. Subsections stay on the same page. Individual member
 pages at `/docs/api/<member>/` retain their stable URLs and the same generated
-contracts, with topic breadcrumbs. The secondary
-`/docs/api/` index is alphabetical. The native Starlight sidebar lists only top-level subjects. Subsections and
-full API contracts stay within those long pages, with native RHS heading
-links (through heading level four). The flat links are configured through
-`starlight.sidebar`; no component or style override is used. Ordinary guide
-and alphabetical-index links remain available without JavaScript. The existing landing
-page keeps its separate layout. The docs header uses the project logo from
+contracts, with topic breadcrumbs. The secondary `/docs/api/` index is alphabetical. Core and Collection each
+have one category level in the sidebar: Overview first, then function
+categories such as filtering or algorithms. Those category pages contain
+full contracts, with functions in the native RHS navigation. Other subjects
+remain long guides. Callable headings include parentheses, while property
+headings retain their property names.
+
+Starlight Black supplies the documentation theme. Native Starlight title and
+popover-menu components preserve the full mobile sidebar, including without
+JavaScript; a small stylesheet adapts those controls and version asides to
+the theme. The landing page uses matching neutral colors and cards, with no
+additional UI framework. Both support the system light/dark preference.
+The docs header uses the project logo from
 `v3/documentation/img/cytoscape-logo.svg` without modifying the archive.
 
 Build the complete static artifact from the repository root:
@@ -53,10 +59,10 @@ spec is `test/modules/docs-site.test.mjs` and runs in both Node and Bun tiers.
 `site/src/lib/docs-topics.mjs` holds the accepted hierarchy (01m7jv5z),
 explicit primary member assignments and prose-fragment assignments. The model
 validates coverage against current generated contracts and every authored
-heading/lead, rejecting unknown or missing assignments. One hierarchy supplies
-on-page sections, member breadcrumbs, flat native sidebar links, continuous order
-and discovery paths. The 13 long guides render all their mapped prose together;
-subtopic URLs use same-page anchors rather than separate overview routes.
+heading/lead, rejecting unknown or missing assignments. One hierarchy supplies category pages, on-page sections, member breadcrumbs,
+sidebar links, continuous order and discovery paths. Other subjects render
+all their mapped prose together. Old Core/Collection overview hashes forward
+to category pages, with static fallback links for readers without JavaScript.
 Authored code blocks use Starlight’s standard Code component.
 Aliases inherit their canonical member's home. `site/compatibility.json`
 pins the pre-hierarchy anchor/member-URL/legacy-map inventory; keep these
@@ -111,4 +117,4 @@ requests and task success against the continuous reference alone. No such
 agent benchmark has been run and no `llms.txt` standard compliance is claimed.
 No public origin is configured yet, so URLs remain relative and the build does
 not claim a deployed canonical URL or submit a sitemap. Static indexes and
-links expose every member to crawlers. Landing-page changes remain separate.
+links expose every member to crawlers. The landing page is included in the same static artifact.

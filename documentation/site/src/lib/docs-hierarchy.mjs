@@ -7,11 +7,18 @@ import {
   validateExplicitMembers,
 } from './docs-topics.mjs';
 
+export function guideId(id) {
+  const parts = id.split('/');
+  return ['core', 'collection'].includes(parts[0])
+    ? parts.slice(0, 2).join('/')
+    : parts[0];
+}
+
 /** Assemble every reading format from the same complete topic assignments. */
 export function buildHierarchy(narrative, memberPages, api) {
   const topics = topicDefinitions.map((definition) => ({
     ...definition,
-    url: `/docs/${definition.id.split('/')[0]}/${definition.parent ? `#topic-${definition.id.replaceAll('/', '-')}` : ''}`,
+    url: `/docs/${guideId(definition.id)}/${definition.id !== guideId(definition.id) ? `#topic-${definition.id.replaceAll('/', '-')}` : ''}`,
     anchor: `topic-${definition.id.replaceAll('/', '-')}`,
     children: [],
     fragments: [],
@@ -82,7 +89,7 @@ export function buildHierarchy(narrative, memberPages, api) {
   const anchors = new Map(
     fragments.map((fragment) => [
       fragment.id,
-      `/docs/${fragment.topic.split('/')[0]}/#${fragment.id}`,
+      `/docs/${guideId(fragment.topic)}/#${fragment.id}`,
     ]),
   );
   for (const member of memberPages) {
@@ -138,13 +145,14 @@ export function buildHierarchy(narrative, memberPages, api) {
     topic.children.forEach(visit);
   };
   roots.forEach(visit);
-  // A topic is an on-page section, not a page. Guides are long documents;
-  // ordinary Starlight headings supply their local table of contents.
-  const guides = roots.map((id) => {
+  // Core and Collection have category pages; all other subjects keep their
+  // sections together in long guides with native heading tables of contents.
+  const pageIds = ordered
+    .filter((topic) => topic.id === guideId(topic.id))
+    .map((topic) => topic.id);
+  const guides = pageIds.map((id) => {
     const root = byId.get(id);
-    const sections = ordered.filter(
-      (topic) => topic.id === id || topic.id.startsWith(`${id}/`),
-    );
+    const sections = ordered.filter((topic) => guideId(topic.id) === id);
     const html = sections
       .map((topic) => {
         let prose = topic.fragments
@@ -158,7 +166,8 @@ export function buildHierarchy(narrative, memberPages, api) {
           /<(\/?)[hH]([3-6])\b/g,
           (_, close, depth) => `<${close}h${Number(depth) - 1}`,
         );
-        const needsHeading = topic.parent && !/<h[2-6]\b/.test(prose);
+        const needsHeading =
+          topic.parent && topic.id !== id && !/<h[2-6]\b/.test(prose);
         const heading = needsHeading
           ? `<h${Math.min(3, topic.path.length)} id="${topic.anchor}">${esc(topic.title)}</h${Math.min(3, topic.path.length)}>`
           : `<span id="${topic.anchor}"></span>`;
@@ -168,17 +177,20 @@ export function buildHierarchy(narrative, memberPages, api) {
             let html = member.html.replace(
               /href="\/docs\/api\/([^/]+)\/#([^"]+)"/g,
               (whole, target, anchor) => {
-                const home = memberPages
-                  .find((member) => member.name === target)
-                  ?.topic.split('/')[0];
-                return home ? `href="/docs/${home}/#${anchor}"` : whole;
+                const home = memberPages.find(
+                  (member) => member.name === target,
+                )?.topic;
+                const page = home && guideId(home);
+                return page ? `href="/docs/${page}/#${anchor}"` : whole;
               },
             );
             html = html.replace(
               /<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g,
               '',
             );
-            const level = Math.min(4, topic.path.length + 1);
+            const level = ['core', 'collection'].includes(id.split('/')[0])
+              ? 2
+              : Math.min(4, topic.path.length + 1);
             return html
               .replace(/<h5>/, `<h${level} id="member-${esc(name)}">`)
               .replace('</h5>', `</h${level}>`);
@@ -187,8 +199,16 @@ export function buildHierarchy(narrative, memberPages, api) {
         return `${heading}${prose}${contracts ? `<div data-pagefind-ignore>${contracts}</div>` : ''}`;
       })
       .join('\n');
+    let finalHtml = html;
+    if (['core', 'collection'].includes(id)) {
+      finalHtml += `<h2 id="function-categories">Function categories</h2><ul>${root.children.map((child) => `<li><a href="${byId.get(child).url}">${esc(byId.get(child).title)}</a> — ${esc(byId.get(child).overview)}</li>`).join('')}</ul>`;
+      const moved = ordered.filter((topic) => topic.id.startsWith(`${id}/`));
+      finalHtml += `<details><summary>Links from earlier versions of this guide</summary>${moved.map((topic) => `<p id="${topic.anchor}"><a href="${topic.url}">${esc(topic.title)}</a></p>${topic.fragments.flatMap((f) => [...f.html.matchAll(/id="([^"]+)"/g)].map((m) => `<span id="${m[1]}"></span>`)).join('')}${topic.members.map((name) => `<p id="${name}"><span id="member-${name}"></span><a href="${topic.url.split('#')[0]}#member-${name}">${esc(name)}()</a></p>`).join('')}`).join('')}</details>`;
+    }
     const headings = [
-      ...html.matchAll(/<h([2-6])\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g),
+      ...finalHtml.matchAll(
+        /<h([2-6])\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g,
+      ),
     ].map((match) => ({
       depth: Number(match[1]),
       slug: encodeURIComponent(match[2]),
@@ -199,12 +219,48 @@ export function buildHierarchy(narrative, memberPages, api) {
       title: root.title,
       url: root.url,
       overview: root.overview,
-      html,
+      html: finalHtml,
+      legacyTargets: ['core', 'collection'].includes(id)
+        ? Object.fromEntries(
+            ordered
+              .filter((topic) => topic.id.startsWith(`${id}/`))
+              .flatMap((topic) => [
+                [topic.anchor, topic.url],
+                ...topic.fragments.flatMap((f) =>
+                  [...f.html.matchAll(/id="([^"]+)"/g)].map((m) => [
+                    m[1],
+                    `${topic.url.split('#')[0]}#${m[1]}`,
+                  ]),
+                ),
+                ...topic.members.flatMap((name) => [
+                  [name, `${topic.url.split('#')[0]}#${name}`],
+                  [
+                    `member-${name}`,
+                    `${topic.url.split('#')[0]}#member-${name}`,
+                  ],
+                ]),
+              ]),
+          )
+        : {},
       headings,
     };
   });
   const sidebar = [
-    ...guides.map(({ title, url }) => ({ label: title, link: url })),
+    ...roots.map((id) => {
+      const root = byId.get(id);
+      return ['core', 'collection'].includes(id)
+        ? {
+            label: root.title,
+            items: [
+              { label: 'Overview', link: root.url },
+              ...root.children.map((child) => ({
+                label: byId.get(child).title,
+                link: byId.get(child).url,
+              })),
+            ],
+          }
+        : { label: root.title, link: root.url };
+    }),
     { label: 'v3 archive', link: '/v3/' },
   ];
   return {

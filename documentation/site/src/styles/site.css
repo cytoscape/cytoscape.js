@@ -1,14 +1,14 @@
 :root {
-  color-scheme: light;
-  --paper: #ffffff;
-  --surface: #f7f8fa;
-  --ink: #182333;
-  --muted: #5e6878;
-  --subtle: #788290;
-  --line: #e2e7ed;
-  --blue: #165fcb;
-  --blue-dark: #104caa;
-  --teal: #147f81;
+  color-scheme: dark;
+  --paper: #09090b;
+  --surface: #18181b;
+  --ink: #fafafa;
+  --muted: #a1a1aa;
+  --subtle: #a1a1aa;
+  --line: #27272a;
+  --blue: #fafafa;
+  --blue-dark: #d4d4d8;
+  --teal: #a1a1aa;
   --header-height: 76px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 16px;
@@ -32,22 +32,22 @@ svg { display: block; }
 h1, h2, h3, h4, h5 { line-height: 1.2; }
 code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.skip-link { position: fixed; top: -100px; left: 20px; z-index: 100; padding: 10px 18px; background: var(--ink); color: white; border-radius: 4px; }
-.skip-link:focus { top: 12px; color: white; }
-.site-header { height: var(--header-height); border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, 0.97); }
+.skip-link { position: fixed; top: -100px; left: 20px; z-index: 100; padding: 10px 18px; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.skip-link:focus { top: 12px; color: var(--paper); }
+.site-header { height: var(--header-height); border-bottom: 1px solid var(--line); background: rgba(9, 9, 11, 0.97); }
 .header-inner { max-width: 1320px; padding: 0 48px; height: 100%; margin: auto; display: flex; align-items: center; gap: 32px; }
 .wordmark { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); font-size: 21px; font-weight: 750; letter-spacing: -0.7px; }
 .wordmark:hover { color: var(--ink); }
 .wordmark-suffix { color: var(--muted); font-weight: 450; }
 .brand-symbol { width: 31px; height: 31px; overflow: visible; }
 .brand-symbol path { stroke: #97a8bc; stroke-width: 1.5; }
-.brand-symbol circle { fill: var(--blue); stroke: white; stroke-width: 1.5; }
+.brand-symbol circle { fill: var(--blue); stroke: var(--paper); stroke-width: 1.5; }
 .brand-symbol circle:last-child { fill: var(--teal); }
 .site-navigation { display: flex; gap: 29px; margin-left: auto; font-size: 13px; font-weight: 550; }
-.site-navigation a { color: #485363; text-decoration: none; }
+.site-navigation a { color: var(--muted); text-decoration: none; }
 .site-navigation a:hover, .site-navigation a[aria-current] { color: var(--blue); }
 .source-link span { padding-left: 3px; }
-.version-tag { font-size: 11px; line-height: 1; font-weight: 650; color: #52637a; border: 1px solid #dbe3ed; padding: 7px 9px; border-radius: 5px; white-space: nowrap; }
+.version-tag { font-size: 11px; line-height: 1; font-weight: 650; color: var(--muted); border: 1px solid var(--line); padding: 7px 9px; border-radius: 5px; white-space: nowrap; }
 .home-main { max-width: 1320px; padding: 0 48px; margin: auto; }
 .hero { min-height: 610px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 38px; padding: 58px 0 72px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 1.6px; color: var(--muted); font-size: 10px; font-weight: 700; margin: 0 0 24px; }
@@ -57,21 +57,21 @@ code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', mon
 .hero-description { font-size: 17px; line-height: 1.8; color: var(--muted); max-width: 475px; margin: 0; }
 .hero-actions { display: flex; gap: 12px; margin: 32px 0 20px; }
 .button { display: inline-flex; gap: 22px; align-items: center; justify-content: center; padding: 12px 20px; font-size: 13px; font-weight: 650; border-radius: 5px; text-decoration: none; line-height: 1.5; transition: background 120ms ease, border-color 120ms ease; }
-.button-primary { background: var(--blue); border: 1px solid var(--blue); color: white; }
-.button-primary:hover { color: white; background: var(--blue-dark); border-color: var(--blue-dark); }
-.button-secondary { background: white; border: 1px solid #d1d9e4; color: var(--ink); }
+.button-primary { background: var(--blue); border: 1px solid var(--blue); color: var(--paper); }
+.button-primary:hover { color: var(--paper); background: var(--blue-dark); border-color: var(--blue-dark); }
+.button-secondary { background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
 .button-secondary:hover { color: var(--ink); border-color: #9eacbf; background: var(--surface); }
 .preview-note { font-size: 11px; color: var(--subtle); max-width: 460px; }
 .preview-note a { color: var(--muted); }
 .graph-illustration { position: relative; width: 100%; aspect-ratio: 1.14; border-radius: 50%; }
-.graph-grid { position: absolute; inset: 0; background-image: radial-gradient(#cbd4de 0.7px, transparent 0.7px); background-size: 19px 19px; -webkit-mask-image: radial-gradient(ellipse, black 20%, transparent 70%); mask-image: radial-gradient(ellipse, black 20%, transparent 70%); }
+.graph-grid { position: absolute; inset: 0; background-image: radial-gradient(#52525b 0.7px, transparent 0.7px); background-size: 19px 19px; -webkit-mask-image: radial-gradient(ellipse, black 20%, transparent 70%); mask-image: radial-gradient(ellipse, black 20%, transparent 70%); }
 .graph-illustration svg { position: absolute; inset: 1% 0 0; width: 100%; height: 100%; }
-.graph-edges { stroke: #bfcddd; stroke-width: 1.4; }
-.graph-node circle { stroke: white; stroke-width: 5; }
-.graph-node-muted { fill: #b1c2d7; }
-.graph-node-blue { fill: #2c70d3; }
-.graph-node-teal { fill: #298d90; }
-.graph-halo { stroke: #2c70d3; stroke-opacity: 0.17; stroke-width: 1.3; }
+.graph-edges { stroke: #52525b; stroke-width: 1.4; }
+.graph-node circle { stroke: var(--paper); stroke-width: 5; }
+.graph-node-muted { fill: #52525b; }
+.graph-node-blue { fill: #fafafa; }
+.graph-node-teal { fill: #a1a1aa; }
+.graph-halo { stroke: #fafafa; stroke-opacity: 0.17; stroke-width: 1.3; }
 .graph-caption { position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; white-space: nowrap; font-family: 'SFMono-Regular', Consolas, monospace; font-size: 9px; letter-spacing: 0.2px; color: #77879a; }
 .home-overview { border-top: 1px solid var(--line); padding: 61px 0 68px; }
 .section-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; margin-bottom: 44px; }
@@ -105,7 +105,7 @@ code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', mon
 .nav-filter-control { display: none; }
 [data-docs-enhanced] .nav-filter-control { display: flex; }
 .nav-filter-control svg { position: absolute; left: 10px; width: 15px; height: 15px; stroke: #8b97a6; stroke-width: 1.4; fill: none; pointer-events: none; }
-.nav-filter-control input { width: 100%; border: 1px solid #dfe4eb; border-radius: 5px; background: white; padding: 9px 29px 9px 31px; font-size: 11px; color: var(--ink); line-height: 1.5; }
+.nav-filter-control input { width: 100%; border: 1px solid #dfe4eb; border-radius: 5px; background: var(--paper); padding: 9px 29px 9px 31px; font-size: 11px; color: var(--ink); line-height: 1.5; }
 .nav-filter-control input::placeholder { color: #7b8797; }
 .nav-filter-control kbd { position: absolute; right: 10px; font-size: 10px; line-height: 16px; width: 15px; text-align: center; border: 1px solid #e0e5eb; border-radius: 3px; color: #8e99a9; pointer-events: none; }
 .docs-section-navigation { overflow-y: auto; padding: 0 15px 22px; scrollbar-width: thin; scrollbar-color: #d4dce6 transparent; }
@@ -282,4 +282,22 @@ code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', mon
   .wordmark { font-size: 16px; }
   .brand-symbol { width: 22px; height: 22px; }
   .site-navigation { font-size: 9px; gap: 10px; }
+}
+
+/* Neutral cards and compact controls echo the documentation theme. */
+.graph-illustration { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.capability-grid { gap: 16px; }
+.capability-grid article { border: 1px solid var(--line); border-radius: 10px; padding: 24px; background: var(--paper); }
+.button { border-radius: 6px; }
+.hero h1 span { color: var(--muted); }
+.reference-callout { border-radius: 12px; }
+
+@media (prefers-color-scheme: light) {
+  :root { color-scheme: light; --paper: #fff; --surface: #f4f4f5; --ink: #09090b; --muted: #71717a; --subtle: #71717a; --line: #e4e4e7; --blue: #18181b; --blue-dark: #3f3f46; --teal: #71717a; }
+  .site-header { background: rgba(255, 255, 255, .97); }
+  .graph-node-blue { fill: #18181b; }
+  .graph-node-teal { fill: #71717a; }
+  .graph-node-muted { fill: #a1a1aa; }
+  .graph-edges { stroke: #a1a1aa; }
+  .graph-halo { stroke: #18181b; }
 }

@@ -31,6 +31,8 @@ keeps the surviving element's session state such as listeners and selection;
 the payload replaces data fields rather than deep-merging them. Rewiring an
 edge is a removal/addition, not an update to its identity.
 
+## Progressive loading
+
 `load()` progressively consumes an iterable or async iterable of chunks. It
 bulk-applies each chunk and gives the renderer a frame between chunks, so a
 partial graph can appear while a stream continues. Its promise resolves with
@@ -39,6 +41,8 @@ but keeps already loaded chunks. A layout should start after the load promise
 resolves. See [progressive loading](loading.md) for readiness, fit, event and
 failure details. `cy.destroy()` cancels active work owned by the core and
 disposes its renderer.
+
+## Batching and compaction
 
 Use `cy.batch(fn)` when multiple writes should defer style application to one
 outermost flush. Batches nest; the close happens even if the callback throws.
@@ -71,11 +75,16 @@ transaction per pointer move.
 ## Core data, viewport and events
 
 `cy.data()` is the graph-level data sidecar; `cy.scratch()` is transient
-application metadata. Graph data can be serialized, while scratch is not. The
-viewport is a zoom factor and pan offset. Programmatic `pan()`/`zoom()` respect
+application metadata. Graph data can be serialized, while scratch is not.
+
+## Pan, zoom, fit and bounds
+
+The viewport is a zoom factor and pan offset. Programmatic `pan()`/`zoom()` respect
 the corresponding enabled flags, and user-gesture gates are separate controls.
 `fit()`, `center()`, and the extent readers use the renderer/model bounds
 contract rather than changing element positions.
+
+## Core event methods
 
 The core can listen, delegate by an element predicate, emit custom events and
 remove listeners. `removeAllListeners()` on the core also removes
@@ -88,11 +97,17 @@ events and can be cancelled through their returned handles.
 
 `cy.json()` returns a plain inspection/export object. It is export-only;
 `cy.json(object)` is not a restore form. `cy.serialize()` writes the compact
-binary wire representation. Rendered `png()` and `jpg()` exports are
+binary wire representation.
+
+## Raster image export
+
+Rendered `png()` and `jpg()` exports are
 asynchronous GPU readbacks and reject on a headless core. [Image export](exports.md)
 describes output encodings, viewport versus full-graph bounds, scaling and
 format-specific backgrounds. Planned SVG export is documented separately as
 provisional and is not a current method.
+
+## Independent views
 
 `cy.clone(options)` builds another independent instance. It can override its
 container, stylesheet, zoom, pan or layout; optional follow mode syncs element

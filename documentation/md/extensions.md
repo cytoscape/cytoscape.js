@@ -8,6 +8,8 @@ returned wrapper adds `run()`, `promise()`, `stop()`, `cancel()` and `reheat()`
 to the implementation lifecycle. Layout lifecycle events are emitted on the
 core.
 
+## Layout context
+
 The `LayoutContext` is a supported seam between an extension and the columnar
 core. It exposes a `cy` reference and resolved options; scope and node handles
 can be materialized lazily. For slot-native code, `nodeSlots()` provides the
@@ -17,6 +19,8 @@ graph and geometry reads. Do not write directly into the live position
 column: that bypasses dirty tracking. Use `setPositions()` or compute a packed
 coordinate array and call `finish()`.
 
+## Writing positions and finishing
+
 `finish(slots, xy)` applies the shared layout options and, when requested,
 routes the placement through the common animation finisher. It also owns
 `layoutready`/`layoutstop` for that path. A layout that writes positions
@@ -25,6 +29,8 @@ may be asynchronous. A `stop()` method supports normal early stop; a `cancel()`
 method can abandon work so the wrapper restores the pre-run positions after
 the implementation settles. `reheat()` is used by live layouts whose fields
 can become active again.
+
+## Direct layout example
 
 The following skeleton is a complete, intentionally small example:
 
@@ -54,6 +60,8 @@ subset layout receives the requested collection as its scope. Custom knobs
 are available on `ctx.options`; keep them serializable when callers need to
 persist layout settings. The full option and lifecycle contracts are in the
 generated API reference and `src/layout/contract.mts`.
+
+## Supported extension scope
 
 Core, collection and renderer extension points are not promised by this page.
 The broader v3 extension catalogue is historical and does not establish a v4

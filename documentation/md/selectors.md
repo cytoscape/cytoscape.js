@@ -17,6 +17,8 @@ const readyForLayout = cy.nodes(node =>
 );
 ```
 
+## State, structure and data tests
+
 Every supplied query term must hold. The `group` term can constrain a query to
 `'nodes'` or `'edges'`; the node- and edge-specific collection methods also
 restrict the search directly. State fields include `selected`, `selectable`,
@@ -41,6 +43,8 @@ const notSelectedParents = cy.nodes({
   selected: false,
 });
 ```
+
+## Migrating selector strings
 
 The `cy.$` alias remains for symmetry and compatibility, but it takes the
 same query/predicate inputs as `cy.filter()`. A selector string such as

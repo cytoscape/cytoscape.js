@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 import { generate } from '../../scripts/docs-generate.mjs';
+import { buildHierarchy } from '../../documentation/site/src/lib/docs-hierarchy.mjs';
 import { getDocsModel } from '../../documentation/site/src/lib/docs-model.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -156,11 +157,133 @@ describe('the documentation site model', () => {
     const articles = memberArticles(site.api.html);
     for (const page of pages) {
       const article = articles.find((html) => ids(html)[0] === page.name);
-      expect(page.html).to.equal(
-        article.replace(/href="#([^\"]+)"/g, 'href="/docs/#$1"'),
+      // Topic-aware hrefs differ, but no contract markup may be lost.
+      expect(page.html.replace(/href="[^"]+"/g, '')).to.equal(
+        article.replace(/href="[^"]+"/g, ''),
       );
       expect(page.slug).to.match(/^[a-zA-Z0-9_.-]+$/);
     }
+  });
+
+  it('assigns every prose fragment, canonical member and alias one primary home', () => {
+    const assigned = site.topics.flatMap((topic) => topic.members);
+    expect(assigned).to.have.members(members.map((member) => member.name));
+    expect(new Set(assigned).size).to.equal(members.length);
+    const fragmentIds = site.topics.flatMap((topic) =>
+      topic.fragments.map((fragment) => fragment.id),
+    );
+    expect(new Set(fragmentIds).size).to.equal(fragmentIds.length);
+    expect(fragmentIds).to.have.members(
+      site.narrative.flatMap((page) => [
+        page.id,
+        ...page.headings.map((heading) => heading.id),
+      ]),
+    );
+    for (const member of site.memberPages) {
+      expect(
+        site.topics.find((topic) => topic.id === member.topic).members,
+      ).to.include(member.name);
+      for (const alias of members.find((fn) => fn.name === member.name)
+        .pureAliases ?? []) {
+        expect(assigned).not.to.include(alias);
+        expect(ids(member.html)).to.include(alias);
+      }
+    }
+  });
+
+  it('places split generator groups under their approved reader tasks', () => {
+    const homes = {
+      'cy.zoom': 'core/viewport/bounds',
+      'cy.pick': 'core/viewport/picking',
+      'cy.animate': 'core/animation',
+      'cy.stats': 'performance/diagnostics',
+      'cytoscape.GpuUnfitError': 'getting-started/errors',
+      'eles.data': 'collection/data',
+      'eles.width': 'collection/position',
+      'eles.midpoint': 'collection/edge-points',
+      'eles.lock': 'collection/interaction',
+      'eles.neighborhood': 'collection/traversing/incidence',
+      'eles.dijkstra': 'collection/algorithms/search',
+      'eles.degree': 'collection/algorithms/structural',
+      'ctx.finish': 'extensions/context/writing',
+      'event.type': 'events/object/payload',
+      'ani.play': 'animations/handle',
+      'layout.run': 'layouts/handle',
+    };
+    for (const [name, home] of Object.entries(homes))
+      expect(
+        site.memberPages.find((member) => member.name === name)?.topic,
+        name,
+      ).to.equal(home);
+    expect(site.roots).to.include('queries');
+    expect(site.roots).not.to.include('selectors');
+    expect(site.roots.at(-1)).to.equal('provisional');
+    expect(
+      site.topics.find((topic) => topic.id === 'provisional').overview,
+    ).to.contain('outside the supported');
+  });
+
+  it('fails closed when new prose or members have no complete assignment', () => {
+    expect(() =>
+      buildHierarchy(
+        [...site.narrative, { id: 'unmapped-guide', html: '', headings: [] }],
+        structuredClone(site.memberPages),
+        site.api,
+      ),
+    ).to.throw('Unmapped prose fragment');
+    expect(() =>
+      buildHierarchy(
+        site.narrative,
+        [
+          ...structuredClone(site.memberPages),
+          { name: 'cy.future', namespace: 'Core', group: 'New group' },
+        ],
+        site.api,
+      ),
+    ).to.throw('Unmapped API group');
+  });
+
+  it('preserves the pre-hierarchy anchor, member URL and legacy mapping inventory', () => {
+    const baseline = JSON.parse(
+      readFileSync(join(ROOT, 'documentation/site/compatibility.json'), 'utf8'),
+    );
+    const anchors = new Set([
+      'api-reference',
+      ...site.fragments.flatMap((fragment) => ids(fragment.html)),
+      ...ids(site.api.html),
+    ]);
+    for (const id of baseline.ids)
+      expect(anchors.has(id), `missing old anchor ${id}`).to.equal(true);
+    expect(
+      site.memberPages.map((member) => `/docs/api/${member.slug}/`),
+    ).to.have.members(baseline.urls);
+    for (const [id, href] of Object.entries(baseline.legacy))
+      expect(site.legacyHashMap[id], id).to.equal(href);
+    for (const topic of site.topics)
+      for (const id of topic.compatibilityIds)
+        expect(site.compatibilityIds).to.include(id);
+  });
+
+  it('keeps contextual focused links resolvable', () => {
+    const pages = new Map(
+      site.topics.map((topic) => [
+        topic.url,
+        topic.fragments.map((fragment) => fragment.focusedHtml).join(''),
+      ]),
+    );
+    for (const member of site.memberPages)
+      pages.set(`/docs/api/${member.slug}/`, member.html);
+    for (const html of pages.values())
+      for (const href of links(html)) {
+        if (!href.startsWith('/docs/') || href.startsWith('/docs/#')) continue;
+        const [url, hash] = href.split('#');
+        expect(pages.has(url), `unknown focused page ${href}`).to.equal(true);
+        if (hash)
+          expect(
+            ids(pages.get(url)),
+            `missing focused anchor ${href}`,
+          ).to.include(hash);
+      }
   });
 
   it('renders every authored page and keeps provisional notices visible', () => {

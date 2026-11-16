@@ -80,38 +80,7 @@ layouts see the current graph.
 
 ## Direct extension contract
 
-There is no string-based registry or `cytoscape.use()` requirement. Pass a
-class or object implementing `run(ctx)` directly as `impl`. `run()` may return
-a promise. The context provides the core, options, node/edge slots, positions,
-endpoints, bounds, dimensions, connected components and helpers to write or
-finish a placement. `nodeSlots()` is the slot-native movable-node list;
-`setPositions()` is the tracked bulk write. `finish()` applies the shared
-fit/animation lifecycle. An optional `stop()` cooperates with a normal stop;
-an implementation may also supply `cancel()` or `reheat()` where its run
-supports those operations.
-
-```js
-class RowLayout {
-  run(ctx) {
-    const slots = ctx.nodeSlots();
-    const xy = new Float32Array(slots.length * 2);
-
-    for (let i = 0; i < slots.length; i++) {
-      xy[i * 2] = i * 80;
-      xy[i * 2 + 1] = 0;
-    }
-
-    ctx.finish(slots, xy);
-  }
-}
-
-const layout = cy.layout({ impl: RowLayout });
-layout.run();
-await layout.promise();
-```
-
-The example uses the public `LayoutContext` instead of reaching into
-`cy._store`. A custom layout can instead call `setPositions()` for a direct
-bulk write, but `finish()` is the helper that applies shared layout options,
-fit and lifecycle behavior. See the generated `LayoutContext` and `LayoutImpl`
-reference before publishing an extension.
+Pass a class or object with `run(ctx)` directly as `impl`. See
+[direct layout implementations](extensions.md) for the supported context,
+tracked position writes, lifecycle and the complete custom-layout example.
+There is no string registry or `cytoscape.use()` requirement.

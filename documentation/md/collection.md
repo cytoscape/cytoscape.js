@@ -52,6 +52,8 @@ application fields; `id`, edge endpoints and parent are first-class immutable
 fields. A position write is in model units. `positions(fn)` maps a function
 over nodes and writes the resulting coordinates in bulk.
 
+## Selection and interaction state
+
 Selections and interaction state (`selected`, `locked`, `grabbable`,
 `pannable`, emphasis and visibility) are element state. They can be queried and
 mutated through collection methods. Classes and class strings are not part of
@@ -63,10 +65,15 @@ Collections can traverse edge incidence (`source`, `target`,
 `connectedNodes`, `connectedEdges`, `outgoers`, `incomers` and neighborhood),
 compound containment (`parent`, `parents`, `children`, `descendants` and
 `siblings`) and directed reachability (`successors`, `predecessors`, `roots`,
-`leaves`). Compound ancestry remains distinct from graph connectivity. A
-collection can scope a layout with `eles.layout(options)`; the resulting
+`leaves`). Compound ancestry remains distinct from graph connectivity.
+
+## Scoped layouts
+
+A collection can scope a layout with `eles.layout(options)`; the resulting
 handle uses the same `run()`, `promise()` and `stop()` lifecycle as a core
 layout.
+
+## Graph algorithms
 
 The algorithm family includes synchronous searches and paths, spanning and
 cut algorithms, centrality measures and clustering, plus larger async

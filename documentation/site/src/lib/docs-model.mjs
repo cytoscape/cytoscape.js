@@ -10,6 +10,7 @@ import {
   slugify,
 } from '../../../../scripts/status/markdown.mjs';
 import { esc } from '../../../../scripts/theme.mjs';
+import { buildHierarchy } from './docs-hierarchy.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const PAGE_IDS = [
@@ -156,7 +157,12 @@ function apiDocument(model, root, sha) {
       const aliasAnchors = (aliases.get(id) ?? [])
         .map((alias) => `<span class="alias-anchor" id="${esc(alias)}"></span>`)
         .join('');
-      return `<article class="member" id="${id}">${aliasAnchors}${body.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
+      let format = 0;
+      const contract = body.replace(
+        /class="format"/g,
+        () => `class="format" id="${esc(id)}-format-${++format}"`,
+      );
+      return `<article class="member" id="${id}">${aliasAnchors}${contract.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
     },
   );
   html = html.replace(/<h1\b/g, '<h3').replace(/<\/h1>/g, '</h3>');
@@ -169,9 +175,13 @@ function apiDocument(model, root, sha) {
  * Read current authored prose and API at build time. Astro consumes the same
  * precomputed JSON so bundling never changes the generator's source root.
  */
+let cached;
 export function getDocsModel() {
+  if (cached) return cached;
   if (process.env.CYTOSCAPE_DOCS_MODEL) {
-    return JSON.parse(readFileSync(process.env.CYTOSCAPE_DOCS_MODEL, 'utf8'));
+    return (cached = JSON.parse(
+      readFileSync(process.env.CYTOSCAPE_DOCS_MODEL, 'utf8'),
+    ));
   }
 
   const root = ROOT;
@@ -223,6 +233,12 @@ export function getDocsModel() {
           throw new Error(`Missing rendered API contract: ${fn.name}`);
         return {
           name: fn.name,
+          summary:
+            fn.formats[0]?.descr
+              ?.replace(/<[^>]+>/g, '')
+              .replace(/\{@link\s+([^}]+)\}/g, '$1')
+              .replace(/\s+/g, ' ')
+              .trim() ?? '',
           namespace: ns.name,
           group: group.name,
           slug: fn.name,
@@ -232,7 +248,10 @@ export function getDocsModel() {
     ),
   );
 
-  return {
+  const hierarchy = buildHierarchy(narrative, memberPages, api);
+
+  return (cached = {
+    ...hierarchy,
     narrative,
     api,
     apiModel: model,
@@ -241,5 +260,5 @@ export function getDocsModel() {
     version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
       .version,
     sourceRevision: sha,
-  };
+  });
 }

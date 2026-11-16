@@ -83,6 +83,8 @@ Namespaces are not parsed: `'tap.ns'` is one literal type, not a `tap` listener
 with namespace metadata. `emit('tap')` does not reach a `'tap.ns'` handler,
 while `emit('tap.ns')` reaches that exact name. The same rule governs `off()`.
 
+## Event payload and state
+
 `Event` exposes `type`, `target`, `cy`, timestamp, optional model and rendered
 positions, the original DOM event when one exists, and lifecycle payloads such
 as `layout`, `cancelled`, `progress` and `diff` when appropriate. Element event
@@ -90,6 +92,8 @@ targets are one-element collections; core events target the core. The
 `layout` property identifies the layout instance for lifecycle events. Pointer
 positions are translated between model and rendered spaces using the current
 viewport.
+
+## Browser defaults and exact picking
 
 The interaction vocabulary deliberately separates graph events from browser
 defaults. Pointer-derived gestures include hit tolerance and device-specific

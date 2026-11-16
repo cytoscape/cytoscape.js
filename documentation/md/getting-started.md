@@ -38,6 +38,8 @@ WebGPU renderer behavior remain in Playwright. JSR remains a post-alpha
 consideration. Sources: 12 October interview
 and round 99 Bun implementation and verification.
 
+## First graph and readiness
+
 Import the full entry in a browser application that can provide WebGPU:
 
 ```js

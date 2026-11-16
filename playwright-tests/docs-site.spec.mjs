@@ -47,7 +47,7 @@ test('the built reference contains every current API contract', async ({
       text: article.textContent.replace(/\s+/g, ' ').trim(),
       formats: article.querySelectorAll('.format').length,
     }));
-  }, current.api.html);
+  }, current.continuousApiHtml);
 
   expect(actual.length).toBeGreaterThan(300);
   expect(actual).toEqual(expected);
@@ -88,6 +88,9 @@ test('Starlight search discovers individual API pages', async ({ page }) => {
     '.pagefind-ui__result-link[href="/docs/api/eles.dijkstra/"]',
   );
   await expect(result).toBeVisible();
+  await expect(
+    page.locator('.pagefind-ui__result-link[href="/docs/"]'),
+  ).toHaveCount(0);
   await result.click();
   await expect(page).toHaveURL(/\/docs\/api\/eles\.dijkstra\/$/);
   await expect(page.locator('article.member')).toBeVisible();
@@ -103,8 +106,17 @@ test('mobile static navigation works without JavaScript', async ({
   });
   const page = await context.newPage();
   try {
-    await page.goto('http://127.0.0.1:3336/docs/');
-    await page.locator('.docs-browse summary').click();
+    await page.goto('http://127.0.0.1:3336/docs/introduction/');
+    await page.locator('.docs-browse > summary').click();
+    for (const title of [
+      'Collection',
+      'Algorithms',
+      'Search and shortest paths',
+    ])
+      await page
+        .locator('.docs-browse summary')
+        .filter({ hasText: new RegExp(`^${title}$`) })
+        .click();
     await page
       .locator('.docs-browse a[href="/docs/api/eles.dijkstra/"]')
       .click();
@@ -121,6 +133,116 @@ test('mobile static navigation works without JavaScript', async ({
   } finally {
     await context.close();
   }
+});
+
+test('focused pages show topic ancestors and static active context', async ({
+  page,
+}) => {
+  const examples = [
+    ['cy.zoom', ['Core', 'Viewport manipulation', 'Pan, zoom, fit and bounds']],
+    [
+      'eles.neighborhood',
+      ['Collection', 'Traversing', 'Incidence and neighbourhood'],
+    ],
+    [
+      'ctx.finish',
+      ['Extensions', 'Layout context', 'Writing positions and finishing'],
+    ],
+    ['event.type', ['Events', 'Event object', 'Payload and state']],
+    ['ani.play', ['Animations', 'Animation handle']],
+    ['layout.run', ['Layouts', 'Layout handle']],
+  ];
+  for (const [member, path] of examples) {
+    await page.goto(`/docs/api/${member}/`);
+    const breadcrumbs = page.getByRole('navigation', {
+      name: 'Breadcrumb',
+      exact: true,
+    });
+    for (const part of path) await expect(breadcrumbs).toContainText(part);
+    await expect(breadcrumbs.locator('[aria-current="page"]')).toHaveText(
+      member,
+    );
+    const sidebar = page.locator('#starlight__sidebar .docs-navigation');
+    await expect(
+      sidebar.locator(`a[aria-current="page"][href="/docs/api/${member}/"]`),
+    ).toBeVisible();
+    const expanded = await sidebar
+      .locator(`a[aria-current="page"][href="/docs/api/${member}/"]`)
+      .evaluate((link) => {
+        const result = [];
+        for (let node = link.parentElement; node; node = node.parentElement)
+          if (node.tagName === 'DETAILS')
+            result.unshift({
+              title: node.querySelector(':scope > summary').textContent,
+              open: node.open,
+            });
+        return result;
+      });
+    expect(expanded).toEqual(path.map((title) => ({ title, open: true })));
+  }
+});
+
+test('topic pages, legacy anchors and continuous navigation share the hierarchy', async ({
+  page,
+}) => {
+  await page.goto('/docs/core/viewport/');
+  await expect(
+    page.getByRole('heading', { name: 'Viewport manipulation', exact: true }),
+  ).toBeVisible();
+  await page
+    .locator('.topic-children a[href="/docs/core/viewport/bounds/"]')
+    .click();
+  await page.locator('.topic-members a[href="/docs/api/cy.zoom/"]').click();
+  await expect(page.locator('article.member')).toBeVisible();
+  await page.goto('/docs/');
+  const sidebar = page.locator('#starlight__sidebar .docs-navigation');
+  await sidebar
+    .locator('summary')
+    .filter({ hasText: /^Core$/ })
+    .click();
+  await sidebar
+    .locator('summary')
+    .filter({ hasText: /^Viewport manipulation$/ })
+    .click();
+  await sidebar
+    .locator('summary')
+    .filter({ hasText: /^Pan, zoom, fit and bounds$/ })
+    .click();
+  await sidebar.locator('a[href="#cy.zoom"]').click();
+  await expect(page).toHaveURL(/\/docs\/#cy.zoom$/);
+  await expect(page.locator('[id="cy.zoom"]')).toBeVisible();
+  for (const id of [
+    'selectors',
+    'selectors/state-structure-and-data-tests',
+    'ns-core',
+    'core-animation-viewport',
+  ]) {
+    // The baseline gate separately checks every actual slug, including collisions.
+    if (!current.legacyHashMap[id]) continue;
+    await page.goto(`/docs/#${id}`);
+    await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
+  }
+});
+
+test('mobile topic navigation is keyboard-operable with JavaScript', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/queries/');
+  const menu = page.locator('.docs-browse');
+  await menu.locator(':scope > summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveAttribute('open', '');
+  await expect(menu.locator('a[aria-current="page"]')).toBeVisible();
+  await menu.locator('a[href="/docs/queries/migration/"]').click();
+  await expect(
+    page
+      .getByRole('heading', { name: 'Migrating selector strings', exact: true })
+      .first(),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });
 
 test('every individual API page carries its complete current contract', async ({
@@ -147,6 +269,7 @@ test('discovery outputs retain the API model and link every member', async ({
     expect(json.pages).toContainEqual({
       name: member.name,
       url: `/docs/api/${member.slug}/`,
+      topicPath: member.path.map((part) => part.title),
     });
     expect(index).toContain(`[${member.name}](api/${member.slug}/)`);
   }

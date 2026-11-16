@@ -1,0 +1,23 @@
+---
+import { getDocsModel } from '../lib/docs-model.mjs';
+const { ids, current = '', continuous = false } = Astro.props;
+const { topics, memberPages } = getDocsModel();
+const byId = new Map(topics.map((topic) => [topic.id, topic]));
+const members = new Map(memberPages.map((member) => [member.name, member]));
+const isAncestor = (topic) => current === topic.id || current.startsWith(`${topic.id}/`) || topic.members.includes(current) || memberPages.some((member) => member.name === current && member.topic.startsWith(`${topic.id}/`));
+---
+<ul class="docs-tree">
+  {ids.map((id) => {
+    const topic = byId.get(id);
+    const href = continuous ? `#${topic.anchor}` : topic.url;
+    const contents = topic.children.length + topic.members.length;
+    return <li>
+      {contents ? <details open={isAncestor(topic)}>
+        <summary>{topic.title}</summary>
+        <a href={href} aria-current={current === topic.id ? 'page' : undefined}>{topic.title} overview</a>
+        <Astro.self ids={topic.children} current={current} continuous={continuous} />
+        {topic.members.length > 0 && <ul>{topic.members.map((name) => <li><a href={continuous ? `#${name}` : `/docs/api/${members.get(name).slug}/`} aria-current={current === name ? 'page' : undefined}>{name}</a></li>)}</ul>}
+      </details> : <a href={href} aria-current={current === topic.id ? 'page' : undefined}>{topic.title}</a>}
+    </li>;
+  })}
+</ul>

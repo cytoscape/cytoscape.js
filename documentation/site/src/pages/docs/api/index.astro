@@ -1,9 +1,13 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocsBrowse from '../../../components/DocsBrowse.astro';
+import '../../../styles/docs.css';
 import { getDocsModel } from '../../../lib/docs-model.mjs';
-const { memberPages } = getDocsModel();
+const { memberPages: unsorted } = getDocsModel();
+const memberPages = [...unsorted].sort((a, b) => a.name.localeCompare(b.name));
 ---
 <StarlightPage frontmatter={{ title: 'API members', description: 'Index of every documented Cytoscape.js v4 API member.' }}>
+  <DocsBrowse current="api-index" />
   <p><a href="/docs/#api-reference">Complete API reference on one page</a></p>
-  <ul>{memberPages.map((member) => <li><a href={`/docs/api/${member.slug}/`}>{member.name}</a> — {member.group}</li>)}</ul>
+  <ul>{memberPages.map((member) => <li><a href={`/docs/api/${member.slug}/`}>{member.name}</a> — {member.path.map((part) => part.title).join(' › ')}</li>)}</ul>
 </StarlightPage>

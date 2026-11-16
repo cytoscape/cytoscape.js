@@ -131,9 +131,16 @@ export function buildDocsSite() {
         version: model.version,
         sourceRevision: model.sourceRevision,
         ...model.apiModel,
-        pages: model.memberPages.map(({ name, slug }) => ({
+        topics: model.topics.map(({ id, title, url, parent }) => ({
+          id,
+          title,
+          url,
+          parent,
+        })),
+        pages: model.memberPages.map(({ name, slug, path }) => ({
           name,
           url: `/docs/api/${slug}/`,
+          topicPath: path.map((part) => part.title),
         })),
       },
       null,
@@ -150,6 +157,10 @@ export function buildDocsSite() {
       '',
       '- [Complete guide and API](./)',
       '- [Structured API JSON](api.json)',
+      ...model.topics.map(
+        ({ id, title, path }) =>
+          `- [${path.map((part) => part.title).join(' > ')}](${id}/)`,
+      ),
       ...model.memberPages.map(({ name, slug }) => `- [${name}](api/${slug}/)`),
       '',
     ].join('\n'),

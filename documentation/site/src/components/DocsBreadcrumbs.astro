@@ -1,0 +1,8 @@
+---
+const { path = [], member } = Astro.props;
+const parent = path.at(-1);
+---
+<nav class="docs-breadcrumbs" aria-label="Breadcrumb" data-pagefind-ignore>
+  <ol>{path.map((part, i) => <li>{!member && i === path.length - 1 ? <span aria-current="page">{part.title}</span> : <a href={part.url}>{part.title}</a>}</li>)}{member && <li><span aria-current="page">{member}</span></li>}</ol>
+</nav>
+{(member || path.length > 1) && <p class="docs-parent" data-pagefind-ignore><a href={member ? parent.url : path.at(-2).url}>↑ {member ? parent.title : path.at(-2).title}</a></p>}

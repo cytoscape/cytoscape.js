@@ -1,0 +1,27 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocsBrowse from '../../components/DocsBrowse.astro';
+import DocsBreadcrumbs from '../../components/DocsBreadcrumbs.astro';
+import { getDocsModel } from '../../lib/docs-model.mjs';
+import '../../styles/docs.css';
+export function getStaticPaths() {
+  return getDocsModel().topics.map((topic) => ({ params: { topic: topic.id }, props: { topic } }));
+}
+const { topic } = Astro.props;
+const { topics, memberPages } = getDocsModel();
+const children = topic.children.map((id) => topics.find((child) => child.id === id));
+const members = topic.members.map((name) => memberPages.find((member) => member.name === name));
+const proseHeadings = topic.fragments.flatMap((fragment) => [...fragment.html.matchAll(/<h([3-5])[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g)].map((match) => ({ depth: 2, slug: match[2], text: match[3].replace(/<[^>]+>/g, '') })));
+const headings = [...proseHeadings, ...(children.length ? [{depth: 2, slug: 'topic-children', text: 'In this section'}] : []), ...(members.length ? [{depth: 2, slug: 'topic-members', text: 'API members'}] : []), ...(topic.related.length ? [{depth: 2, slug: 'topic-related', text: 'Related topics'}] : [])];
+---
+<StarlightPage frontmatter={{ title: topic.title, description: `${topic.path.map((part) => part.title).join(' > ')} — ${topic.overview}` }} headings={headings}>
+  <DocsBreadcrumbs path={topic.path} />
+  <DocsBrowse current={topic.id} />
+  <p class="topic-overview">{topic.overview}</p>
+  {topic.id.startsWith('provisional') && <aside class="provisional-notice">Provisional directions describe proposed work. They are not supported callable APIs.</aside>}
+  {topic.fragments.map((fragment) => <div set:html={fragment.focusedHtml} />)}
+  {children.length > 0 && <section><h2 id="topic-children">In this section</h2><ul class="topic-children">{children.map((child) => <li><a href={child.url}>{child.title}</a><p>{child.overview}</p></li>)}</ul></section>}
+  {members.length > 0 && <section data-pagefind-ignore><h2 id="topic-members">API members</h2><ul class="topic-members">{members.map((member) => <li><a href={`/docs/api/${member.slug}/`}>{member.name}</a><p>{member.summary}</p></li>)}</ul></section>}
+  {topic.related.length > 0 && <aside data-pagefind-ignore><h2 id="topic-related">Related topics</h2><ul>{topic.related.map((related) => <li><a href={related.url}>{related.title}</a></li>)}</ul></aside>}
+  <p data-pagefind-ignore><a href={`/docs/#${topic.anchor}`}>Read this section continuously</a></p>
+</StarlightPage>

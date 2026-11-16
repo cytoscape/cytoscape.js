@@ -15,11 +15,8 @@ export default defineConfig({
         src: '../../v3/documentation/img/cytoscape-logo.svg',
         alt: 'Cytoscape.js',
       },
-      sidebar: [
-        { label: 'Documentation', link: '/docs/' },
-        { label: 'API members', link: '/docs/api/' },
-        { label: 'v3 archive', link: '/v3/' },
-      ],
+      components: { Sidebar: './src/components/DocsSidebar.astro' },
+      sidebar: [],
     }),
   ],
   trailingSlash: 'always',

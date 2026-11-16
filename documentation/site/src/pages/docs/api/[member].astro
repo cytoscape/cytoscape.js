@@ -1,5 +1,6 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocsBreadcrumbs from '../../../components/DocsBreadcrumbs.astro';
 import DocsBrowse from '../../../components/DocsBrowse.astro';
 import { getDocsModel } from '../../../lib/docs-model.mjs';
 import '../../../styles/docs.css';
@@ -7,10 +8,14 @@ export function getStaticPaths() {
   return getDocsModel().memberPages.map((member) => ({ params: { member: member.slug }, props: { member } }));
 }
 const { member } = Astro.props;
+const formats = [...member.html.matchAll(/class="format" id="([^"]+)"/g)];
+const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }, ...(formats.length > 1 ? formats.map((match, index) => ({ depth: 3, slug: match[1], text: `Overload ${index + 1}` })) : [])];
 ---
-<StarlightPage frontmatter={{ title: member.name, description: `${member.name} — Cytoscape.js v4 ${member.group} API, signatures, parameters and return contract.` }}>
-  <p>v4 preview · {member.namespace} · {member.group}</p>
+<StarlightPage frontmatter={{ title: member.name, description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js v4 signatures, parameters and return contract.` }} headings={headings}>
+  <DocsBreadcrumbs path={member.path} member={member.name} />
+  <DocsBrowse current={member.name} />
+  <p class="topic-location">v4 preview · {member.path.map((part) => part.title).join(' › ')}</p>
   <p><a href={`/docs/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
   <div set:html={member.html} />
-  <DocsBrowse />
+
 </StarlightPage>

@@ -1,0 +1,9 @@
+---
+import DocsNavigation from './DocsNavigation.astro';
+import { getDocsModel } from '../lib/docs-model.mjs';
+import '../styles/docs.css';
+const path = Astro.url.pathname;
+const { topics, memberPages } = getDocsModel();
+const current = memberPages.find((member) => path === `/docs/api/${member.slug}/`)?.name ?? topics.find((topic) => path === topic.url)?.id ?? (path === '/docs/api/' ? 'api-index' : '');
+---
+<DocsNavigation current={current} continuous={path === '/docs/'} />

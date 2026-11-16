@@ -4,8 +4,12 @@ This directory is the hand-authored v4 documentation source tree for round 46.
 The API reference is generated from JSDoc in `src/` by `npm run -s docs:api`;
 the API-to-v3 audit and its machine-readable inventory live beside these pages.
 The Astro site under `site/` uses Starlight for documentation and preserves
-the continuous guide and API reference at `/docs/`. Individual member pages
-at `/docs/api/<member>/` use the same rendered contracts. The existing landing
+the continuous guide and API reference at `/docs/`. Focused topic overviews
+at `/docs/<topic-path>/` are the primary reading format. Individual member
+pages at `/docs/api/<member>/` retain their stable URLs and the same generated
+contracts, with topic breadcrumbs and active ancestors. The secondary
+`/docs/api/` index is alphabetical. Topic and member navigation is rendered
+statically, including native nested disclosures on mobile. The existing landing
 page keeps its separate layout. The docs header uses the project logo from
 `v3/documentation/img/cytoscape-logo.svg` without modifying the archive.
 
@@ -41,6 +45,17 @@ static asset completeness, no-JavaScript reading and mobile navigation, Starligh
 member contracts, discovery downloads and legacy fragment links. Stop an existing docs preview before
 running this gate so its server cannot mask a stale build. The focused model
 spec is `test/modules/docs-site.test.mjs` and runs in both Node and Bun tiers.
+
+`site/src/lib/docs-topics.mjs` holds the accepted hierarchy (01m7jv5z),
+explicit primary member assignments and prose-fragment assignments. The model
+validates coverage against current generated contracts and every authored
+heading/lead, rejecting unknown or missing assignments. One hierarchy supplies
+topic pages, breadcrumbs, static menus, continuous order and discovery paths.
+Aliases inherit their canonical member's home. `site/compatibility.json`
+pins the pre-hierarchy anchor/member-URL/legacy-map inventory; keep these
+compatibility targets even when a topic moves. Narrative source files may
+span several topics; split passages at meaningful headings instead of copying
+prose between routes. API contracts remain in source JSDoc.
 
 The pages under `md/` cover the twelve non-demo sections in v3's frozen
 docmaker: introduction, getting started, notation, core, collection, selectors,

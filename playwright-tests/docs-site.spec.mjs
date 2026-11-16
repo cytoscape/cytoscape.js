@@ -15,14 +15,22 @@ const current = getDocsModel();
 // sideEffects:false once caused precisely this). Actual browser interaction,
 // not the presence of script source text, must make the gate fail.
 test.beforeEach(async ({ page }) => {
-  if (process.env.DOCS_SITE_BROWSER_CONTROL !== 'disable-initializers') return;
+  const control = process.env.DOCS_SITE_BROWSER_CONTROL;
+  if (!['disable-initializers', 'fragment-notation'].includes(control)) return;
   await page.route('**/*', async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();
-    const body = (await response.text()).replace(
-      /<script\b[^>]*type="module"[^>]*>[\s\S]*?<\/script>/g,
-      '',
-    );
+    const original = await response.text();
+    const body =
+      control === 'fragment-notation'
+        ? original.replace(
+            /<h2\b[^>]*id="notation\/[^"]+"[^>]*>[\s\S]*?<\/h2>/g,
+            '',
+          )
+        : original.replace(
+            /<script\b[^>]*type="module"[^>]*>[\s\S]*?<\/script>/g,
+            '',
+          );
 
     await route.fulfill({ response, body });
   });
@@ -107,19 +115,8 @@ test('mobile static navigation works without JavaScript', async ({
   const page = await context.newPage();
   try {
     await page.goto('http://127.0.0.1:3336/docs/introduction/');
-    await page.locator('.docs-browse > summary').click();
-    for (const title of [
-      'Collection',
-      'Algorithms',
-      'Search and shortest paths',
-    ])
-      await page
-        .locator('.docs-browse summary')
-        .filter({ hasText: new RegExp(`^${title}$`) })
-        .click();
-    await page
-      .locator('.docs-browse a[href="/docs/api/eles.dijkstra/"]')
-      .click();
+    await page.locator('main a[href="/docs/api/"]').first().click();
+    await page.locator('main a[href="/docs/api/eles.dijkstra/"]').click();
     await expect(page).toHaveURL(/\/docs\/api\/eles\.dijkstra\/$/);
     await expect(page.locator('article.member')).toBeVisible();
     await expect(
@@ -162,54 +159,122 @@ test('focused pages show topic ancestors and static active context', async ({
     await expect(breadcrumbs.locator('[aria-current="page"]')).toHaveText(
       member,
     );
-    const sidebar = page.locator('#starlight__sidebar .docs-navigation');
-    await expect(
-      sidebar.locator(`a[aria-current="page"][href="/docs/api/${member}/"]`),
-    ).toBeVisible();
-    const expanded = await sidebar
-      .locator(`a[aria-current="page"][href="/docs/api/${member}/"]`)
-      .evaluate((link) => {
-        const result = [];
-        for (let node = link.parentElement; node; node = node.parentElement)
-          if (node.tagName === 'DETAILS')
-            result.unshift({
-              title: node.querySelector(':scope > summary').textContent,
-              open: node.open,
-            });
-        return result;
-      });
-    expect(expanded).toEqual(path.map((title) => ({ title, open: true })));
+    await expect(breadcrumbs.locator('a').first()).toHaveAttribute(
+      'href',
+      `/docs/${current.memberPages.find((entry) => entry.name === member).topic.split('/')[0]}/`,
+    );
   }
 });
 
-test('topic pages, legacy anchors and continuous navigation share the hierarchy', async ({
+test('long guides contain their prose and native RHS headings', async ({
   page,
 }) => {
-  await page.goto('/docs/core/viewport/');
-  await expect(
-    page.getByRole('heading', { name: 'Viewport manipulation', exact: true }),
-  ).toBeVisible();
+  for (const id of [
+    'notation',
+    'getting-started',
+    'queries',
+    'style',
+    'events',
+    'layouts',
+    'animations',
+    'extensions',
+    'performance',
+    'provisional',
+  ]) {
+    const guide = current.guides.find((guide) => guide.id === id);
+    await page.goto(guide.url);
+    const article = page.locator('.sl-markdown-content');
+    for (const heading of guide.headings.filter(
+      (heading) => heading.depth <= 4,
+    )) {
+      await expect(
+        article.locator(`[id="${decodeURIComponent(heading.slug)}"]`),
+      ).toHaveCount(1);
+      await expect(
+        page.locator(`starlight-toc a[href="#${heading.slug}"]`),
+      ).toHaveCount(1);
+    }
+    const late = guide.headings.filter((heading) => heading.depth <= 4).at(-1);
+    await page.locator(`starlight-toc a[href="#${late.slug}"]`).click();
+    await expect(page).toHaveURL(
+      `${guide.url === '' ? '' : 'http://127.0.0.1:3336'}${guide.url}#${late.slug}`,
+    );
+    await expect(
+      article.locator(`[id="${decodeURIComponent(late.slug)}"]`),
+    ).toBeInViewport();
+  }
+  await page.goto('/docs/notation/');
+  await page.screenshot({ path: '/tmp/docs-correction-notation-viewport.png' });
+  await page.screenshot({
+    path: '/tmp/docs-correction-notation-full.png',
+    fullPage: true,
+  });
+  const source = current.narrative.find(
+    (narrative) => narrative.id === 'notation',
+  );
+  await expect(page.locator('.sl-markdown-content h2')).toHaveCount(
+    source.headings.length,
+  );
+  // A short viewport allows the final heading to reach Starlight's native
+  // intersection band; a tall viewport reaches the document bottom first.
+  await page.setViewportSize({ width: 1280, height: 500 });
   await page
-    .locator('.topic-children a[href="/docs/core/viewport/bounds/"]')
+    .locator('starlight-toc a[href="#notation%2Fjson-schemas"]')
     .click();
-  await page.locator('.topic-members a[href="/docs/api/cy.zoom/"]').click();
-  await expect(page.locator('article.member')).toBeVisible();
-  await page.goto('/docs/');
-  const sidebar = page.locator('#starlight__sidebar .docs-navigation');
-  await sidebar
-    .locator('summary')
-    .filter({ hasText: /^Core$/ })
+  await expect(page.locator('h2[id="notation/json-schemas"]')).toBeInViewport();
+  await expect(
+    page.locator('starlight-toc a[href="#notation%2Fjson-schemas"]'),
+  ).toHaveAttribute('aria-current', 'true');
+  await page.screenshot({
+    path: '/tmp/docs-correction-notation-late-heading.png',
+  });
+  const sidebar = page.locator('#starlight__sidebar');
+  await expect(sidebar.locator('details')).toHaveCount(0);
+  await expect(sidebar.locator('ul.top-level > li > a')).toHaveText(
+    current.sidebar.map((entry) => entry.label),
+  );
+  await expect(sidebar.locator('a[href^="/docs/api/"]')).toHaveCount(0);
+  await expect(
+    page.locator('.docs-navigation, .docs-tree, .docs-browse'),
+  ).toHaveCount(0);
+});
+
+test('Core and Collection expose full contracts and member links in the native RHS', async ({
+  page,
+}) => {
+  for (const id of ['core', 'collection']) {
+    await page.goto(`/docs/${id}/`);
+    const expected = current.memberPages.filter((member) =>
+      member.topic.startsWith(`${id}/`),
+    );
+    await expect(page.locator('article.member')).toHaveCount(expected.length);
+    for (const member of expected)
+      await expect(
+        page.locator(`starlight-toc a[href="#member-${member.name}"]`),
+      ).toHaveCount(1);
+    const name = id === 'core' ? 'cy.zoom' : 'eles.dijkstra';
+    await page.locator(`starlight-toc a[href="#member-${name}"]`).click();
+    await expect(page.locator(`article.member[id="${name}"]`)).toBeInViewport();
+    await expect(
+      page.locator(`article.member[id="${name}"] .format`).first(),
+    ).toBeVisible();
+    await page.screenshot({ path: `/tmp/docs-correction-${id}.png` });
+  }
+});
+
+test('guide anchors, member links and continuous compatibility remain reachable', async ({
+  page,
+}) => {
+  await page.goto('/docs/core/');
+  await page
+    .locator('starlight-toc a[href="#core%2Fpan-zoom-fit-and-bounds"]')
     .click();
-  await sidebar
-    .locator('summary')
-    .filter({ hasText: /^Viewport manipulation$/ })
-    .click();
-  await sidebar
-    .locator('summary')
-    .filter({ hasText: /^Pan, zoom, fit and bounds$/ })
-    .click();
-  await sidebar.locator('a[href="#cy.zoom"]').click();
-  await expect(page).toHaveURL(/\/docs\/#cy.zoom$/);
+  await expect(
+    page.locator('h2[id="core/pan-zoom-fit-and-bounds"]'),
+  ).toBeInViewport();
+  await page.locator('starlight-toc a[href="#member-cy.zoom"]').click();
+  await expect(page.locator('article.member[id="cy.zoom"]')).toBeInViewport();
+  await page.goto('/docs/#cy.zoom');
   await expect(page.locator('[id="cy.zoom"]')).toBeVisible();
   for (const id of [
     'selectors',
@@ -217,29 +282,27 @@ test('topic pages, legacy anchors and continuous navigation share the hierarchy'
     'ns-core',
     'core-animation-viewport',
   ]) {
-    // The baseline gate separately checks every actual slug, including collisions.
     if (!current.legacyHashMap[id]) continue;
     await page.goto(`/docs/#${id}`);
     await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
   }
 });
 
-test('mobile topic navigation is keyboard-operable with JavaScript', async ({
+test('native mobile navigation and heading links work with JavaScript', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/docs/queries/');
-  const menu = page.locator('.docs-browse');
-  await menu.locator(':scope > summary').focus();
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await menu.focus();
   await page.keyboard.press('Enter');
-  await expect(menu).toHaveAttribute('open', '');
-  await expect(menu.locator('a[aria-current="page"]')).toBeVisible();
-  await menu.locator('a[href="/docs/queries/migration/"]').click();
+  const sidebar = page.locator('#starlight__sidebar');
+  await expect(sidebar).toBeVisible();
+  await sidebar.locator('a[href="/docs/notation/"]').click();
   await expect(
-    page
-      .getByRole('heading', { name: 'Migrating selector strings', exact: true })
-      .first(),
+    page.getByRole('heading', { name: 'Notation', exact: true }),
   ).toBeVisible();
+  await page.screenshot({ path: '/tmp/docs-correction-mobile.png' });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);

@@ -11,7 +11,7 @@ import {
 export function buildHierarchy(narrative, memberPages, api) {
   const topics = topicDefinitions.map((definition) => ({
     ...definition,
-    url: `/docs/${definition.id}/`,
+    url: `/docs/${definition.id.split('/')[0]}/${definition.parent ? `#topic-${definition.id.replaceAll('/', '-')}` : ''}`,
     anchor: `topic-${definition.id.replaceAll('/', '-')}`,
     children: [],
     fragments: [],
@@ -82,7 +82,7 @@ export function buildHierarchy(narrative, memberPages, api) {
   const anchors = new Map(
     fragments.map((fragment) => [
       fragment.id,
-      `${byId.get(fragment.topic).url}#${fragment.id}`,
+      `/docs/${fragment.topic.split('/')[0]}/#${fragment.id}`,
     ]),
   );
   for (const member of memberPages) {
@@ -138,7 +138,78 @@ export function buildHierarchy(narrative, memberPages, api) {
     topic.children.forEach(visit);
   };
   roots.forEach(visit);
+  // A topic is an on-page section, not a page. Guides are long documents;
+  // ordinary Starlight headings supply their local table of contents.
+  const guides = roots.map((id) => {
+    const root = byId.get(id);
+    const sections = ordered.filter(
+      (topic) => topic.id === id || topic.id.startsWith(`${id}/`),
+    );
+    const html = sections
+      .map((topic) => {
+        let prose = topic.fragments
+          .map((fragment) => fragment.focusedHtml)
+          .join('\n');
+        prose = prose.replace(
+          /<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g,
+          '',
+        );
+        prose = prose.replace(
+          /<(\/?)[hH]([3-6])\b/g,
+          (_, close, depth) => `<${close}h${Number(depth) - 1}`,
+        );
+        const needsHeading = topic.parent && !/<h[2-6]\b/.test(prose);
+        const heading = needsHeading
+          ? `<h${Math.min(3, topic.path.length)} id="${topic.anchor}">${esc(topic.title)}</h${Math.min(3, topic.path.length)}>`
+          : `<span id="${topic.anchor}"></span>`;
+        const contracts = topic.members
+          .map((name) => {
+            const member = memberPages.find((member) => member.name === name);
+            let html = member.html.replace(
+              /href="\/docs\/api\/([^/]+)\/#([^"]+)"/g,
+              (whole, target, anchor) => {
+                const home = memberPages
+                  .find((member) => member.name === target)
+                  ?.topic.split('/')[0];
+                return home ? `href="/docs/${home}/#${anchor}"` : whole;
+              },
+            );
+            html = html.replace(
+              /<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g,
+              '',
+            );
+            const level = Math.min(4, topic.path.length + 1);
+            return html
+              .replace(/<h5>/, `<h${level} id="member-${esc(name)}">`)
+              .replace('</h5>', `</h${level}>`);
+          })
+          .join('\n');
+        return `${heading}${prose}${contracts ? `<div data-pagefind-ignore>${contracts}</div>` : ''}`;
+      })
+      .join('\n');
+    const headings = [
+      ...html.matchAll(/<h([2-6])\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g),
+    ].map((match) => ({
+      depth: Number(match[1]),
+      slug: encodeURIComponent(match[2]),
+      text: match[3].replace(/<[^>]+>/g, ''),
+    }));
+    return {
+      id,
+      title: root.title,
+      url: root.url,
+      overview: root.overview,
+      html,
+      headings,
+    };
+  });
+  const sidebar = [
+    ...guides.map(({ title, url }) => ({ label: title, link: url })),
+    { label: 'v3 archive', link: '/v3/' },
+  ];
   return {
+    guides,
+    sidebar,
     topics: ordered,
     roots,
     fragments,

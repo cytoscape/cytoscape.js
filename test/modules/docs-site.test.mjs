@@ -26,6 +26,14 @@ if (process.env.DOCS_SITE_CONTROL === 'omit-member') {
   );
 }
 
+if (process.env.DOCS_SITE_CONTROL === 'fragment-notation') {
+  const notation = site.guides.find((guide) => guide.id === 'notation');
+  notation.html = site.fragments.find(
+    (fragment) => fragment.id === 'notation',
+  ).focusedHtml;
+  notation.headings = [];
+}
+
 function decode(text) {
   return text
     .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
@@ -265,12 +273,7 @@ describe('the documentation site model', () => {
   });
 
   it('keeps contextual focused links resolvable', () => {
-    const pages = new Map(
-      site.topics.map((topic) => [
-        topic.url,
-        topic.fragments.map((fragment) => fragment.focusedHtml).join(''),
-      ]),
-    );
+    const pages = new Map(site.guides.map((guide) => [guide.url, guide.html]));
     for (const member of site.memberPages)
       pages.set(`/docs/api/${member.slug}/`, member.html);
     for (const html of pages.values())
@@ -284,6 +287,61 @@ describe('the documentation site model', () => {
             `missing focused anchor ${href}`,
           ).to.include(hash);
       }
+  });
+
+  it('renders complete long guides with native heading destinations, not subsection pages', () => {
+    expect(site.guides.map((guide) => guide.id)).to.have.members(site.roots);
+    expect(site.sidebar.map((entry) => entry.link)).to.eql([
+      ...site.guides.map((guide) => guide.url),
+      '/v3/',
+    ]);
+    expect(site.sidebar.every((entry) => !entry.items)).to.equal(true);
+    const notation = site.guides.find((guide) => guide.id === 'notation');
+    const source = site.narrative.find((page) => page.id === 'notation');
+    expect(
+      notation.headings.map((heading) => decodeURIComponent(heading.slug)),
+    ).to.have.members(source.headings.map((heading) => heading.id));
+    for (const heading of source.headings)
+      expect(ids(notation.html)).to.include(heading.id);
+    for (const guide of site.guides) {
+      expect(guide.url).to.equal(`/docs/${guide.id}/`);
+      for (const fragment of site.fragments.filter(
+        (fragment) => fragment.topic.split('/')[0] === guide.id,
+      )) {
+        expect(ids(guide.html), `${guide.id} lost ${fragment.id}`).to.include(
+          fragment.id,
+        );
+        expect(textContent(guide.html)).to.contain(
+          textContent(fragment.html).replace(/^#/, '').trim(),
+        );
+      }
+      for (const heading of guide.headings)
+        expect(ids(guide.html)).to.include(decodeURIComponent(heading.slug));
+    }
+    for (const topic of site.topics.filter((topic) => topic.parent))
+      expect(topic.url).to.match(/^\/docs\/[^/]+\/#topic-/);
+  });
+
+  it('includes each full contract in its long subject guide and RHS headings', () => {
+    const articles = site.guides.flatMap((guide) => memberArticles(guide.html));
+    expect(articles.length).to.equal(members.length);
+    for (const member of site.memberPages) {
+      const guide = site.guides.find(
+        (guide) => guide.id === member.topic.split('/')[0],
+      );
+      const article = memberArticles(guide.html).find(
+        (article) => ids(article)[0] === member.name,
+      );
+      expect(textContent(article), member.name).to.equal(
+        textContent(member.html).replace(/^#/, '').trim(),
+      );
+      expect(
+        guide.headings.some(
+          (heading) => heading.slug === `member-${member.name}`,
+        ),
+        member.name,
+      ).to.equal(true);
+    }
   });
 
   it('renders every authored page and keeps provisional notices visible', () => {

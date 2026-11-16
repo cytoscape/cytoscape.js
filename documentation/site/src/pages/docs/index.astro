@@ -1,8 +1,8 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocsContent from '../../components/DocsContent.astro';
 import DocsBrowse from '../../components/DocsBrowse.astro';
 import { getDocsModel } from '../../lib/docs-model.mjs';
-import '../../styles/docs.css';
 const { topics, api } = getDocsModel();
 const articles = new Map([...api.html.matchAll(/<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g)].map(([html, name]) => [name, html]));
 const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth: 2, slug: topic.anchor, text: topic.title }));
@@ -21,7 +21,7 @@ const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth
       <Heading><a href={topic.url}>{topic.title}</a></Heading>
       {topic.parent && <p class="topic-location">{topic.path.map((part) => part.title).join(' › ')}</p>}
       <p>{topic.overview}</p>
-      {topic.fragments.map((fragment) => <div set:html={fragment.html} />)}
+      {topic.fragments.map((fragment) => <DocsContent html={fragment.html} />)}
       {topic.members.map((name) => <div set:html={articles.get(name)} />)}
     </section>;
   })}

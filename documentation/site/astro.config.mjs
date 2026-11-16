@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { getDocsModel } from './src/lib/docs-model.mjs';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
@@ -15,8 +16,8 @@ export default defineConfig({
         src: '../../v3/documentation/img/cytoscape-logo.svg',
         alt: 'Cytoscape.js',
       },
-      components: { Sidebar: './src/components/DocsSidebar.astro' },
-      sidebar: [],
+      sidebar: getDocsModel().sidebar,
+      tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
     }),
   ],
   trailingSlash: 'always',

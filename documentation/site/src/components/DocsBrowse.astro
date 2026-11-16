@@ -1,9 +1,1 @@
----
-import DocsNavigation from './DocsNavigation.astro';
-const { current = '', continuous = false } = Astro.props;
----
-<details class="docs-browse" data-pagefind-ignore>
-  <summary>Browse documentation topics</summary>
-  <DocsNavigation current={current} continuous={continuous} />
-</details>
-<noscript><p data-pagefind-ignore>Search needs JavaScript. Browse the topic menu or use the <a href="/docs/api/">alphabetical API index</a>.</p></noscript>
+<noscript><p data-pagefind-ignore>Search needs JavaScript. Use <a href="/docs/introduction/#guides">all guides</a> or the <a href="/docs/api/">alphabetical API index</a> to browse.</p></noscript>

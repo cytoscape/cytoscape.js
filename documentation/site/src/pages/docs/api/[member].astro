@@ -3,7 +3,6 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import DocsBreadcrumbs from '../../../components/DocsBreadcrumbs.astro';
 import DocsBrowse from '../../../components/DocsBrowse.astro';
 import { getDocsModel } from '../../../lib/docs-model.mjs';
-import '../../../styles/docs.css';
 export function getStaticPaths() {
   return getDocsModel().memberPages.map((member) => ({ params: { member: member.slug }, props: { member } }));
 }

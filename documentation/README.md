@@ -4,12 +4,16 @@ This directory is the hand-authored v4 documentation source tree for round 46.
 The API reference is generated from JSDoc in `src/` by `npm run -s docs:api`;
 the API-to-v3 audit and its machine-readable inventory live beside these pages.
 The Astro site under `site/` uses Starlight for documentation and preserves
-the continuous guide and API reference at `/docs/`. Focused topic overviews
-at `/docs/<topic-path>/` are the primary reading format. Individual member
+the continuous guide and API reference at `/docs/`. Long subject guides
+at `/docs/<subject>/` use ordinary headings and Starlight’s right-hand table
+of contents. Subsections stay on the same page. Individual member
 pages at `/docs/api/<member>/` retain their stable URLs and the same generated
-contracts, with topic breadcrumbs and active ancestors. The secondary
-`/docs/api/` index is alphabetical. Topic and member navigation is rendered
-statically, including native nested disclosures on mobile. The existing landing
+contracts, with topic breadcrumbs. The secondary
+`/docs/api/` index is alphabetical. The native Starlight sidebar lists only top-level subjects. Subsections and
+full API contracts stay within those long pages, with native RHS heading
+links (through heading level four). The flat links are configured through
+`starlight.sidebar`; no component or style override is used. Ordinary guide
+and alphabetical-index links remain available without JavaScript. The existing landing
 page keeps its separate layout. The docs header uses the project logo from
 `v3/documentation/img/cytoscape-logo.svg` without modifying the archive.
 
@@ -50,7 +54,10 @@ spec is `test/modules/docs-site.test.mjs` and runs in both Node and Bun tiers.
 explicit primary member assignments and prose-fragment assignments. The model
 validates coverage against current generated contracts and every authored
 heading/lead, rejecting unknown or missing assignments. One hierarchy supplies
-topic pages, breadcrumbs, static menus, continuous order and discovery paths.
+on-page sections, member breadcrumbs, flat native sidebar links, continuous order
+and discovery paths. The 13 long guides render all their mapped prose together;
+subtopic URLs use same-page anchors rather than separate overview routes.
+Authored code blocks use Starlight’s standard Code component.
 Aliases inherit their canonical member's home. `site/compatibility.json`
 pins the pre-hierarchy anchor/member-URL/legacy-map inventory; keep these
 compatibility targets even when a topic moves. Narrative source files may

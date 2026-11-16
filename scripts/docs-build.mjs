@@ -158,8 +158,8 @@ export function buildDocsSite() {
       '- [Complete guide and API](./)',
       '- [Structured API JSON](api.json)',
       ...model.topics.map(
-        ({ id, title, path }) =>
-          `- [${path.map((part) => part.title).join(' > ')}](${id}/)`,
+        ({ url, path }) =>
+          `- [${path.map((part) => part.title).join(' > ')}](${url.replace(/^\/docs\//, '')})`,
       ),
       ...model.memberPages.map(({ name, slug }) => `- [${name}](api/${slug}/)`),
       '',

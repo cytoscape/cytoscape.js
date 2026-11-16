@@ -147,6 +147,22 @@ describe('the documentation site model', () => {
     }
   });
 
+  it('gives every member a unique page with the full shared contract', () => {
+    const pages = site.memberPages;
+    expect(pages.length).to.equal(members.length);
+    expect(new Set(pages.map((page) => page.slug)).size).to.equal(
+      members.length,
+    );
+    const articles = memberArticles(site.api.html);
+    for (const page of pages) {
+      const article = articles.find((html) => ids(html)[0] === page.name);
+      expect(page.html).to.equal(
+        article.replace(/href="#([^\"]+)"/g, 'href="/docs/#$1"'),
+      );
+      expect(page.slug).to.match(/^[a-zA-Z0-9_.-]+$/);
+    }
+  });
+
   it('renders every authored page and keeps provisional notices visible', () => {
     const authored = readdirSync(join(ROOT, 'documentation/md')).filter(
       (name) => name.endsWith('.md'),

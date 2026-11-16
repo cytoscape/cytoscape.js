@@ -1,0 +1,16 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocsBrowse from '../../../components/DocsBrowse.astro';
+import { getDocsModel } from '../../../lib/docs-model.mjs';
+import '../../../styles/docs.css';
+export function getStaticPaths() {
+  return getDocsModel().memberPages.map((member) => ({ params: { member: member.slug }, props: { member } }));
+}
+const { member } = Astro.props;
+---
+<StarlightPage frontmatter={{ title: member.name, description: `${member.name} — Cytoscape.js v4 ${member.group} API, signatures, parameters and return contract.` }}>
+  <p>v4 preview · {member.namespace} · {member.group}</p>
+  <p><a href={`/docs/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
+  <div set:html={member.html} />
+  <DocsBrowse />
+</StarlightPage>

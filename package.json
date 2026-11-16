@@ -223,6 +223,7 @@
     "status:serve": "http-server status -p 3335 -s -c -1 -o"
   },
   "devDependencies": {
+    "@astrojs/starlight": "^0.43.1",
     "@dagrejs/dagre": "^3.1.1",
     "@fontsource/open-sans": "^5.3.0",
     "@playwright/test": "^1.61.1",

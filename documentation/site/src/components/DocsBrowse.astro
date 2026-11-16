@@ -1,0 +1,12 @@
+---
+import { getDocsModel } from '../lib/docs-model.mjs';
+const { narrative, memberPages } = getDocsModel();
+---
+<details class="docs-browse" data-pagefind-ignore>
+  <summary>Browse guides and API members</summary>
+  <nav aria-label="Static documentation index">
+    <ul>{narrative.map((page) => <li><a href={`/docs/#${page.id}`}>{page.title}</a></li>)}</ul>
+    <p><a href="/docs/#api-reference">Complete API on one page</a></p>
+    <ul>{memberPages.map((member) => <li><a href={`/docs/api/${member.slug}/`}>{member.name}</a></li>)}</ul>
+  </nav>
+</details>

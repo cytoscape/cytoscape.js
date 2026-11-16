@@ -51,6 +51,7 @@ test('the built reference contains every current API contract', async ({
 
   expect(actual.length).toBeGreaterThan(300);
   expect(actual).toEqual(expected);
+  await page.screenshot({ path: '/tmp/docs-desktop.png' });
 });
 
 test('the complete reference remains readable without JavaScript', async ({
@@ -78,61 +79,77 @@ test('the complete reference remains readable without JavaScript', async ({
   }
 });
 
-test('keyboard filtering finds members, reports empty results and resets', async ({
-  page,
-}) => {
+test('Starlight search discovers individual API pages', async ({ page }) => {
   await page.goto('/docs/');
-  await page.keyboard.press('/');
-  const filter = page.locator('#docs-filter');
-
-  await expect(filter).toBeFocused();
-  await filter.fill('dijkstra');
-  await expect(
-    page.locator('[data-docs-link][href="#eles.dijkstra"]'),
-  ).toBeVisible();
-  await expect(
-    page.locator('[data-docs-link][href="#cy.destroy"]'),
-  ).toBeHidden();
-  await filter.fill('no-such-cytoscape-member');
-  await expect(page.locator('.filter-empty')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(filter).toHaveValue('');
-  await expect(
-    page.locator('[data-docs-link][href="#cy.destroy"]'),
-  ).toBeVisible();
+  await page.getByRole('button', { name: /search/i }).click();
+  const search = page.getByRole('textbox');
+  await search.fill('dijkstra');
+  const result = page.locator(
+    '.pagefind-ui__result-link[href="/docs/api/eles.dijkstra/"]',
+  );
+  await expect(result).toBeVisible();
+  await result.click();
+  await expect(page).toHaveURL(/\/docs\/api\/eles\.dijkstra\/$/);
+  await expect(page.locator('article.member')).toBeVisible();
+  await page.screenshot({ path: '/tmp/docs-member.png' });
 });
 
-test('mobile navigation opens, navigates and closes with content focus', async ({
-  page,
+test('mobile static navigation works without JavaScript', async ({
+  browser,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/docs/');
-  const toggle = page.locator('.docs-menu-toggle');
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto('http://127.0.0.1:3336/docs/');
+    await page.locator('.docs-browse summary').click();
+    await page
+      .locator('.docs-browse a[href="/docs/api/eles.dijkstra/"]')
+      .click();
+    await expect(page).toHaveURL(/\/docs\/api\/eles\.dijkstra\/$/);
+    await expect(page.locator('article.member')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'eles.dijkstra', exact: true }).first(),
+    ).toBeVisible();
+    expect(await page.locator('body').innerText()).toContain('Dijkstra');
+    await page.screenshot({ path: '/tmp/docs-mobile-nojs.png' });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  } finally {
+    await context.close();
+  }
+});
 
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const sidebar = await page.locator('#docs-sidebar').boundingBox();
+test('every individual API page carries its complete current contract', async ({
+  request,
+}) => {
+  for (const member of current.memberPages) {
+    const response = await request.get(`/docs/api/${member.slug}/`);
+    expect(response.ok(), member.name).toBe(true);
+    const html = await response.text();
+    expect(html, member.name).toContain(member.html);
+    expect(html).toContain(`<title>${member.name}`);
+    expect(html).toContain('name="description"');
+  }
+});
 
-  expect(sidebar.y).toBeGreaterThanOrEqual(0);
-  expect(sidebar.y + sidebar.height).toBeLessThanOrEqual(844);
-  const lastLink = page.locator('[data-docs-link]').last();
-
-  await lastLink.scrollIntoViewIfNeeded();
-  const last = await lastLink.boundingBox();
-
-  expect(last.y).toBeGreaterThanOrEqual(sidebar.y);
-  expect(last.y + last.height).toBeLessThanOrEqual(sidebar.y + sidebar.height);
-  await page.locator('#docs-filter').fill('dijkstra');
-  await page.locator('[data-docs-link][href="#eles.dijkstra"]').click();
-  await expect(page).toHaveURL(/\/docs\/#eles\.dijkstra$/);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.locator('[id="eles.dijkstra"]')).toBeFocused();
-  await expect(page.locator('[id="eles.dijkstra"]')).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+test('discovery outputs retain the API model and link every member', async ({
+  request,
+}) => {
+  const json = await (await request.get('/docs/api.json')).json();
+  expect(json.sections).toEqual(current.apiModel.sections);
+  expect(json.sourceRevision).toEqual(current.sourceRevision);
+  const index = await (await request.get('/docs/llms.txt')).text();
+  for (const member of current.memberPages) {
+    expect(json.pages).toContainEqual({
+      name: member.name,
+      url: `/docs/api/${member.slug}/`,
+    });
+    expect(index).toContain(`[${member.name}](api/${member.slug}/)`);
+  }
 });
 
 test('legacy root links keep current aliases and v3-only contracts reachable', async ({

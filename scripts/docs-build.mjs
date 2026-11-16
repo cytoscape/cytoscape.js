@@ -119,6 +119,41 @@ export function buildDocsSite() {
       `Astro build failed (${result.status ?? result.signal ?? 'not started'}).`,
       { cause: result.error },
     );
+  copyFileSync(
+    join(ROOT, 'v3/documentation/img/cytoscape-logo.svg'),
+    join(OUTPUT, 'docs-logo.svg'),
+  );
+  // Portable, origin-relative discovery outputs generated from the same census.
+  writeFileSync(
+    join(OUTPUT, 'docs/api.json'),
+    JSON.stringify(
+      {
+        version: model.version,
+        sourceRevision: model.sourceRevision,
+        ...model.apiModel,
+        pages: model.memberPages.map(({ name, slug }) => ({
+          name,
+          url: `/docs/api/${slug}/`,
+        })),
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+  writeFileSync(
+    join(OUTPUT, 'docs/llms.txt'),
+    [
+      '# Cytoscape.js v4 preview',
+      '',
+      'Generated API contracts; provisional directions remain marked. Source JSDoc is authoritative.',
+      'Links are relative to this document. These outputs have not been evaluated for agent task success.',
+      '',
+      '- [Complete guide and API](./)',
+      '- [Structured API JSON](api.json)',
+      ...model.memberPages.map(({ name, slug }) => `- [${name}](api/${slug}/)`),
+      '',
+    ].join('\n'),
+  );
   const archived = copyV3Archive();
   console.log(
     `Documentation: ${model.narrative.length} prose sections, ${model.api.members} API members; ${archived} archived v3 files → site/`,

@@ -208,9 +208,35 @@ export function getDocsModel() {
     legacyHashMap[id] ??= `/v3/#${id}`;
   }
 
+  const articles = new Map(
+    [
+      ...api.html.matchAll(
+        /<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g,
+      ),
+    ].map(([html, name]) => [name, html]),
+  );
+  const memberPages = model.sections.flatMap((ns) =>
+    ns.sections.flatMap((group) =>
+      group.fns.map((fn) => {
+        const article = articles.get(fn.name);
+        if (!article)
+          throw new Error(`Missing rendered API contract: ${fn.name}`);
+        return {
+          name: fn.name,
+          namespace: ns.name,
+          group: group.name,
+          slug: fn.name,
+          html: article.replace(/href="#([^"]+)"/g, 'href="/docs/#$1"'),
+        };
+      }),
+    ),
+  );
+
   return {
     narrative,
     api,
+    apiModel: model,
+    memberPages,
     legacyHashMap,
     version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
       .version,

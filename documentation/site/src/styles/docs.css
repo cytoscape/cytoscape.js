@@ -1,0 +1,8 @@
+/* Local contract markup shared with the status renderer. Starlight owns the shell. */
+.sl-markdown-content .member { border-top: 1px solid var(--sl-color-gray-5); padding-block: 1.5rem; }
+.sl-markdown-content .signature { font-family: var(--sl-font-mono); overflow-wrap: anywhere; }
+.sl-markdown-content pre, .sl-markdown-content table { max-width: 100%; overflow-x: auto; }
+.sl-markdown-content .docs-browse { margin-block: 1rem; }
+.sl-markdown-content .docs-browse nav { max-height: 65vh; overflow: auto; }
+.sl-markdown-content :is(h2,h3,h4,h5,article,section,.alias-anchor) { scroll-margin-top: 6rem; }
+.sl-markdown-content .alias-anchor { display: block; }

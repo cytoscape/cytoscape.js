@@ -3,9 +3,11 @@
 This directory is the hand-authored v4 documentation source tree for round 46.
 The API reference is generated from JSDoc in `src/` by `npm run -s docs:api`;
 the API-to-v3 audit and its machine-readable inventory live beside these pages.
-The plain Astro site under `site/` combines that source content with the
-generated API reference. It uses custom layouts and keeps the continuous,
-sectioned docmaker reading format; it does not use Starlight.
+The Astro site under `site/` uses Starlight for documentation and preserves
+the continuous guide and API reference at `/docs/`. Individual member pages
+at `/docs/api/<member>/` use the same rendered contracts. The existing landing
+page keeps its separate layout. The docs header uses the project logo from
+`v3/documentation/img/cytoscape-logo.svg` without modifying the archive.
 
 Build the complete static artifact from the repository root:
 
@@ -35,8 +37,8 @@ the audit's open API dispositions are not prerequisites for this build.
 
 Run `npm run -s test:docs:quiet` for the documentation browser gate. It builds
 the artifact afresh, serves it on loopback port 3336 and checks API freshness,
-static asset completeness, no-JavaScript reading, keyboard filtering, mobile
-navigation and legacy fragment links. Stop an existing docs preview before
+static asset completeness, no-JavaScript reading and mobile navigation, Starlight search, individual
+member contracts, discovery downloads and legacy fragment links. Stop an existing docs preview before
 running this gate so its server cannot mask a stale build. The focused model
 spec is `test/modules/docs-site.test.mjs` and runs in both Node and Bun tiers.
 
@@ -66,3 +68,25 @@ The independently hosted status site retains its generated API preview until
 a canonical documentation hosting URL is configured. A root-relative
 `/docs/` link there would otherwise point at the status site's own origin,
 whose output does not contain this documentation artifact.
+
+## Agent-facing outputs: evaluation
+
+The build emits `/docs/api.json` (the generated API model, version, source
+revision and member URLs) and `/docs/llms.txt` (an origin-relative discovery
+index). Both are linked from the docs and require no client execution. JSON
+preserves structured signatures, parameters, returns, errors and aliases;
+HTML member pages preserve formatted contracts and source links. The text
+index helps a tool choose a member without downloading the continuous page.
+These files are generated, not additional places to author API contracts.
+
+This is a pipeline evaluation, not evidence of better agent performance.
+JSON is precise but includes the entire API; the text index is small but
+requires another fetch for a contract. Individual HTML pages are targeted but
+include the navigation shell. A future comparison should use fixed tasks
+(API lookup, overload selection, alias lookup, and a deliberately unsupported
+v3 call), score correct citations and runnable solutions, and measure bytes,
+requests and task success against the continuous reference alone. No such
+agent benchmark has been run and no `llms.txt` standard compliance is claimed.
+No public origin is configured yet, so URLs remain relative and the build does
+not claim a deployed canonical URL or submit a sitemap. Static indexes and
+links expose every member to crawlers. Landing-page changes remain separate.

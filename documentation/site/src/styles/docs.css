@@ -106,3 +106,15 @@ nav.sidebar .top-level > li > details > summary.entry-title:hover {
   line-height: 1.7;
 }
 .sl-markdown-content .contract-signature code { font-size: inherit; background: none; padding: 0; }
+
+/* Signatures share the status renderer's highlighted HTML, including type
+   links. Use GitHub's light/dark token palette for the active docs theme. */
+.sl-markdown-content .contract-signature { --sig-keyword: #d73a49; --sig-type: #005cc5; --sig-title: #6f42c1; --sig-string: #032f62; --sig-comment: #586069; }
+:root[data-theme="dark"] .sl-markdown-content .contract-signature { --sig-keyword: #ff7b72; --sig-type: #79c0ff; --sig-title: #d2a8ff; --sig-string: #a5d6ff; --sig-comment: #8b949e; }
+.sl-markdown-content .contract-signature :is(.hljs-keyword, .hljs-literal) { color: var(--sig-keyword); }
+.sl-markdown-content .contract-signature :is(.hljs-built_in, .hljs-type, .hljs-number) { color: var(--sig-type); }
+.sl-markdown-content .contract-signature .hljs-title { color: var(--sig-title); }
+.sl-markdown-content .contract-signature .hljs-string { color: var(--sig-string); }
+.sl-markdown-content .contract-signature .hljs-comment { color: var(--sig-comment); }
+.sl-markdown-content .contract-signature code a { color: inherit; }
+.sl-markdown-content .call-form-title code { font-size: inherit; }

@@ -246,9 +246,11 @@ export function buildHierarchy(narrative, memberPages, api) {
         /<h([2-6])\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g,
       ),
     ]
-      .filter((match) => !match[0].includes('class="call-form-title"'))
+      .filter((match) => !match[2].startsWith('member-'))
       .map((match) => ({
-        depth: Number(match[1]),
+        depth:
+          Number(match[1]) -
+          (match[0].includes('class="call-form-title"') ? 1 : 0),
         slug: encodeURIComponent(match[2]),
         text: match[3]
           .replace(/<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, '')

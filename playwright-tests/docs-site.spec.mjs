@@ -130,10 +130,10 @@ test('typed contracts have working permalinks, expanded groups and narrow tables
       await page.goto('http://127.0.0.1:3336/docs/core/viewport/');
       const pan = page.locator('article[id="cy.pan"]');
       await expect(pan.locator('.call-form-label').first()).toHaveText(
-        'Get the pan position',
+        'cy.pan()',
       );
       await expect(pan.locator('.call-form-label').nth(1)).toHaveText(
-        'Set the pan position',
+        'cy.pan(pan)',
       );
       const permalink = pan.getByRole('link', {
         name: 'Permalink to cy.pan',
@@ -384,10 +384,10 @@ test('Core and Collection expose full contracts and member links in the native R
     await expect(page.locator('article.member')).toHaveCount(expected.length);
     for (const member of expected)
       await expect(
-        page.locator(`starlight-toc a[href="#member-${member.name}"]`),
+        page.locator(`starlight-toc a[href="#${member.calls[0].slug}"]`),
       ).toHaveCount(1);
     const name = id === 'core' ? 'cy.zoom' : 'eles.dijkstra';
-    await page.locator(`starlight-toc a[href="#member-${name}"]`).click();
+    await page.locator(`starlight-toc a[href="#${name}-call-1"]`).click();
     await expect(page.locator(`article.member[id="${name}"]`)).toBeInViewport();
     await expect(
       page.locator(`article.member[id="${name}"] .format`).first(),
@@ -406,7 +406,7 @@ test('guide anchors, member links and continuous compatibility remain reachable'
   await expect(
     page.locator('h2[id="core/pan-zoom-fit-and-bounds"]'),
   ).toBeInViewport();
-  await page.locator('starlight-toc a[href="#member-cy.zoom"]').click();
+  await page.locator('starlight-toc a[href="#cy.zoom-call-1"]').click();
   await expect(page.locator('article.member[id="cy.zoom"]')).toBeInViewport();
   await page.goto('/docs/#cy.zoom');
   await expect(page.locator('[id="cy.zoom"]')).toBeVisible();
@@ -851,7 +851,7 @@ test('reviewed navigation, compact call forms and section hierarchy work on desk
           'starlight-toc a[href="#topic-collection-traversing-edges"]',
         );
         const child = page.locator(
-          'starlight-toc a[href="#member-eles.edgesWith"]',
+          'starlight-toc a[href="#eles.edgesWith-call-1"]',
         );
         expect((await child.locator('span').boundingBox()).x).toBeGreaterThan(
           (await parent.locator('span').boundingBox()).x,
@@ -896,26 +896,14 @@ test('reviewed navigation, compact call forms and section hierarchy work on desk
         await page.getByRole('button', { name: 'Menu', exact: true }).click();
       await page.goto('/docs/api/eles.data/');
       const member = page.locator('article.member');
-      expect(
-        await member
-          .locator('.contract-signature code')
-          .evaluateAll((elements) =>
-            elements.map((el) => el.textContent.split('// ts sig:')[0].trim()),
-          ),
-      ).toEqual([
+      await expect(member.locator('.call-form-label')).toHaveText([
         'ele.data()',
         'ele.data(key)',
         'eles.data(key, value)',
         'eles.data(patch)',
       ]);
-      await expect(member.locator('.call-form-label')).toHaveText([
-        'Get all data',
-        'Get data by key',
-        'Set data by key',
-        'Set several data fields',
-      ]);
       await expect(member.locator('.contract-signature').first()).toContainText(
-        '// ts sig:',
+        '// Get all data',
       );
       await expect(member.locator('.contract-signature').first()).toContainText(
         'ele.data()',
@@ -953,8 +941,8 @@ test('section permalinks and compact typed contracts remain available without Ja
       .click();
     await expect(page).toHaveURL(/#topic-collection-traversing-edges$/);
     await expect(
-      page.locator('article[id="eles.edgesWith"] .contract-signature pre'),
-    ).toContainText('eles.edgesWith(others)');
+      page.locator('article[id="eles.edgesWith"] .call-form-label'),
+    ).toHaveText('eles.edgesWith(others)');
     await expect(
       page.locator('article[id="eles.connectedEdges"] .contract-signature pre'),
     ).toContainText('FilterLike');
@@ -1026,30 +1014,111 @@ test('sidebar rows fill the viewport and inline types inherit their code size', 
   await page.screenshot({ path: '/tmp/docs-review4-compound.png' });
 });
 
-test('distinct calls have body permalinks and one RHS method entry', async ({
-  page,
+test('call signatures have syntax colors, descriptive comments and RHS permalinks on every reference surface', async ({
+  browser,
 }) => {
-  await page.goto('/docs/collection/data/');
-  const article = page.locator('article[id="eles.data"]');
-  await expect(article.locator('.call-form-title')).toHaveCount(4);
-  await expect(
-    page.locator('starlight-toc a[href="#member-eles.data"]'),
-  ).toHaveCount(1);
-  await expect(
-    page.locator('starlight-toc a[href*="eles.data-call-"]'),
-  ).toHaveCount(0);
-  await article
-    .getByRole('link', { name: 'Permalink to Get data by key', exact: true })
-    .click();
-  await expect(page).toHaveURL(/#eles.data-call-2$/);
-  await expect(article.locator('.contract-signature').nth(1)).toContainText(
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 1000 },
+  });
+  const page = await context.newPage();
+  const calls = [
+    'ele.data()',
     'ele.data(key)',
-  );
-  await expect(article.locator('.contract-signature').nth(1)).toContainText(
-    'Built-in field',
-  );
-  await expect(article.locator('.contract-signature').nth(1)).toContainText(
-    'Application field',
-  );
-  await page.screenshot({ path: '/tmp/docs-review4-call-forms.png' });
+    'eles.data(key, value)',
+    'eles.data(patch)',
+  ];
+  try {
+    for (const path of [
+      '/docs/api/eles.data/',
+      '/docs/collection/data/',
+      '/docs/',
+    ]) {
+      await page.goto(path);
+      const article = page.locator('article[id="eles.data"]');
+      if (process.env.DOCS_SITE_BROWSER_CONTROL === 'signature-titles')
+        await article.locator('.call-form-label').evaluateAll((elements) =>
+          elements.forEach((el) => {
+            el.textContent = 'Get all data';
+          }),
+        );
+      await expect(article.locator('.call-form-label')).toHaveText(calls);
+      for (const [index, call] of calls.entries()) {
+        const anchor = `eles.data-call-${index + 1}`;
+        if (process.env.DOCS_SITE_BROWSER_CONTROL === 'signature-toc')
+          await page
+            .locator(`starlight-toc a[href="#${anchor}"]`)
+            .evaluateAll((elements) => elements.forEach((el) => el.remove()));
+        const link = page.locator(`starlight-toc a[href="#${anchor}"]`);
+        await expect(link).toHaveText(call);
+        await link.click();
+        await expect(page).toHaveURL(
+          new RegExp(`#eles\\.data-call-${index + 1}$`),
+        );
+        await expect(
+          article.locator('.call-form-title').nth(index),
+        ).toBeInViewport();
+      }
+      const first = article.locator('.contract-signature').first();
+      await expect(first).toContainText('// Get all data\nele.data(): IfTyped');
+      const byKey = article.locator('.contract-signature').nth(1);
+      await expect(byKey).toContainText('Get data by key — Built-in field');
+      await expect(byKey).toContainText('Get data by key — Application field');
+      if (process.env.DOCS_SITE_BROWSER_CONTROL === 'signature-colors')
+        await first.locator('pre').evaluate((el) => {
+          el.textContent = el.textContent;
+        });
+      for (const theme of ['light', 'dark']) {
+        await page.locator('html').evaluate((el, theme) => {
+          el.dataset.theme = theme;
+        }, theme);
+        // Inspect rendered token colors, not just a language class or wrapper.
+        expect(
+          await first
+            .locator('code span')
+            .evaluateAll(
+              (elements) =>
+                new Set(elements.map((el) => getComputedStyle(el).color)).size,
+            ),
+        ).toBeGreaterThan(2);
+      }
+      await first.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: `/tmp/docs-signatures-${path === '/docs/' ? 'continuous' : path.includes('/api/') ? 'member' : 'topic'}.png`,
+      });
+    }
+    // A subject guide and a single-call member exercise the same presentation.
+    for (const path of [
+      '/docs/events/',
+      '/docs/api/eles.id/',
+      '/docs/api/cy.pan/',
+    ]) {
+      await page.goto(path);
+      const article = page.locator(
+        `article[id="${path.includes('events') ? 'event.target' : path.includes('cy.pan') ? 'cy.pan' : 'eles.id'}"]`,
+      );
+      expect(
+        await article.locator('.contract-signature code span').count(),
+      ).toBeGreaterThan(0);
+      if (path.includes('cy.pan'))
+        await expect(
+          article
+            .locator('.contract-signature')
+            .first()
+            .getByRole('link', { name: 'Position', exact: true }),
+        ).toHaveAttribute('href', '/docs/notation/#type-Position');
+      if (path.includes('eles.id'))
+        await expect(
+          page.locator('starlight-toc a').filter({ hasText: /^ele\.id\(\)$/ }),
+        ).toHaveCount(1);
+      for (const heading of await article.locator('.call-form-title').all()) {
+        const anchor = await heading.getAttribute('id');
+        await expect(
+          page.locator(`starlight-toc a[href="#${anchor}"]`),
+        ).toHaveText(await heading.locator('.call-form-label').innerText());
+      }
+    }
+  } finally {
+    await context.close();
+  }
 });

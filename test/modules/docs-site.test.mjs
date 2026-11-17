@@ -101,7 +101,9 @@ describe('the documentation site model', () => {
         'string',
       );
       const signatures = [
-        ...article.matchAll(/class="typescript-signature">([\s\S]*?)<\/span>/g),
+        ...article.matchAll(
+          /class="typescript-signature">([\s\S]*?)<\/span>(?=\n|<\/code>)/g,
+        ),
       ].map((match) =>
         textContent(match[1])
           .replace(/^ele\./, 'eles.')
@@ -118,7 +120,7 @@ describe('the documentation site model', () => {
       ]);
       const calls = [...article.matchAll(/class="call-form"/g)].length;
       expect([...article.matchAll(/class="call-form-title"/g)].length).to.equal(
-        calls > 1 ? calls : 0,
+        calls,
       );
 
       const text = textContent(article);
@@ -364,7 +366,7 @@ describe('the documentation site model', () => {
       );
       expect(
         guide.headings.some(
-          (heading) => heading.slug === `member-${member.name}`,
+          (heading) => decode(heading.slug) === member.calls[0].slug,
         ),
         member.name,
       ).to.equal(true);
@@ -381,7 +383,7 @@ describe('the documentation site model', () => {
     expect(
       site.guides
         .find((g) => g.id === 'core/graph-manipulation')
-        .headings.some((h) => h.text === 'cy.add()'),
+        .headings.some((h) => h.text === 'cy.add(input)'),
     ).to.equal(true);
   });
 
@@ -517,11 +519,34 @@ describe('reviewed reference layout and current contracts', () => {
 });
 
 describe('distinct call forms', () => {
+  it('includes every call signature in guide and continuous reference navigation', () => {
+    for (const member of site.memberPages) {
+      const forms = [
+        ...member.html.matchAll(
+          /class="call-form-title" id="([^"]+)"[\s\S]*?<code class="call-form-label">([^<]+)<\/code>/g,
+        ),
+      ];
+      const guide = site.guides.find(
+        (guide) => guide.id === guideId(member.topic),
+      );
+      for (const [, anchor, label] of forms) {
+        expect(
+          guide.headings.find((heading) => decode(heading.slug) === anchor)
+            ?.text,
+          `${member.name}: guide call link`,
+        ).to.equal(decode(label));
+        expect(
+          site.api.toc.find((heading) => heading.slug === anchor)?.text,
+          `${member.name}: reference call link`,
+        ).to.equal(decode(label));
+      }
+    }
+  });
   const calls = (name) =>
     [
       ...site.memberPages
         .find((page) => page.name === name)
-        .html.matchAll(/<code class="language-ts">([^<]*?)\n\n/g),
+        .html.matchAll(/<code class="call-form-label">([^<]*?)<\/code>/g),
     ].map((match) => decode(match[1]));
   it('groups built-in and application keys under one single-element data read', () => {
     expect(calls('eles.data')).to.eql([
@@ -533,8 +558,8 @@ describe('distinct call forms', () => {
     const html = site.memberPages.find(
       (page) => page.name === 'eles.data',
     ).html;
-    expect(html).to.contain('// Built-in field');
-    expect(html).to.contain('// Application field');
+    expect(html).to.contain('— Built-in field');
+    expect(html).to.contain('— Application field');
     expect(
       [...html.matchAll(/class="call-form-title" id="([^"]+)"/g)].length,
     ).to.equal(4);

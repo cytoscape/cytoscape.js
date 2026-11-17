@@ -9,7 +9,7 @@
 // publish a stale artifact from a previous build.
 import { esc } from '../theme.mjs';
 import { memberForms } from './api-forms.mjs';
-import { renderMarkdown, slugify } from './markdown.mjs';
+import { highlightCode, renderMarkdown, slugify } from './markdown.mjs';
 
 /**
  * Member prose is markdown (round 26's convention is that the doc comment *is*
@@ -73,24 +73,27 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
   const formats = groups
     .map((group, groupIndex) => {
       const typeContent = (value) =>
-        esc(value ?? '').replace(/\b[A-Za-z_$][\w$]*\b/g, (name) => {
-          const href =
-            ctx.typeLinks?.[name] ??
-            (ctx.typeNames?.has(name) ? `/docs/notation/#type-${name}` : null);
-          return href ? `<a href="${esc(href)}">${name}</a>` : name;
-        });
+        highlightCode(value ?? '', 'ts').replace(
+          /(<[^>]+>)|\b[A-Za-z_$][\w$]*\b/g,
+          (name, tag) => {
+            if (tag) return tag;
+            const href =
+              ctx.typeLinks?.[name] ??
+              (ctx.typeNames?.has(name)
+                ? `/docs/notation/#type-${name}`
+                : null);
+            return href ? `<a href="${esc(href)}">${name}</a>` : name;
+          },
+        );
       const signatures = group.variants
         .map(
           (variant) =>
-            `${variant.label && group.variants.length > 1 ? `// ${variant.label}\n` : ''}<span class="typescript-signature">${typeContent(variant.signature)}</span>`,
+            `<span class="hljs-comment">// ${esc(group.title)}${variant.label && group.variants.length > 1 ? ` — ${esc(variant.label)}` : ''}</span>\n<span class="typescript-signature">${typeContent(variant.signature)}</span>`,
         )
         .join('\n\n');
       const anchor = `${fn.name}-call-${groupIndex + 1}`;
-      const heading =
-        groups.length > 1
-          ? `<h6 class="call-form-title" id="${esc(anchor)}"><a class="anchor" href="#${esc(anchor)}" aria-label="Permalink to ${esc(group.title)}">#</a><span class="call-form-label">${esc(group.title)}</span></h6>`
-          : '';
-      const call = `<div class="contract-signature"><pre class="signature-block"><code class="language-ts">${esc(group.call)}\n\n// ts sig:\n${signatures}</code></pre></div>`;
+      const heading = `<h6 class="call-form-title" id="${esc(anchor)}"><a class="anchor" href="#${esc(anchor)}" aria-label="Permalink to ${esc(group.call)}">#</a><code class="call-form-label">${esc(group.call)}</code></h6>`;
+      const call = `<div class="contract-signature"><pre class="signature-block"><code class="hljs language-ts">${signatures}</code></pre></div>`;
       const contracts = group.variants
         .map(({ format, index }) => {
           const args = format.args ?? [];
@@ -249,4 +252,5 @@ h1.ns { font-size: 22px; margin: 40px 0 4px; }
 .tag p { display: inline; margin: 0; }
 .tag-label { color: var(--ink-2); font-weight: 600; margin-right: 6px; }
 .aliases { font-size: 13px; color: var(--ink-2); }
-.lede { max-width: 82ch; color: var(--ink-2); }`;
+.lede { max-width: 82ch; color: var(--ink-2); }
+.signature-block a { color: inherit; }`;

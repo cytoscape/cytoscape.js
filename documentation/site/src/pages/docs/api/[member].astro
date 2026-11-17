@@ -9,7 +9,7 @@ export function getStaticPaths() {
 }
 const { member } = Astro.props;
 const contractHtml = member.html.replace(/<h5>[\s\S]*?<\/h5>/, '<h2>Signatures and contract</h2>').replace(/<h6\b/g, '<h3').replace(/<\/h6>/g, '</h3>');
-const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }];
+const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }, ...member.calls.map((call) => ({ depth: 3, ...call }))];
 ---
 <StarlightPage frontmatter={{ title: memberTitle(member.name), description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js signatures, parameters and return contract.` }} headings={headings}>
   <DocsBreadcrumbs path={member.path} member={member.name} />

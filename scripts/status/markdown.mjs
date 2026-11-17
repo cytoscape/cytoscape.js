@@ -52,6 +52,11 @@ hljs.registerAliases(['ts'], { languageName: 'typescript' });
 hljs.registerAliases(['sh', 'shell', 'console'], { languageName: 'bash' });
 hljs.registerAliases(['html'], { languageName: 'xml' });
 
+/** Highlight a known source language without guessing unlabelled prose. */
+export function highlightCode(code, language) {
+  return hljs.highlight(code, { language, ignoreIllegals: true }).value;
+}
+
 /**
  * A rooted path into this repo, as the documents spell them.  Anchored at both
  * ends so a code span has to be *only* a path — prose in backticks is not a

@@ -3,9 +3,12 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import DocsContent from '../../components/DocsContent.astro';
 import DocsBrowse from '../../components/DocsBrowse.astro';
 import { getDocsModel } from '../../lib/docs-model.mjs';
-const { topics, api } = getDocsModel();
+const { topics, api, memberPages } = getDocsModel();
 const articles = new Map([...api.html.matchAll(/<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g)].map(([html, name]) => [name, html]));
-const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth: 2, slug: topic.anchor, text: topic.title }));
+const headings = topics.flatMap((topic) => [
+  { depth: Math.min(4, topic.path.length + 1), slug: topic.anchor, text: topic.title },
+  ...topic.members.flatMap((name) => memberPages.find((member) => member.name === name).calls.map((call) => ({ depth: Math.min(5, topic.path.length + 2), ...call }))),
+]);
 ---
 <StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js.' }} headings={headings}>
   <p>Preview · Continuous reference. This reference follows the current implementation. Provisional directions are marked. See <a href="/docs/migration/">Migration</a> for earlier releases.</p>

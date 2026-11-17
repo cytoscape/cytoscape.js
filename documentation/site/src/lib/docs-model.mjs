@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { generate } from '../../../../scripts/docs-generate.mjs';
 import { apiPage } from '../../../../scripts/status/api-page.mjs';
-import { callName } from '../../../../scripts/status/api-forms.mjs';
+import { callName, memberForms } from '../../../../scripts/status/api-forms.mjs';
 import {
   renderMarkdown,
   slugify,
@@ -190,6 +190,13 @@ function apiDocument(model, root, sha) {
         memberIds.set(slugify(`${ns.prefix}-${fn.name}`, slugs), fn.name);
         const title = memberTitle(fn.name, fn.formats[0]?.callable);
         toc.push({ depth: 4, text: title, slug: fn.name });
+        toc.push(
+          ...memberForms(fn, fn.name).map((form, index) => ({
+            depth: 5,
+            text: form.call,
+            slug: `${fn.name}-call-${index + 1}`,
+          })),
+        );
         const unique = [];
         for (const alias of fn.pureAliases ?? []) {
           if (occupied.has(alias)) continue;
@@ -360,6 +367,10 @@ export function getDocsModel() {
           throw new Error(`Missing rendered API contract: ${fn.name}`);
         return {
           name: fn.name,
+          calls: memberForms(fn, fn.name).map((form, index) => ({
+            text: form.call,
+            slug: `${fn.name}-call-${index + 1}`,
+          })),
           summary:
             fn.formats[0]?.descr
               ?.replace(/<[^>]+>/g, '')

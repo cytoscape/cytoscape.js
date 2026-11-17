@@ -36,7 +36,7 @@ export default defineConfig({
         { icon: 'cloudflare', label: 'Cloudflare', href: 'https://www.cloudflare.com/' },
       ],
       sidebar: getDocsModel().sidebar,
-      tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
+      tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 6 },
     }),
   ],
   trailingSlash: 'always',

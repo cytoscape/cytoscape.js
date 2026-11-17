@@ -9,7 +9,10 @@ import {
   buildHierarchy,
   guideId,
 } from '../../documentation/site/src/lib/docs-hierarchy.mjs';
-import { getDocsModel } from '../../documentation/site/src/lib/docs-model.mjs';
+import {
+  getDocsModel,
+  memberTitle,
+} from '../../documentation/site/src/lib/docs-model.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const markdown = new Marked();
@@ -97,27 +100,25 @@ describe('the documentation site model', () => {
       expect(article, `${member.name} has no rendered article`).to.be.a(
         'string',
       );
-      expect(
-        [...article.matchAll(/\bclass="[^"]*\bformat\b/g)].length,
-        `${member.name} lost an overload`,
-      ).to.equal(member.formats.length);
       const signatures = [
-        ...article.matchAll(
-          /\bclass="typescript-signature"[^>]*>([\s\S]*?)<\/p>/g,
-        ),
+        ...article.matchAll(/class="typescript-signature">([\s\S]*?)<\/span>/g),
       ].map((match) =>
         textContent(match[1])
-          .replace(/^TypeScript:/, '')
+          .replace(/^ele\./, 'eles.')
           .replace(/\s+/g, ''),
       );
-
-      expect(signatures, `${member.name} lost its parameter signatures`).to.eql(
-        member.formats.map((format) =>
-          `${member.name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${format.args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}:${arg.type}`).join(',')})` : ''}:${format.returnType}`.replace(
-            /\s+/g,
-            '',
-          ),
+      const expected = member.formats.map((format) =>
+        `${member.name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${format.args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`.replace(
+          /\s+/g,
+          '',
         ),
+      );
+      expect([...new Set(signatures)], member.name).to.have.members([
+        ...new Set(expected),
+      ]);
+      const calls = [...article.matchAll(/class="call-form"/g)].length;
+      expect([...article.matchAll(/class="call-form-title"/g)].length).to.equal(
+        calls > 1 ? calls : 0,
       );
 
       const text = textContent(article);
@@ -232,7 +233,7 @@ describe('the documentation site model', () => {
       ).to.equal(home);
     expect(site.roots).to.include('queries');
     expect(site.roots).not.to.include('selectors');
-    expect(site.roots.at(-1)).to.equal('provisional');
+    expect(site.roots).to.include('migration');
     expect(
       site.topics.find((topic) => topic.id === 'provisional').overview,
     ).to.contain('outside the supported');
@@ -390,7 +391,7 @@ describe('the documentation site model', () => {
     );
 
     expect(authored.length).to.be.at.least(18);
-    expect(site.narrative.length).to.equal(authored.length);
+    expect(site.narrative.length).to.equal(authored.length + 1);
     const html = site.narrative.map((page) => page.html).join('\n');
     const expectedNotices = authored.reduce(
       (count, name) =>
@@ -467,7 +468,7 @@ describe('reviewed introduction and complete reference presentation', () => {
       'license',
     ])
       expect(ids(intro.html)).to.include(`intro/${id}`);
-    expect(links(intro.html)).to.include('/v3/');
+    expect(links(intro.html)).to.include('/docs/migration/');
     expect(links(intro.html)).to.include('https://cytoscapeconsortium.org/');
     expect(links(intro.html)).to.include(
       'https://pubmed.ncbi.nlm.nih.gov/26415722/',
@@ -480,12 +481,80 @@ describe('reviewed introduction and complete reference presentation', () => {
   it('uses actual callability for every member heading', () => {
     for (const member of members) {
       const page = site.memberPages.find((page) => page.name === member.name);
-      const title = member.formats[0].callable
-        ? `${member.name}()`
-        : member.name;
+      const title = memberTitle(member.name, member.formats[0].callable);
       expect(page.html, member.name).to.contain(`<code>${title}</code>`);
     }
     const recipes = site.guides.find((guide) => guide.id === 'recipes');
     expect(links(recipes.html)).to.include('/docs/api/cy.add/');
+  });
+});
+
+// Compare every emitted guide rather than a hand-picked set of examples.
+describe('reviewed reference layout and current contracts', () => {
+  it('contains version comparisons in the migration guide only', () => {
+    for (const guide of site.guides.filter(
+      (guide) => guide.id !== 'migration',
+    )) {
+      const text = textContent(guide.html);
+      expect(text, guide.id).not.to.match(/\bv[34]\b/);
+      expect(guide.html, guide.id).not.to.contain('<aside');
+    }
+    expect(
+      site.guides.find((guide) => guide.id === 'migration').html,
+    ).to.contain('v3');
+  });
+  it('never skips a heading level in a guide table of contents', () => {
+    for (const guide of site.guides) {
+      let previous = 1;
+      for (const heading of guide.headings) {
+        expect(heading.depth, `${guide.id}: ${heading.text}`).to.be.at.most(
+          previous + 1,
+        );
+        previous = heading.depth;
+      }
+    }
+  });
+});
+
+describe('distinct call forms', () => {
+  const calls = (name) =>
+    [
+      ...site.memberPages
+        .find((page) => page.name === name)
+        .html.matchAll(/<code class="language-ts">([^<]*?)\n\n/g),
+    ].map((match) => decode(match[1]));
+  it('groups built-in and application keys under one single-element data read', () => {
+    expect(calls('eles.data')).to.eql([
+      'ele.data()',
+      'ele.data(key)',
+      'eles.data(key, value)',
+      'eles.data(patch)',
+    ]);
+    const html = site.memberPages.find(
+      (page) => page.name === 'eles.data',
+    ).html;
+    expect(html).to.contain('// Built-in field');
+    expect(html).to.contain('// Application field');
+    expect(
+      [...html.matchAll(/class="call-form-title" id="([^"]+)"/g)].length,
+    ).to.equal(4);
+  });
+  it('keeps collection operations plural and distinguishes first-element reads', () => {
+    expect(calls('eles.parent')).to.eql(['eles.parent(criterion?)']);
+    expect(calls('eles.totalDegree')).to.eql([
+      'eles.totalDegree(includeLoops?)',
+    ]);
+    expect(calls('eles.degree')).to.eql(['ele.degree(includeLoops?)']);
+    expect(calls('eles.position')).to.eql([
+      'ele.position()',
+      'ele.position(dim)',
+      'eles.position(position)',
+      'eles.position(dim, value)',
+    ]);
+    expect(calls('eles.removeScratch')).to.eql([
+      'eles.removeScratch()',
+      'eles.removeScratch(namespace)',
+    ]);
+    expect(calls('cy.fit')).to.eql(['cy.fit(eles?, padding?)']);
   });
 });

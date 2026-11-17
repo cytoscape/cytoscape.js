@@ -1,6 +1,6 @@
 # Animations
 
-v4 animations start immediately and have no queue. Animations on disjoint
+Animations start immediately and have no queue. Animations on disjoint
 channels can run together. When a new animation overlaps a running animation's
 channels, the older one stops in place, its values freeze, and the new tween
 captures from those values. To sequence work, wait for a handle's promise and
@@ -42,8 +42,7 @@ exact target shape and which channels apply to nodes, edges, parents or core.
 Easing is declarative: use the documented named forms, a CSS `cubic-bezier(… )`
 or `linear(… )`, or a `spring( bounce )` specification. Easing callback
 functions are rejected so animation curves do not depend on whether a run is
-offloaded to a GPU. Colors interpolate in OKLab, which differs from v3's
-channel-wise sRGB interpolation.
+offloaded to a GPU. Colors interpolate in OKLab.
 
 ## Differences from v3
 

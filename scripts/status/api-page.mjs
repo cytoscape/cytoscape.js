@@ -8,6 +8,7 @@
 // not by reading `build/docs/api.json` — so `npm run status` cannot silently
 // publish a stale artifact from a previous build.
 import { esc } from '../theme.mjs';
+import { memberForms } from './api-forms.mjs';
 import { renderMarkdown, slugify } from './markdown.mjs';
 
 /**
@@ -68,16 +69,9 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
       ? fn.name
       : `${prefix}.${fn.name}`;
 
-  const formats = (fn.formats ?? [])
-    .map((format) => {
-      const args = format.args ?? [];
-      const name = format.name ?? sig;
-      const signature =
-        format.callable === undefined
-          ? args.length
-            ? `${name}(${args.map((arg) => arg.name).join(', ')})`
-            : name
-          : `${name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`;
+  const groups = memberForms(fn, sig);
+  const formats = groups
+    .map((group, groupIndex) => {
       const typeContent = (value) =>
         esc(value ?? '').replace(/\b[A-Za-z_$][\w$]*\b/g, (name) => {
           const href =
@@ -85,59 +79,57 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
             (ctx.typeNames?.has(name) ? `/docs/notation/#type-${name}` : null);
           return href ? `<a href="${esc(href)}">${name}</a>` : name;
         });
-      const type = (value) => `<code>${typeContent(value)}</code>`;
-      const rows = (items) =>
-        items
-          .map(
-            (arg) =>
-              `<tr><th scope="row"><code class="parameter-name">${esc(arg.name)}: ${typeContent(arg.type)}${arg.optional ? '<span aria-label="optional">?</span>' : ''}</code>${arg.default !== undefined ? `<span class="parameter-default">Default: ${type(arg.default)}</span>` : ''}</th><td>${prose(arg.descr, ctx)}</td></tr>`,
-          )
-          .join('');
-      const argList = args.length
-        ? `<div class="contract-table"><table><caption>Parameters</caption><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>${rows(args)}</tbody></table></div>${args
-            .filter((arg) => arg.fields?.length)
+      const signatures = group.variants
+        .map(
+          (variant) =>
+            `${variant.label && group.variants.length > 1 ? `// ${variant.label}\n` : ''}<span class="typescript-signature">${typeContent(variant.signature)}</span>`,
+        )
+        .join('\n\n');
+      const anchor = `${fn.name}-call-${groupIndex + 1}`;
+      const heading =
+        groups.length > 1
+          ? `<h6 class="call-form-title" id="${esc(anchor)}"><a class="anchor" href="#${esc(anchor)}" aria-label="Permalink to ${esc(group.title)}">#</a><span class="call-form-label">${esc(group.title)}</span></h6>`
+          : '';
+      const call = `<div class="contract-signature"><pre class="signature-block"><code class="language-ts">${esc(group.call)}\n\n// ts sig:\n${signatures}</code></pre></div>`;
+      const contracts = group.variants
+        .map(({ format, index }) => {
+          const args = format.args ?? [];
+          const typeContent = (value) =>
+            esc(value ?? '').replace(/\b[A-Za-z_$][\w$]*\b/g, (name) => {
+              const href =
+                ctx.typeLinks?.[name] ??
+                (ctx.typeNames?.has(name)
+                  ? `/docs/notation/#type-${name}`
+                  : null);
+              return href ? `<a href="${esc(href)}">${name}</a>` : name;
+            });
+          const type = (value) => `<code>${typeContent(value)}</code>`;
+          const rows = (items) =>
+            items
+              .map(
+                (arg) =>
+                  `<tr><th scope="row"><code class="parameter-name">${esc(arg.name)}: ${typeContent(arg.type)}${arg.optional ? '<span aria-label="optional">?</span>' : ''}</code>${arg.default !== undefined ? `<span class="parameter-default">Default: ${type(arg.default)}</span>` : ''}</th><td>${prose(arg.descr, ctx)}</td></tr>`,
+              )
+              .join('');
+          const argList = args.length
+            ? `<div class="contract-table"><table><caption>Parameters</caption><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>${rows(args)}</tbody></table></div>${args
+                .filter((arg) => arg.fields?.length)
+                .map(
+                  (arg) =>
+                    `<details class="option-fields"><summary>Fields of <code>${esc(arg.name)}</code></summary><div class="contract-table"><table><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>${rows(arg.fields)}</tbody></table></div></details>`,
+                )
+                .join('')}`
+            : '';
+          const examples = (format.examples ?? [])
             .map(
-              (arg) =>
-                `<details class="option-fields"><summary>Fields of <code>${esc(arg.name)}</code></summary><div class="contract-table"><table><thead><tr><th>Name</th><th>Description</th></tr></thead><tbody>${rows(arg.fields)}</tbody></table></div></details>`,
+              (example) =>
+                `<div class="contract-example"><p class="tag-label">Example</p>${prose(example.startsWith('```') ? example : `\`\`\`js\n${example}\n\`\`\``, ctx)}</div>`,
             )
-            .join('')}`
-        : '';
-      const examples = (format.examples ?? [])
-        .map(
-          (example) =>
-            `<div class="contract-example"><p class="tag-label">Example</p>${prose(example.startsWith('```') ? example : `\`\`\`js\n${example}\n\`\`\``, ctx)}</div>`,
-        )
+            .join('');
+          return `<div class="format" data-source-format="${index}">${prose(format.descr, ctx)}${argList}${format.returnType ? `<div class="contract-return"><strong>Returns</strong> ${type(format.returnType)}${prose(format.returns, ctx)}</div>` : ''}${examples}</div>`;
+        })
         .join('');
-      const callArgs = format.callForms ?? [args];
-      const labels = (params) => {
-        const memberName = fn.name.split('.').at(-1);
-        if (['data', 'scratch'].includes(memberName)) {
-          const noun = memberName === 'data' ? 'data' : 'scratch data';
-          return !params.length
-            ? `Get all ${noun}`
-            : params.length > 1
-              ? `Set ${noun} by key`
-              : params[0].name === 'key' || params[0].name === 'ns'
-                ? `Get ${noun} by key`
-                : `Set several ${noun} fields`;
-        }
-        if (memberName === 'pan')
-          return !params.length
-            ? 'Get the pan position'
-            : 'Set the pan position';
-        return (format.descr ?? '')
-          .replace(/[`*_]/g, '')
-          .split(/\n\s*\n|\.\s|\.$/)[0]
-          .replace(/\s+/g, ' ')
-          .trim();
-      };
-      const calls = callArgs
-        .map(
-          (params) =>
-            `<div class="call-form">${fn.formats.length > 1 || callArgs.length > 1 ? `<p class="overload-label">${esc(labels(params))}</p>` : ''}<p class="signature"><code>${esc(name)}${format.callable === false ? '' : `(${params.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}`).join(', ')})`}</code></p></div>`,
-        )
-        .join('');
-      return `<div class="format">${calls}<p class="typescript-signature"><span>TypeScript:</span> <code>${typeContent(signature)}</code></p>${prose(format.descr, ctx)}${argList}${format.returnType ? `<div class="contract-return"><strong>Returns</strong> ${type(format.returnType)}${prose(format.returns, ctx)}</div>` : ''}${examples}</div>`;
+      return `<section class="call-form">${heading}${call}${contracts}</section>`;
     })
     .join('');
 

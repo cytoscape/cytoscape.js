@@ -1,6 +1,6 @@
 # Styling
 
-v4 styles a graph with one structured sheet, not a list of selector rules.
+Style a graph with one structured sheet, not a list of selector rules.
 The sheet is a plain object whose optional group blocks are `nodes`, `edges`,
 `parents`, `core` and `bypasses`. Node and edge blocks contain property/value
 pairs. A full `cy.style(sheet)` installs the sheet and replaces the previous
@@ -47,8 +47,7 @@ A case mapper checks its clauses in order. A `when` can contain data tests,
 state such as `selected`, or structural conditions such as `parent`; an array
 of conditions is ANDed. The first matching `then` supplies the property, with
 `else`, `fallback` or the channel default as the final value. Missing data
-fails its comparisons. This declarative form is the replacement for v3 style
-functions and selector blocks: values can be inspected, serialized, refreshed
+fails its comparisons. With this declarative form, values can be inspected, serialized, refreshed
 and evaluated on supported GPU paths without executing application closures
 per element.
 
@@ -83,7 +82,7 @@ control.
 
 The exact supported property/group matrix, literal defaults and accepted
 values are in [the style property reference](style-properties.md). A property
-familiar from CSS or v3 is not necessarily accepted on every group. Node
+familiar from CSS is not necessarily accepted on every group. Node
 `width`, `height`, edge `width`, compound `padding` and `font-size` affect
 geometry; changing them updates dependent bounds and rendered geometry as part
 of style application.
@@ -149,7 +148,7 @@ and `transition-timing-function` configure transitions when a style change
 updates a listed channel. The transitionable set matches `animate()`'s
 supported geometry and paint channels. Animations start immediately; there is
 no queue, and an overlapping animation replaces the older one on the same
-channels. Colors interpolate in OKLab, unlike v3's channel-wise sRGB tween.
+channels. Colors interpolate in OKLab.
 See [animations](animations.md) for handles, easing and sequence patterns.
 
 See the [style property reference](style-properties.md) for all supported

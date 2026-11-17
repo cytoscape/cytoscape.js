@@ -2,7 +2,7 @@
 
 ## Package and runtime
 
-The v4 preview is currently `4.0.0-unstable` and has not been published to
+The preview is currently `4.0.0-unstable` and has not been published to
 npm. Use a local build of this repository to try it. The import examples
 below assume your project resolves `cytoscape` to that local package.
 

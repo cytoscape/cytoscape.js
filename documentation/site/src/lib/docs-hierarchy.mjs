@@ -50,7 +50,7 @@ export function buildHierarchy(narrative, memberPages, api) {
   }
   const fragments = [];
   for (const page of narrative) {
-    const starts = [...page.html.matchAll(/<h[3-4]\b[^>]*id="([^"]+)"[^>]*>/g)];
+    const starts = [...page.html.matchAll(/<h[3-6]\b[^>]*id="([^"]+)"[^>]*>/g)];
     const parts = [
       { id: page.id, start: 0, end: starts[0]?.index ?? page.html.length },
       ...starts.map((match, index) => ({
@@ -60,7 +60,9 @@ export function buildHierarchy(narrative, memberPages, api) {
       })),
     ];
     for (const part of parts) {
-      const home = proseHomes[part.id];
+      const home =
+        proseHomes[part.id] ??
+        (part.id.startsWith('migration/') ? 'migration' : undefined);
       if (!byId.has(home))
         throw new Error(`Unmapped prose fragment: ${part.id} -> ${home}`);
       const fragment = {
@@ -94,6 +96,10 @@ export function buildHierarchy(narrative, memberPages, api) {
   );
   for (const member of memberPages) {
     anchors.set(member.name, `/docs/api/${member.slug}/#${member.name}`);
+    for (const [, anchor] of member.html.matchAll(
+      /class="call-form-title" id="([^"]+)"/g,
+    ))
+      anchors.set(anchor, `/docs/api/${member.slug}/#${anchor}`);
     for (const [, alias] of member.html.matchAll(
       /class="alias-anchor" id="([^"]+)"/g,
     ))
@@ -166,9 +172,22 @@ export function buildHierarchy(narrative, memberPages, api) {
           /<(\/?)[hH]([3-6])\b/g,
           (_, close, depth) => `<${close}h${Number(depth) - 1}`,
         );
-        const topicLevel = Math.min(5, topic.path.length - root.path.length + 1);
-        const needsHeading =
-          topic.parent && topic.id !== id && !/<h[2-6]\b/.test(prose);
+        const topicLevel = Math.min(
+          5,
+          topic.path.length - root.path.length + 1,
+        );
+        // A topic's position in the manifest owns its depth. Authored source
+        // headings often start at h2 even when moved into a nested topic.
+        const firstHeading = /<h([2-6])\b/.exec(prose);
+        if (topic.id !== id && firstHeading) {
+          const offset = topicLevel - Number(firstHeading[1]);
+          prose = prose.replace(
+            /<(\/?)h([2-6])\b/g,
+            (_, close, depth) =>
+              `<${close}h${Math.min(6, Number(depth) + offset)}`,
+          );
+        }
+        const needsHeading = topic.parent && topic.id !== id && !firstHeading;
         const heading = needsHeading
           ? `<h${topicLevel} id="${topic.anchor}">${esc(topic.title)}</h${topicLevel}>`
           : `<span id="${topic.anchor}"></span>`;
@@ -189,13 +208,34 @@ export function buildHierarchy(narrative, memberPages, api) {
             const level = Math.min(6, topicLevel + 1);
             return html
               .replace(/<h5>/, `<h${level} id="member-${esc(name)}">`)
-              .replace('</h5>', `</h${level}>`);
+              .replace('</h5>', `</h${level}>`)
+              .replace(/<h6\b/g, `<h${Math.min(6, level + 1)}`)
+              .replace(/<\/h6>/g, `</h${Math.min(6, level + 1)}>`);
           })
           .join('\n');
         return `${heading}${prose}${contracts ? `<div data-pagefind-ignore>${contracts}</div>` : ''}`;
       })
       .join('\n');
     let finalHtml = html;
+    const movedSources = {
+      queries: 'selectors',
+      style: 'style-properties',
+      layouts: 'layout-options',
+      animations: 'animations',
+    };
+    const movedFragments = fragments.filter(
+      (fragment) =>
+        fragment.source === movedSources[id] &&
+        guideId(fragment.topic) === 'migration',
+    );
+    const movedTargets = Object.fromEntries(
+      movedFragments.map((fragment) => [
+        fragment.id,
+        `/docs/migration/#${fragment.id}`,
+      ]),
+    );
+    if (movedFragments.length)
+      finalHtml += `<details><summary>Moved sections</summary>${movedFragments.map((fragment) => `<p id="${esc(fragment.id)}"><a href="/docs/migration/#${esc(fragment.id)}">Migration guide</a></p>`).join('')}</details>`;
     if (['core', 'collection'].includes(id)) {
       finalHtml += `<h2 id="function-categories">Function categories</h2><ul>${root.children.map((child) => `<li><a href="${byId.get(child).url}">${esc(byId.get(child).title)}</a> — ${esc(byId.get(child).overview)}</li>`).join('')}</ul>`;
       const moved = ordered.filter((topic) => topic.id.startsWith(`${id}/`));
@@ -205,11 +245,15 @@ export function buildHierarchy(narrative, memberPages, api) {
       ...finalHtml.matchAll(
         /<h([2-6])\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g,
       ),
-    ].map((match) => ({
-      depth: Number(match[1]),
-      slug: encodeURIComponent(match[2]),
-      text: match[3].replace(/<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, ''),
-    }));
+    ]
+      .filter((match) => !match[0].includes('class="call-form-title"'))
+      .map((match) => ({
+        depth: Number(match[1]),
+        slug: encodeURIComponent(match[2]),
+        text: match[3]
+          .replace(/<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, '')
+          .replace(/<[^>]+>/g, ''),
+      }));
     return {
       id,
       title: root.title,
@@ -237,7 +281,7 @@ export function buildHierarchy(narrative, memberPages, api) {
                 ]),
               ]),
           )
-        : {},
+        : movedTargets,
       headings,
     };
   });
@@ -258,7 +302,7 @@ export function buildHierarchy(narrative, memberPages, api) {
           }
         : { label: root.title, link: root.url };
     }),
-    { label: 'v3 archive', link: '/v3/' },
+    { label: 'Archive', link: '/v3/' },
   ];
   return {
     guides,

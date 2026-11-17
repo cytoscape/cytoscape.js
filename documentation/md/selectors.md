@@ -1,6 +1,6 @@
 # Queries instead of selectors
 
-v4 has no selector-string grammar. Pass a structured query object or a
+There is no selector-string grammar. Pass a structured query object or a
 predicate function to `cy.elements()`, `cy.nodes()`, `cy.edges()`,
 `cy.filter()` or `eles.filter()`. A query is validated and unknown keys throw;
 a predicate is called for each element and can contain arbitrary application

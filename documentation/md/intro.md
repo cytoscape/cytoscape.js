@@ -23,7 +23,7 @@ collection, so the same methods work on one element or many. Begin with
 | Language and types | JavaScript package with TypeScript declarations. |
 | License | [MIT](../../LICENSE), including commercial use under its terms. |
 
-These pages describe the v4 preview. Its package version is
+These pages describe the preview. Its package version is
 `4.0.0-unstable`; see [Releases](#releases) for published distributions and
 [Supported environments](environments.md) for measured runtime requirements.
 Graph reads and writes are synchronous; methods returning promises explain
@@ -74,18 +74,7 @@ Find published versions and release notes in
 [GitHub releases](https://github.com/cytoscape/cytoscape.js/releases), and
 package distribution tags on [npm](https://www.npmjs.com/package/cytoscape).
 Use documentation matching the version installed in your application.
-This checkout documents an unreleased v4 preview; the
-[v3 archive](/v3/) remains available for released v3 applications.
-
-<aside class="version-aside" aria-label="Differences from v3">
-
-**Coming from v3?** v4 uses query objects or predicates instead of selector
-strings, structured stylesheets instead of selector blocks, and immediate
-animations instead of queues. Layout extensions are passed directly to the
-layout method. Removed elements cannot be restored. Read the
-[migration guide](../../MIGRATING.md) before porting an application.
-
-</aside>
+This checkout documents an unreleased preview. See [Migration](/docs/migration/) for changes from earlier releases and archived documentation.
 
 ## Citation
 
@@ -132,10 +121,3 @@ It permits use, modification and redistribution, including in commercial
 applications, subject to its notice requirements. The software is provided
 without warranty. Consult the license shipped with the version you use;
 separately installed extensions and other packages have their own licenses.
-
-<!-- Intro section lineage: frozen v3/documentation/md/intro.md.
-     Project/adoption: https://js.cytoscape.org/ and official repository README.
-     Publications/funding: PubMed 26415722 and 36645249.
-     Consortium: https://cytoscapeconsortium.org/ linked by https://cytoscape.org/.
-     Checked 2026-11-17. Preview capabilities, version and MIT terms use this
-     checkout's source, package.json and LICENSE, not v3 capability claims. -->

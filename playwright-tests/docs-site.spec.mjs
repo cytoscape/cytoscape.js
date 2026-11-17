@@ -129,10 +129,10 @@ test('typed contracts have working permalinks, expanded groups and narrow tables
     try {
       await page.goto('http://127.0.0.1:3336/docs/core/viewport/');
       const pan = page.locator('article[id="cy.pan"]');
-      await expect(pan.locator('.overload-label').first()).toHaveText(
+      await expect(pan.locator('.call-form-label').first()).toHaveText(
         'Get the pan position',
       );
-      await expect(pan.locator('.overload-label').nth(1)).toHaveText(
+      await expect(pan.locator('.call-form-label').nth(1)).toHaveText(
         'Set the pan position',
       );
       const permalink = pan.getByRole('link', {
@@ -455,6 +455,7 @@ test('every individual API page carries its complete current contract', async ({
         const text = (source) => {
           const doc = new DOMParser().parseFromString(source, 'text/html');
           const article = doc.querySelector('article.member');
+          article.querySelector('h2, h5')?.remove();
           for (const node of article.querySelectorAll('button, script, style'))
             node.remove();
           const code = [...article.querySelectorAll('pre')].map(
@@ -575,7 +576,7 @@ test('Queries and landing page share usable neutral styling', async ({
 }) => {
   await page.goto('/docs/queries/');
   await expect(page.locator('.sl-markdown-content table')).toHaveCount(2);
-  await expect(page.locator('aside.version-aside').first()).toBeVisible();
+  await expect(page.locator('main aside')).toHaveCount(0);
   await page.screenshot({ path: '/tmp/docs-refined-queries.png' });
   await page.goto('/');
   await expect(
@@ -773,7 +774,7 @@ test('introduction has project context and consistent public headings across for
   await expect(
     page.locator('main a[href="https://cytoscapeconsortium.org/"]'),
   ).toHaveCount(1);
-  await expect(page.locator('main a[href="/v3/"]')).toHaveCount(1);
+  await expect(page.locator('main a[href="/docs/migration/"]')).toHaveCount(2);
   await expect(
     page.locator('main a[href="https://pubmed.ncbi.nlm.nih.gov/26415722/"]'),
   ).toHaveCount(3);
@@ -895,34 +896,29 @@ test('reviewed navigation, compact call forms and section hierarchy work on desk
         await page.getByRole('button', { name: 'Menu', exact: true }).click();
       await page.goto('/docs/api/eles.data/');
       const member = page.locator('article.member');
-      await expect(member.locator('.signature')).toHaveText([
-        'eles.data()',
-        'eles.data(key)',
-        'eles.data(key)',
+      expect(
+        await member
+          .locator('.contract-signature code')
+          .evaluateAll((elements) =>
+            elements.map((el) => el.textContent.split('// ts sig:')[0].trim()),
+          ),
+      ).toEqual([
+        'ele.data()',
+        'ele.data(key)',
         'eles.data(key, value)',
         'eles.data(patch)',
       ]);
-      await expect(member.locator('.overload-label')).toHaveText([
+      await expect(member.locator('.call-form-label')).toHaveText([
         'Get all data',
-        'Get data by key',
         'Get data by key',
         'Set data by key',
         'Set several data fields',
       ]);
-      expect(
-        await member
-          .locator('.typescript-signature')
-          .first()
-          .evaluate((element) =>
-            parseFloat(getComputedStyle(element).fontSize),
-          ),
-      ).toBeLessThan(
-        await member
-          .locator('.signature')
-          .first()
-          .evaluate((element) =>
-            parseFloat(getComputedStyle(element).fontSize),
-          ),
+      await expect(member.locator('.contract-signature').first()).toContainText(
+        '// ts sig:',
+      );
+      await expect(member.locator('.contract-signature').first()).toContainText(
+        'ele.data()',
       );
       await page.screenshot({ path: `/tmp/docs-review3-${width}.png` });
       if (width === 390) {
@@ -957,10 +953,10 @@ test('section permalinks and compact typed contracts remain available without Ja
       .click();
     await expect(page).toHaveURL(/#topic-collection-traversing-edges$/);
     await expect(
-      page.locator('article[id="eles.edgesWith"] .signature'),
-    ).toHaveText('eles.edgesWith(others)');
+      page.locator('article[id="eles.edgesWith"] .contract-signature pre'),
+    ).toContainText('eles.edgesWith(others)');
     await expect(
-      page.locator('article[id="eles.connectedEdges"] .typescript-signature'),
+      page.locator('article[id="eles.connectedEdges"] .contract-signature pre'),
     ).toContainText('FilterLike');
   } finally {
     await context.close();
@@ -1001,4 +997,59 @@ test('theme button changes colors and persists across navigation and reload', as
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('sidebar rows fill the viewport and inline types inherit their code size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/docs/collection/compound/');
+  const sidebar = page.locator('#starlight__sidebar');
+  expect(
+    (await sidebar.boundingBox()).y + (await sidebar.boundingBox()).height,
+  ).toBeCloseTo(900, 0);
+  const summary = sidebar.locator('summary').filter({ hasText: 'Core' });
+  const before = await summary.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await summary.hover();
+  expect(
+    await summary.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).not.toBe(before);
+  for (const link of await page
+    .locator('article[id="eles.parent"] code a')
+    .all()) {
+    expect(await link.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+      await link.evaluate((el) => getComputedStyle(el.parentElement).fontSize),
+    );
+  }
+  await page.screenshot({ path: '/tmp/docs-review4-compound.png' });
+});
+
+test('distinct calls have body permalinks and one RHS method entry', async ({
+  page,
+}) => {
+  await page.goto('/docs/collection/data/');
+  const article = page.locator('article[id="eles.data"]');
+  await expect(article.locator('.call-form-title')).toHaveCount(4);
+  await expect(
+    page.locator('starlight-toc a[href="#member-eles.data"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('starlight-toc a[href*="eles.data-call-"]'),
+  ).toHaveCount(0);
+  await article
+    .getByRole('link', { name: 'Permalink to Get data by key', exact: true })
+    .click();
+  await expect(page).toHaveURL(/#eles.data-call-2$/);
+  await expect(article.locator('.contract-signature').nth(1)).toContainText(
+    'ele.data(key)',
+  );
+  await expect(article.locator('.contract-signature').nth(1)).toContainText(
+    'Built-in field',
+  );
+  await expect(article.locator('.contract-signature').nth(1)).toContainText(
+    'Application field',
+  );
+  await page.screenshot({ path: '/tmp/docs-review4-call-forms.png' });
 });

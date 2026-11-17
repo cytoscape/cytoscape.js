@@ -1,6 +1,6 @@
 # Layout options
 
-This reference describes the ten built-in v4 layouts and their current
+This reference describes the ten built-in layouts and their current
 options. The type surface is in
 [src/public-types.mts](../../src/public-types.mts); defaults and behavior are
 checked against each implementation under

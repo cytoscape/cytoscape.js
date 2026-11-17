@@ -10,7 +10,7 @@ interface Props {
 
 const {
   title = 'Cytoscape.js — Graph analysis and visualisation',
-  description = 'Cytoscape.js is a graph theory library for network analysis and visualisation. Explore the v4 documentation and generated API reference.',
+  description = 'Cytoscape.js is a graph theory library for network analysis and visualisation. Explore the documentation and generated API reference.',
   active = 'home',
   bodyClass = '',
 } = Astro.props;
@@ -34,10 +34,10 @@ const {
         </a>
         <nav class="site-navigation" aria-label="Main navigation">
           <a href="/docs/" aria-current={active === 'docs' ? 'page' : undefined}>Documentation</a>
-          <a href="/v3/">v3 archive</a>
+          <a href="/v3/">Archive</a>
           <a class="source-link" href="https://github.com/cytoscape/cytoscape.js">GitHub <span aria-hidden="true">↗</span></a>
         </nav>
-        <span class="version-tag">v4 preview</span>
+        <span class="version-tag">Preview</span>
       </div>
     </header>
     <slot />

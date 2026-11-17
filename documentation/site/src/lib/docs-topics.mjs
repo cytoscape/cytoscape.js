@@ -16,7 +16,7 @@ function children(parent, entries) {
 topic(
   'introduction',
   'Introduction',
-  'Learn what the current v4 preview provides and where its supported contracts end.',
+  'Learn what the current preview provides and where its supported contracts end.',
 );
 topic(
   'notation',
@@ -82,7 +82,11 @@ children('getting-started', [
     'Handle cancellation and unavailable GPU execution using the documented error types.',
   ],
 ]);
-topic('recipes', 'Task recipes', 'Combine reference methods into common application tasks.');
+topic(
+  'recipes',
+  'Task recipes',
+  'Combine reference methods into common application tasks.',
+);
 topic(
   'core',
   'Core',
@@ -345,7 +349,7 @@ children('collection/algorithms', [
 topic(
   'queries',
   'Queries',
-  'v4 uses query objects and predicates instead of selector strings.',
+  'Use query objects or predicates to select elements.',
 );
 children('queries', [
   [
@@ -357,11 +361,6 @@ children('queries', [
     'tests',
     'State, structure and data tests',
     'Match indexed state, structural flags and typed data comparisons.',
-  ],
-  [
-    'migration',
-    'Migrating selector strings',
-    'Replace selector strings with queries, predicates or direct id lookup.',
   ],
 ]);
 topic(
@@ -394,11 +393,6 @@ children('style', [
     'limits',
     'Mapper support and rendering limits',
     'Check mapper coverage and current curved-edge limits.',
-  ],
-  [
-    'v3',
-    'Differences from v3',
-    'Check the explicit exclusions from the v3 style surface.',
   ],
 ]);
 children('style/properties', [
@@ -495,11 +489,6 @@ children('layouts', [
     'Lifecycle events',
     'Observe layoutstart, layoutready and layoutstop on the core.',
   ],
-  [
-    'v3',
-    'Differences from v3',
-    'Check which v3 layout options and algorithms are outside v4.',
-  ],
 ]);
 children('layouts/options', [
   [
@@ -557,11 +546,6 @@ children('animations', [
     'transitions',
     'Stylesheet transitions',
     'Animate sheet changes with the supported transition properties.',
-  ],
-  [
-    'v3',
-    'Differences from v3',
-    'Replace queue controls and check unsupported viewport delay methods.',
   ],
 ]);
 topic(
@@ -665,6 +649,22 @@ children('provisional', [
     'Proposed runtime scope and unresolved details.',
   ],
 ]);
+topic(
+  'migration',
+  'Migration',
+  'Port applications from earlier releases and find archived documentation.',
+);
+children('migration', [
+  ['style', 'Styling changes', 'Check styling exclusions.'],
+  ['layouts', 'Layout changes', 'Check layout exclusions.'],
+  ['animations', 'Animation changes', 'Replace animation queue controls.'],
+  [
+    'queries',
+    'Query changes',
+    'Replace selector strings with query objects or predicates.',
+  ],
+]);
+
 export const topicDefinitions = definitions;
 
 // Complete primary homes for generator groups, followed by deliberate splits.
@@ -802,6 +802,7 @@ export function validateExplicitMembers(names) {
 // Every authored heading/lead has exactly one primary destination. Unknown
 // fragments fail the build, so new prose cannot silently disappear.
 export const proseHomes = {
+  migration: 'migration',
   intro: 'introduction',
   'intro/factsheet': 'introduction',
   'intro/who-uses-cytoscapejs': 'introduction',
@@ -860,7 +861,7 @@ export const proseHomes = {
   'loading/sizing-a-load': 'core/graph-manipulation/loading',
   selectors: 'queries/objects',
   'selectors/state-structure-and-data-tests': 'queries/tests',
-  'selectors/migrating-selector-strings': 'queries/migration',
+  'selectors/migrating-selector-strings': 'migration/queries',
   style: 'style',
   'style/constants-mappers-and-conditions': 'style/values',
   'style/group-behavior-and-compound-parents': 'style/groups',
@@ -886,7 +887,7 @@ export const proseHomes = {
   'style-properties/transitions': 'style/properties/transitions',
   'style-properties/mapper-support': 'style/limits',
   'style-properties/curved-edge-limits': 'style/limits',
-  'style-properties/v3-properties-outside-this-v4-surface': 'style/v3',
+  'style-properties/v3-properties-outside-this-v4-surface': 'migration/style',
   events: 'events/ownership',
   'events/event-vocabulary': 'events/vocabulary',
   'events/event-payload-and-state': 'events/object/payload',
@@ -911,11 +912,11 @@ export const proseHomes = {
   'layout-options/pack': 'layouts/built-in/pack',
   'layout-options/force': 'layouts/built-in/force',
   'layout-options/flow': 'layouts/built-in/flow',
-  'layout-options/options-not-carried-forward-from-v3': 'layouts/v3',
+  'layout-options/options-not-carried-forward-from-v3': 'migration/layouts',
   animations: 'animations/channels',
   'animations/animation-handles': 'animations/handle',
   'animations/targets-and-easing': 'animations/targets',
-  'animations/differences-from-v3': 'animations/v3',
+  'animations/differences-from-v3': 'migration/animations',
   'animations/stylesheet-transitions': 'animations/transitions',
   exports: 'core/exports/images',
   extensions: 'extensions/direct-layouts',

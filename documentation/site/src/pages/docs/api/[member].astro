@@ -8,15 +8,14 @@ export function getStaticPaths() {
   return getDocsModel().memberPages.map((member) => ({ params: { member: member.slug }, props: { member } }));
 }
 const { member } = Astro.props;
-const formats = [...member.html.matchAll(/class="format" id="([^"]+)"/g)];
-const labels = [...member.html.matchAll(/class="overload-label">([^<]+)</g)].map(match => match[1]);
-const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }, ...(formats.length > 1 ? formats.map((match, index) => ({ depth: 3, slug: match[1], text: labels[index] ?? `Overload ${index + 1}` })) : [])];
+const contractHtml = member.html.replace(/<h5>[\s\S]*?<\/h5>/, '<h2>Signatures and contract</h2>').replace(/<h6\b/g, '<h3').replace(/<\/h6>/g, '</h3>');
+const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }];
 ---
-<StarlightPage frontmatter={{ title: memberTitle(member.name), description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js v4 signatures, parameters and return contract.` }} headings={headings}>
+<StarlightPage frontmatter={{ title: memberTitle(member.name), description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js signatures, parameters and return contract.` }} headings={headings}>
   <DocsBreadcrumbs path={member.path} member={member.name} />
   <DocsBrowse current={member.name} />
-  <p class="topic-location">v4 preview · {member.path.map((part) => part.title).join(' › ')}</p>
+  <p class="topic-location">Preview · {member.path.map((part) => part.title).join(' › ')}</p>
   <p><a href={`/docs/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
-  <DocsContent html={member.html} />
+  <DocsContent html={contractHtml} />
 
 </StarlightPage>

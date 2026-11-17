@@ -5,7 +5,7 @@ Core and element event methods use literal, space-separated event names.
 to elements using a predicate over the event target. `eles.on()` and `eles.one()`
 bind per element in the collection. Core `removeAllListeners()` clears core,
 element-bound and delegated listeners. Collection `off(events, handler?)`
-removes named event types from its elements; v4 has no collection-wide
+removes named event types from its elements; there is no collection-wide
 remove-every-type method. Keep your handler references so that you can
 remove the listeners your application installs.
 
@@ -73,7 +73,7 @@ behavior instead of pointer behavior.
 
 The raw mouse/touch re-emits and `vmouse*` aliases are not emitted;
 `pointer*` is the raw-input family. The older `mouseover` and `mouseout` names
-remain available too. v4 accepts arbitrary custom names, so it does not reject
+remain available too. The library accepts arbitrary custom names, so it does not reject
 a misspelling or a name that no implementation emits. Such a listener
 registers but never fires unless application code emits that exact name. The
 curated interaction and model event names are also pinned by the gesture

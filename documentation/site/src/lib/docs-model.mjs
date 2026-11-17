@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { generate } from '../../../../scripts/docs-generate.mjs';
 import { apiPage } from '../../../../scripts/status/api-page.mjs';
+import { callName } from '../../../../scripts/status/api-forms.mjs';
 import {
   renderMarkdown,
   slugify,
@@ -13,16 +14,29 @@ import { esc } from '../../../../scripts/theme.mjs';
 import { buildHierarchy } from './docs-hierarchy.mjs';
 
 export function memberTitle(name, callable) {
+  const displayName = [
+    'data',
+    'scratch',
+    'style',
+    'position',
+    'relativePosition',
+    'renderedPosition',
+  ].some((member) => name === `eles.${member}`)
+    ? name
+    : callName(name, []);
   if (callable === undefined) {
-    const member = cached?.apiModel?.sections.flatMap(ns => ns.sections.flatMap(group => group.fns)).find(member => member.name === name);
+    const member = cached?.apiModel?.sections
+      .flatMap((ns) => ns.sections.flatMap((group) => group.fns))
+      .find((member) => member.name === name);
     callable = member?.formats[0]?.callable;
   }
-  if (callable !== undefined) return callable ? `${name}()` : name;
+  if (callable !== undefined)
+    return callable ? `${displayName}()` : displayName;
   return /^(?:event\.(?!preventDefault$|isDefaultPrevented$|stopPropagation$|isPropagationStopped$)|cy\.ready$|eles\.length$|cytoscape\.(?:CancelledError|GpuUnfitError)$)/.test(
     name,
   )
-    ? name
-    : `${name}()`;
+    ? displayName
+    : `${displayName}()`;
 }
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -46,6 +60,7 @@ const PAGE_IDS = [
   'extensions',
   'performance',
   'provisional',
+  'migration',
 ];
 
 function sourceRevision(root) {
@@ -70,6 +85,8 @@ function linkFor(href, source, sha) {
     path === ''
       ? source
       : posix.normalize(posix.join(posix.dirname(source), path));
+  if (target === 'MIGRATING.md')
+    return `/docs/migration/${fragment ? `#migration/${fragment}` : ''}`;
   const page = /^documentation\/md\/([^/]+)\.md$/.exec(target);
 
   if (page && PAGE_IDS.includes(page[1])) {
@@ -82,24 +99,18 @@ function linkFor(href, source, sha) {
   return `https://github.com/cytoscape/cytoscape.js/blob/${sha}/${target}${fragment ? `#${fragment}` : ''}`;
 }
 
-/** Present version-specific prose as margin-like notes without changing anchors. */
-function versionNotes(html) {
-  return html
-    .split(/(<aside\b[\s\S]*?<\/aside>)/g)
-    .map((part) =>
-      part.startsWith('<aside')
-        ? part
-        : part.replace(/<p>[^]*?<\/p>/g, (paragraph) =>
-            /\bv3\b/.test(paragraph)
-              ? `<aside class="version-aside" aria-label="Differences from v3">${paragraph}</aside>`
-              : paragraph,
-          ),
-    )
-    .join('');
+/** Keep important notes in the reading flow with a small attention marker. */
+function attentionNotes(html) {
+  return html.replace(
+    /<aside\b[^>]*>([\s\S]*?)<\/aside>/g,
+    (_, body) =>
+      `<div class="attention-note"><span class="attention-marker" aria-label="Note">*</span>${body}</div>`,
+  );
 }
 
 function narrativePage(id, root, sha) {
-  const source = `documentation/md/${id}.md`;
+  const source =
+    id === 'migration' ? 'MIGRATING.md' : `documentation/md/${id}.md`;
   const rendered = renderMarkdown(readFileSync(join(root, source), 'utf8'), {
     root,
     sha,
@@ -134,15 +145,26 @@ function narrativePage(id, root, sha) {
   return {
     id,
     title: rendered.title ?? id,
-    html: versionNotes(html),
+    html: attentionNotes(html),
     headings,
   };
 }
 
 function apiDocument(model, root, sha) {
   const rendered = apiPage(model, {
-    typeLinks: { FilterLike: '/docs/queries/', EleFilterFn: '/docs/queries/', ElePredicate: '/docs/queries/', GroupName: '/docs/notation/#notation/nodes-edges-and-compounds', Stylesheet: '/docs/style/', LayoutOptions: '/docs/layouts/' },
-    typeNames: new Set(['Core', 'Collection', ...model.types.map((type) => type.name)]),
+    typeLinks: {
+      FilterLike: '/docs/queries/',
+      EleFilterFn: '/docs/queries/',
+      ElePredicate: '/docs/queries/',
+      GroupName: '/docs/notation/#notation/nodes-edges-and-compounds',
+      Stylesheet: '/docs/style/',
+      LayoutOptions: '/docs/layouts/',
+    },
+    typeNames: new Set([
+      'Core',
+      'Collection',
+      ...model.types.map((type) => type.name),
+    ]),
     root,
     sha,
     pageFor: (href) => linkFor(href, 'documentation/md/core.md', sha),
@@ -197,11 +219,16 @@ function apiDocument(model, root, sha) {
         .map((alias) => `<span class="alias-anchor" id="${esc(alias)}"></span>`)
         .join('');
       let format = 0;
-      const contract = versionNotes(body).replace(
+      const contract = attentionNotes(body).replace(
         /class="format"/g,
         () => `class="format" id="${esc(id)}-format-${++format}"`,
       );
-      const display = memberTitle(id, model.sections.flatMap(ns => ns.sections.flatMap(group => group.fns)).find(fn => fn.name === id)?.formats[0]?.callable);
+      const display = memberTitle(
+        id,
+        model.sections
+          .flatMap((ns) => ns.sections.flatMap((group) => group.fns))
+          .find((fn) => fn.name === id)?.formats[0]?.callable,
+      );
       const titled = contract.replace(
         /(<h3[^>]*>)([\s\S]*?)(<\/h3>)/,
         (_, open, text, close) =>
@@ -234,17 +261,60 @@ export function getDocsModel() {
   const narrative = PAGE_IDS.map((id) => narrativePage(id, root, sha));
   const model = generate();
   const glossary = narrative.find((page) => page.id === 'notation');
-  const entries = [{ name: 'Core', descr: 'One graph instance, including its viewport and lifecycle.' }, { name: 'Collection', descr: 'An ordered set of element handles owned by one core.' }, ...model.types.filter((type) => !['Core', 'Collection'].includes(type.name))];
-  glossary.html += `<dl class="type-glossary">${entries.sort((a, b) => a.name.localeCompare(b.name)).map((type) => `<dt id="type-${esc(type.name)}"><code>${esc(type.name)}</code> <a href="#type-${esc(type.name)}" aria-label="Permalink to type ${esc(type.name)}">#</a></dt><dd>${esc(type.descr?.split('\n\n')[0] || 'Public type used by the API; see the linked function contract for its fields and behavior.')}</dd>`).join('')}</dl>`;
+  const entries = [
+    {
+      name: 'Core',
+      descr: 'One graph instance, including its viewport and lifecycle.',
+    },
+    {
+      name: 'Collection',
+      descr: 'An ordered set of element handles owned by one core.',
+    },
+    ...model.types.filter(
+      (type) => !['Core', 'Collection'].includes(type.name),
+    ),
+  ];
+  glossary.html += `<dl class="type-glossary">${entries
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(
+      (type) =>
+        `<dt id="type-${esc(type.name)}"><code>${esc(type.name)}</code> <a href="#type-${esc(type.name)}" aria-label="Permalink to type ${esc(type.name)}">#</a></dt><dd>${esc(type.descr?.split('\n\n')[0] || 'Public type used by the API; see the linked function contract for its fields and behavior.')}</dd>`,
+    )
+    .join('')}</dl>`;
   const recipeMembers = {
-    'add-and-style-a-neighbourhood': ['cy.add', 'cy.batch', 'eles.data', 'cy.style'],
-    'trace-a-weighted-route': ['eles.dijkstra', 'cy.getElementById', 'eles.map'],
-    'attach-and-remove-a-delegated-listener': ['cy.on', 'cy.off', 'eles.emit', 'event.target'],
-    'save-graph-data-and-recreate-a-core': ['cy.serialize', 'cytoscape', 'cy.data'],
+    'add-and-style-a-neighbourhood': [
+      'cy.add',
+      'cy.batch',
+      'eles.data',
+      'cy.style',
+    ],
+    'trace-a-weighted-route': [
+      'eles.dijkstra',
+      'cy.getElementById',
+      'eles.map',
+    ],
+    'attach-and-remove-a-delegated-listener': [
+      'cy.on',
+      'cy.off',
+      'eles.emit',
+      'event.target',
+    ],
+    'save-graph-data-and-recreate-a-core': [
+      'cy.serialize',
+      'cytoscape',
+      'cy.data',
+    ],
   };
-  for (const ns of model.sections) for (const group of ns.sections) for (const fn of group.fns) {
-    fn.recipes = Object.entries(recipeMembers).filter(([, members]) => members.includes(fn.name)).map(([id]) => ({ title: id.replaceAll('-', ' '), url: `/docs/recipes/#recipes/${id}` }));
-  }
+  for (const ns of model.sections)
+    for (const group of ns.sections)
+      for (const fn of group.fns) {
+        fn.recipes = Object.entries(recipeMembers)
+          .filter(([, members]) => members.includes(fn.name))
+          .map(([id]) => ({
+            title: id.replaceAll('-', ' '),
+            url: `/docs/recipes/#recipes/${id}`,
+          }));
+      }
   const api = apiDocument(model, root, sha);
   const legacyHashMap = {};
   for (const page of narrative) {

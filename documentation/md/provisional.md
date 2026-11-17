@@ -46,5 +46,5 @@ options, output envelopes and font callbacks are not accepted by `png()` or
 
 Use [Supported environments](environments.md) for current runtime support.
 Bun supports headless graph work; this does not imply WebGPU or browser
-rendering support in Bun. Deno is outside the v4 support scope. A public npm
-release is planned; no public v4 package is available yet.
+rendering support in Bun. Deno is outside the documented support scope. A public npm
+release is planned; no public preview package is available yet.

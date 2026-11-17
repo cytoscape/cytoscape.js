@@ -7,8 +7,8 @@ const { topics, api } = getDocsModel();
 const articles = new Map([...api.html.matchAll(/<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g)].map(([html, name]) => [name, html]));
 const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth: 2, slug: topic.anchor, text: topic.title }));
 ---
-<StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js v4.' }} headings={headings}>
-  <p>v4 preview · Continuous reference. This reference follows the current implementation. Provisional directions are marked. For v3, use the <a href="/v3/">archive</a>.</p>
+<StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js.' }} headings={headings}>
+  <p>Preview · Continuous reference. This reference follows the current implementation. Provisional directions are marked. See <a href="/docs/migration/">Migration</a> for earlier releases.</p>
   <DocsBrowse continuous />
   <p><a href="/docs/introduction/">Browse focused topic pages</a> · <a href="/docs/api/">Alphabetical API index</a></p>
   <p>Agent and tooling downloads: <a href="/docs/api.json">structured API JSON</a> · <a href="/docs/llms.txt">documentation index</a>.</p>

@@ -56,8 +56,8 @@ over nodes and writes the resulting coordinates in bulk.
 
 Selections and interaction state (`selected`, `locked`, `grabbable`,
 `pannable`, emphasis and visibility) are element state. They can be queried and
-mutated through collection methods. Classes and class strings are not part of
-v4: use data, query predicates and declarative style conditions instead.
+mutated through collection methods. Classes and class strings are unsupported. Use data, query predicates and
+declarative style conditions instead.
 
 ## Traversal, layouts and algorithms
 
@@ -102,6 +102,6 @@ already have settled before `cancel()` is called. Executor availability and
 failures are specific to each method. The generated API reference carries the
 full options, result shapes and errors.
 
-Current v4 collection members use the `eles.` namespace in the reference even
-when a v3 page named the method under `ele`, `node`, `nodes`, `edge` or `edges`.
-Use the aliases listed with each method when porting old call sites.
+Call forms use `ele.` when reading the first element and `eles.` for
+collection operations and writes. A single element is still a collection, so
+these methods can be called on either kind of handle.

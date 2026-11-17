@@ -70,7 +70,7 @@ promises explain when to await completion.
 
 Removed elements are terminally removed. A removal result can include the
 receiver's descendants and incident edges, and those returned handles are
-dead; cached `id()` and `group()` are the remaining identity reads. v4 does not
+dead; cached `id()` and `group()` are the remaining identity reads. The library does not
 restore a removed handle or add an element collection back into a graph.
 Retain definitions or serialized data if an application needs to recreate
 those elements.
@@ -87,8 +87,8 @@ initial bulk ingest happens before a listener can exist.
 The columnar form stores grouped fields in typed-array columns and represents
 edge endpoints as references to node positions in the payload. It is intended
 for large imports and streaming chunks where allocating one object per element
-would be costly. `cytoscape.toColumnarElements()` converts classic v3-style
-element JSON to this form. The public type is `ColumnarElements`; use its
+would be costly. `cytoscape.toColumnarElements()` converts element-definition
+JSON to this form. The public type is `ColumnarElements`; use its
 documented shape rather than assuming an internal column order.
 
 The binary wire form is emitted by `cy.serialize()` or

@@ -150,7 +150,7 @@ export function buildDocsSite() {
   writeFileSync(
     join(OUTPUT, 'docs/llms.txt'),
     [
-      '# Cytoscape.js v4 preview',
+      '# Cytoscape.js preview',
       '',
       'Generated API contracts; provisional directions remain marked. Source JSDoc is authoritative.',
       'Links are relative to this document. These outputs have not been evaluated for agent task success.',

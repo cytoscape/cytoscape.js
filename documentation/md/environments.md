@@ -58,5 +58,5 @@ these application flags.
 
 Limited compatibility results describe the tested versions, not every future
 release. Check the required APIs and test your target runtime before shipping.
-Deno is outside the v4 support scope. There is no canvas fallback: a rendered
+Deno is outside the documented support scope. There is no canvas fallback: a rendered
 instance currently requires WebGPU.

@@ -1,8 +1,8 @@
 /* Keep wide reference tables usable in narrow content columns. */
 .sl-markdown-content table { display: block; overflow-x: auto; }
-.sl-markdown-content .version-aside { margin-block: 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--sl-color-gray-5); border-inline-start: 3px solid var(--sl-color-gray-3); border-radius: .5rem; background: var(--sl-color-gray-6); font-size: .9rem; }
-.sl-markdown-content .version-aside > :first-child { margin-top: 0; }
-.sl-markdown-content .version-aside > :last-child { margin-bottom: 0; }
+.sl-markdown-content .attention-note { margin-block: 1rem; }
+.sl-markdown-content .attention-marker { color: #ef4444; font-weight: 700; margin-inline-end: .4em; }
+.sl-markdown-content .attention-note > p { display: inline; }
 .sl-markdown-content .member { margin-block: 2rem; }
 
 /* Black's mobile header replaces the native sidebar. Retain the native
@@ -24,8 +24,6 @@ nav.sidebar { display: block; }
   docs-theme-toggle { margin-inline-end: 2.75rem; }
 }
 
-.sl-markdown-content .signature { border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-gray-6); padding: 1rem; border-radius: .5rem; overflow-wrap: anywhere; }
-.sl-markdown-content .signature code { white-space: normal; }
 .sl-markdown-content .overload-label { font-weight: 600; margin-bottom: .25rem; }
 .sl-markdown-content .contract-table { max-width: 100%; overflow-x: auto; }
 .sl-markdown-content .contract-table table { display: table; width: 100%; font-size: .875rem; }
@@ -83,7 +81,28 @@ nav.sidebar .top-level > li > details > .accordion-content {
 .sl-markdown-content .section-permalink { font-size: .75em; margin-inline-end: .5rem; opacity: .65; }
 .sl-markdown-content .section-permalink:is(:hover, :focus-visible) { opacity: 1; }
 
-.typescript-signature { font-size: .8em; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
-.typescript-signature code { font-size: inherit; }
 /* The theme's scroll-linked mask belongs to its old inner scroller. */
 #starlight__sidebar .sidebar-content { mask-image: none; -webkit-mask-image: none; animation: none; }
+
+/* Match inline type links to their code, including table and return types. */
+.sl-markdown-content code a { font: inherit; }
+nav.sidebar .top-level > li > details > summary.entry-title:hover {
+  color: var(--sidebar-accent-foreground);
+  background-color: var(--accent);
+}
+@media (min-width: 50rem) {
+  #starlight__sidebar {
+    bottom: 0;
+    height: calc(100dvh - var(--sl-nav-height) - .6rem);
+    max-height: none;
+  }
+}
+.sl-markdown-content .contract-signature pre {
+  padding: 1rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .5rem;
+  background: var(--muted);
+  font-size: .875rem;
+  line-height: 1.7;
+}
+.sl-markdown-content .contract-signature code { font-size: inherit; background: none; padding: 0; }

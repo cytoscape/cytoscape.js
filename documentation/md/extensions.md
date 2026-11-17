@@ -1,6 +1,6 @@
 # Extensions
 
-The v4 extension surface documented here is the layout implementation
+The extension surface documented here is the layout implementation
 contract. A custom layout is passed directly to `cy.layout({ impl })` or
 `eles.layout({ impl })`; it is a class or object with `run(ctx)`. There is no
 global layout registry, extension string, or `cytoscape.use()` step. The
@@ -64,6 +64,4 @@ generated API reference and `src/layout/contract.mts`.
 ## Supported extension scope
 
 Core, collection and renderer extension points are not promised by this page.
-The broader v3 extension catalogue is historical and does not establish a v4
-registry. Pass layout implementations directly to `cy.layout()` or
-`eles.layout()`.
+Only the direct layout contract described here is supported.

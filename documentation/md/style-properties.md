@@ -8,11 +8,11 @@ structure. For mapper examples and stylesheet usage, see [Styling](style.md).
 
 ## Sheet shape and values
 
-A v4 sheet has optional props objects named nodes, edges, parents, core, and
+A sheet has optional props objects named nodes, edges, parents, core, and
 bypasses. Property names may be kebab-case or camelCase. Invalid property
 names, values, group combinations, and unknown sheet keys throw when the sheet
 is compiled. A full cy.style(sheet) replaces the user sheet, including
-bypasses. v4 does not accept v3 selector-rule arrays, selector strings as
+bypasses. The stylesheet does not accept selector-rule arrays, selector strings as
 style rules, CSS string stylesheets, or a function for a whole group.
 
 Colors accept CSS color names, #rgb/#rrggbb, rgb()/rgba(), hsl()/hsla(), and
@@ -164,7 +164,7 @@ properties are listed separately below.
 
 <aside class="version-aside" aria-label="Differences from v3">
 
-v4 aligns node labels at the bottom by default. v3 used `text-valign: top`.
+Node labels align at the bottom by default. Use `text-valign` to change the alignment.
 
 </aside>
 
@@ -288,8 +288,7 @@ draw order. Edge overlay/underlay layers are separate from the casing.
 
 <aside class="version-aside" aria-label="Differences from v3">
 
-v4 uses straight edges by default. Set `curve-style: 'bezier'` to use the
-v3 default route.
+Edges are straight by default. Set `curve-style: 'bezier'` for curved routes.
 
 </aside>
 
@@ -322,7 +321,7 @@ is not an array. bezier is the parallel-edge bundle family; unbundled, taxi
 and segment families route per edge. taxi-turn: auto participates in the taxi
 track pass. Endpoint outside-to-node-or-label and outside-to-line-or-label
 forms throw because edge-to-label bounds are not available. This catalog does
-not imply other v3 endpoint forms are supported.
+not imply other endpoint forms are supported.
 
 ### Edge labels
 

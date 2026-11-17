@@ -1,6 +1,6 @@
 # Performance
 
-v4 is built around a CPU-canonical columnar model. Hot graph fields are stored
+The graph model is built around a CPU-canonical columnar model. Hot graph fields are stored
 in typed arrays, arbitrary data is kept in sidecars, and an id index supports
 direct lookup. This avoids creating and retaining one mutable JavaScript
 object per field access. Collections are the public convenience layer; APIs

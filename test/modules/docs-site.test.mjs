@@ -102,8 +102,14 @@ describe('the documentation site model', () => {
         `${member.name} lost an overload`,
       ).to.equal(member.formats.length);
       const signatures = [
-        ...article.matchAll(/\bclass="signature"[^>]*>([\s\S]*?)<\/p>/g),
-      ].map((match) => textContent(match[1]).replace(/\s+/g, ''));
+        ...article.matchAll(
+          /\bclass="typescript-signature"[^>]*>([\s\S]*?)<\/p>/g,
+        ),
+      ].map((match) =>
+        textContent(match[1])
+          .replace(/^TypeScript:/, '')
+          .replace(/\s+/g, ''),
+      );
 
       expect(signatures, `${member.name} lost its parameter signatures`).to.eql(
         member.formats.map((format) =>

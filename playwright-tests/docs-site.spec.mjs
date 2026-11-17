@@ -129,8 +129,12 @@ test('typed contracts have working permalinks, expanded groups and narrow tables
     try {
       await page.goto('http://127.0.0.1:3336/docs/core/viewport/');
       const pan = page.locator('article[id="cy.pan"]');
-      await expect(pan.locator('.overload-label').first()).toHaveText('Getter');
-      await expect(pan.locator('.overload-label').nth(1)).toHaveText('Setter');
+      await expect(pan.locator('.overload-label').first()).toHaveText(
+        'Get the pan position',
+      );
+      await expect(pan.locator('.overload-label').nth(1)).toHaveText(
+        'Set the pan position',
+      );
       const permalink = pan.getByRole('link', {
         name: 'Permalink to cy.pan',
         exact: true,
@@ -803,4 +807,162 @@ test('introduction has project context and consistent public headings across for
   expect(
     await page.locator('article.member .expressive-code').count(),
   ).toBeGreaterThanOrEqual(352);
+});
+
+test('reviewed navigation, compact call forms and section hierarchy work on desktop and mobile', async ({
+  browser,
+}) => {
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto('/docs/collection/traversing/');
+      for (const [name, href] of [
+        ['Zenodo', 'https://doi.org/10.5281/zenodo.831800'],
+        ['Cloudflare', 'https://www.cloudflare.com/'],
+      ]) {
+        await expect(
+          page.getByRole('link', { name, exact: true }),
+        ).toHaveAttribute('href', href);
+      }
+      const edge = page.locator('h2[id="topic-collection-traversing-edges"]');
+      await expect(edge).toBeVisible();
+      await expect(
+        edge.getByRole('link', { name: 'Permalink to Edge relations' }),
+      ).toHaveAttribute('href', '#topic-collection-traversing-edges');
+      await expect(
+        page.locator('article[id="eles.edgesWith"] > h3'),
+      ).toBeVisible();
+      const table = page.locator('article[id="eles.edgesWith"] table').first();
+      await expect(table.locator('thead th')).toHaveText([
+        'Name',
+        'Description',
+      ]);
+      await expect(
+        page
+          .locator('article[id="eles.connectedEdges"] table')
+          .getByRole('link', { name: 'FilterLike', exact: true }),
+      ).toHaveAttribute('href', '/docs/queries/');
+      if (width === 1280) {
+        const parent = page.locator(
+          'starlight-toc a[href="#topic-collection-traversing-edges"]',
+        );
+        const child = page.locator(
+          'starlight-toc a[href="#member-eles.edgesWith"]',
+        );
+        expect((await child.locator('span').boundingBox()).x).toBeGreaterThan(
+          (await parent.locator('span').boundingBox()).x,
+        );
+      }
+      const pane = page.locator('#starlight__sidebar');
+      const open = async () => {
+        if (width < 800)
+          await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      };
+      await open();
+      const link = pane.locator('a[href="/docs/collection/iteration/"]');
+      await link.scrollIntoViewIfNeeded();
+      const before = await pane.evaluate((element) => element.scrollTop);
+      expect(before).toBeGreaterThan(100);
+      if (process.env.DOCS_SITE_BROWSER_CONTROL === 'sidebar-scroll') {
+        await page.addInitScript(() => sessionStorage.clear());
+        await page.evaluate(() => sessionStorage.clear());
+      }
+      await page.screenshot({ path: `/tmp/docs-scroll-probe-${width}.png` });
+      await link.click({ timeout: 3000 });
+      await expect(page).toHaveURL(/\/docs\/collection\/iteration\/$/);
+      await open();
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollTop))
+        .toBeCloseTo(before, 0);
+      if (width < 800)
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.goBack();
+      await open();
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollTop))
+        .toBeCloseTo(before, 0);
+      if (width < 800)
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.goForward();
+      await open();
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollTop))
+        .toBeCloseTo(before, 0);
+      if (width < 800)
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.goto('/docs/api/eles.data/');
+      const member = page.locator('article.member');
+      await expect(member.locator('.signature')).toHaveText([
+        'eles.data()',
+        'eles.data(key)',
+        'eles.data(key)',
+        'eles.data(key, value)',
+        'eles.data(patch)',
+      ]);
+      await expect(member.locator('.overload-label')).toHaveText([
+        'Get all data',
+        'Get data by key',
+        'Get data by key',
+        'Set data by key',
+        'Set several data fields',
+      ]);
+      expect(
+        await member
+          .locator('.typescript-signature')
+          .first()
+          .evaluate((element) =>
+            parseFloat(getComputedStyle(element).fontSize),
+          ),
+      ).toBeLessThan(
+        await member
+          .locator('.signature')
+          .first()
+          .evaluate((element) =>
+            parseFloat(getComputedStyle(element).fontSize),
+          ),
+      );
+      await page.screenshot({ path: `/tmp/docs-review3-${width}.png` });
+      if (width === 390) {
+        await page.addInitScript(() => {
+          Storage.prototype.getItem = () => {
+            throw new Error('Storage disabled');
+          };
+          Storage.prototype.setItem = () => {
+            throw new Error('Storage disabled');
+          };
+        });
+        await page.goto('/docs/collection/traversing/');
+        await open();
+        await pane.locator('a[href="/docs/collection/iteration/"]').click();
+        await expect(page).toHaveURL(/\/docs\/collection\/iteration\/$/);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('section permalinks and compact typed contracts remain available without JavaScript', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  try {
+    await page.goto('/docs/collection/traversing/');
+    await page
+      .getByRole('link', { name: 'Permalink to Edge relations', exact: true })
+      .click();
+    await expect(page).toHaveURL(/#topic-collection-traversing-edges$/);
+    await expect(
+      page.locator('article[id="eles.edgesWith"] .signature'),
+    ).toHaveText('eles.edgesWith(others)');
+    await expect(
+      page.locator('article[id="eles.connectedEdges"] .typescript-signature'),
+    ).toContainText('FilterLike');
+  } finally {
+    await context.close();
+  }
 });

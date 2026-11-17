@@ -85,6 +85,29 @@ export function readContracts() {
       .flatMap((part) => fields(part, param));
     return [...new Map(entries.map((entry) => [entry.name, entry])).values()];
   }
+  function tupleCalls(declaration) {
+    const parameters = declaration?.parameters ?? [];
+    const rest = parameters.find((param) => param.dotDotDotToken);
+    if (!rest) return undefined;
+    const type = checker.getTypeAtLocation(rest);
+    const variants = type.isUnion() ? type.types : [type];
+    if (!variants.every((part) => checker.isTupleType(part))) return undefined;
+    return variants.map((part) =>
+      checker.getTypeArguments(part).map((element, index) => {
+        const label = part.target.labeledElementDeclarations?.[index];
+        const text = checker.typeToString(element, rest, flags);
+        return {
+          name:
+            label?.name?.getText() ??
+            (text === 'string' ? 'key' : index ? 'value' : 'values'),
+          type: text,
+          optional: !!(
+            part.target.elementFlags[index] & ts.ElementFlags.Optional
+          ),
+        };
+      }),
+    );
+  }
   for (const source of program.getSourceFiles()) {
     if (!source.fileName.startsWith(join(ROOT, 'src/'))) continue;
     const rel = relative(ROOT, source.fileName);
@@ -120,6 +143,7 @@ export function readContracts() {
           (callable ? checker.getSignatureFromDeclaration(declaration) : null);
         members.set(`${rel}:${line}`, {
           callable,
+          callForms: tupleCalls(declaration),
           typeParameters:
             declaration?.typeParameters
               ?.map((type) => type.getText(source))

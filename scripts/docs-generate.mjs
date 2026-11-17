@@ -383,6 +383,7 @@ function toDocmakerFn(fn) {
     descr: b.descr,
     args: b.params,
     callable: b.callable,
+    callForms: b.callForms,
     typeParameters: b.typeParameters,
     returnType: b.returnType,
     returns: b.returns,

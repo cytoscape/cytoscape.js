@@ -141,6 +141,7 @@ function narrativePage(id, root, sha) {
 
 function apiDocument(model, root, sha) {
   const rendered = apiPage(model, {
+    typeLinks: { FilterLike: '/docs/queries/', EleFilterFn: '/docs/queries/', ElePredicate: '/docs/queries/', GroupName: '/docs/notation/#notation/nodes-edges-and-compounds', Stylesheet: '/docs/style/', LayoutOptions: '/docs/layouts/' },
     typeNames: new Set(['Core', 'Collection', ...model.types.map((type) => type.name)]),
     root,
     sha,

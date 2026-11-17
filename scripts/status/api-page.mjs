@@ -213,6 +213,14 @@ export function apiPage(model, ctx) {
 
           toc.push({ depth: 3, text: group.name, slug: groupSlug });
           members += (group.fns ?? []).length;
+          for (const fn of group.fns ?? [])
+            toc.push(
+              ...memberForms(fn, fn.name).map((form, index) => ({
+                depth: 4,
+                text: form.call,
+                slug: `${fn.name}-call-${index + 1}`,
+              })),
+            );
 
           return `<section class="doc-section">
         <h2 id="${esc(groupSlug)}"><a class="anchor" href="#${esc(groupSlug)}" aria-hidden="true" tabindex="-1">#</a>${esc(group.name)}

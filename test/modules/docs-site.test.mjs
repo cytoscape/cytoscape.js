@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 import { generate } from '../../scripts/docs-generate.mjs';
+import { apiPage } from '../../scripts/status/api-page.mjs';
 import {
   buildHierarchy,
   guideId,
@@ -519,6 +520,19 @@ describe('reviewed reference layout and current contracts', () => {
 });
 
 describe('distinct call forms', () => {
+  it('exposes every call in the status preview navigation with a real fragment target', () => {
+    const preview = apiPage(api, { root: ROOT });
+    if (process.env.DOCS_SITE_CONTROL === 'omit-status-call') preview.toc.pop();
+    const anchors = new Set(ids(preview.html));
+    const actual = preview.toc.filter((entry) => entry.depth === 4);
+    const expected = site.memberPages.flatMap((member) => member.calls);
+    expect(actual.map(({ text, slug }) => ({ text, slug }))).to.eql(expected);
+    for (const entry of actual)
+      expect(anchors.has(entry.slug), entry.slug).to.equal(true);
+    expect(actual.filter((entry) => entry.text === 'ele.id()')).to.have.length(
+      1,
+    );
+  });
   it('includes every call signature in guide and continuous reference navigation', () => {
     for (const member of site.memberPages) {
       const forms = [

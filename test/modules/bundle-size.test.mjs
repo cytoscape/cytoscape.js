@@ -128,16 +128,20 @@ const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 export const EDGE_BUDGET = 1_000_000;
 
 /** Per-artifact ceilings, raw and gzip: measured landing plus headroom. */
+// 01m7n2ct: runtime output now excludes JSDoc; source/declarations keep it.
+// Measured ESM/CJS: headless 1,174,965/1,174,904 raw, 267,888/267,880 gzip;
+// headless GPU 1,292,461/1,292,400 raw, 291,592/291,579 gzip. Tighten the
+// four development-artifact ceilings; minified/edge limits stay unchanged.
 export const RATCHET = {
   'cytoscape-headless.esm.min.mjs': { raw: 624_000, gzip: 194_000 },
   // round 138: gzip 451,000 -> 456,000 (see the header)
   // round 150: 1,791,000 / 480,000 -> 1,808,000 / 486,000 (see the header)
-  'cytoscape-headless.esm.mjs': { raw: 1_808_000, gzip: 486_000 },
-  'cytoscape-headless.cjs.js': { raw: 1_808_000, gzip: 486_000 },
+  'cytoscape-headless.esm.mjs': { raw: 1_190_000, gzip: 271_000 },
+  'cytoscape-headless.cjs.js': { raw: 1_190_000, gzip: 271_000 },
   'cytoscape-headless-gpu.esm.min.mjs': { raw: 704_000, gzip: 213_000 },
   // round 150: 1,945,000 / 518,000 -> 1,963,000 / 523,000
-  'cytoscape-headless-gpu.esm.mjs': { raw: 1_963_000, gzip: 523_000 },
-  'cytoscape-headless-gpu.cjs.js': { raw: 1_963_000, gzip: 523_000 },
+  'cytoscape-headless-gpu.esm.mjs': { raw: 1_310_000, gzip: 295_000 },
+  'cytoscape-headless-gpu.cjs.js': { raw: 1_310_000, gzip: 295_000 },
 };
 
 /** The minified headless artifacts the edge budget applies to. */
@@ -244,5 +248,16 @@ describe('bundle size: the slim builds (round 131)', function () {
         EDGE_BUDGET,
       ),
     ).to.deep.equal([]);
+  });
+});
+
+describe('documentation stays in the reference artifacts', () => {
+  it('keeps examples in declarations and removes JSDoc from runtime bundles', () => {
+    const declaration = readFileSync(join(ROOT, 'dist/cytoscape.d.ts'), 'utf8');
+    expect(declaration).to.contain('@example');
+    for (const file of Object.keys(RATCHET)) {
+      const bundle = readFileSync(join(ROOT, 'build', file), 'utf8');
+      expect(bundle, file).not.to.contain('@example');
+    }
   });
 });

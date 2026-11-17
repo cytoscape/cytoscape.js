@@ -233,6 +233,12 @@ export const fileKey = (file) =>
     .replace(/^cytoscape[.-]?/, '')
     .replace(/\.m?js$/, '');
 
+// Reference prose and executable examples belong in declarations and the
+// documentation site. Runtime bundles retain licenses and optimizer hints.
+for (const config of configs) {
+  config.output.comments = { legal: true, annotation: true, jsdoc: false };
+}
+
 export default FILE
   ? configs.filter((config) => fileKey(config.output.file) === FILE)
   : configs;

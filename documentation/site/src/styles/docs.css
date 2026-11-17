@@ -21,7 +21,7 @@ nav.sidebar { display: block; }
     background: var(--sl-color-black);
   }
   .sidebar-pane:popover-open { display: flex; }
-  starlight-theme-black-select { margin-inline-end: 2.75rem; }
+  docs-theme-toggle { margin-inline-end: 2.75rem; }
 }
 
 .sl-markdown-content .signature { border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-gray-6); padding: 1rem; border-radius: .5rem; overflow-wrap: anywhere; }

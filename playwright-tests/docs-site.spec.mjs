@@ -966,3 +966,39 @@ test('section permalinks and compact typed contracts remain available without Ja
     await context.close();
   }
 });
+
+// Controls intentionally remove the actual behavior under test, in the browser.
+test('theme button changes colors and persists across navigation and reload', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/docs/collection/compound/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const toggle = page.locator('docs-theme-toggle button');
+  if (process.env.DOCS_SITE_BROWSER_CONTROL === 'theme-button')
+    await page
+      .locator('docs-theme-toggle button')
+      .evaluate((el) => el.replaceWith(el.cloneNode(true)));
+  const dark = await page
+    .locator('body')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(
+    await page
+      .locator('body')
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).not.toBe(dark);
+  await page
+    .locator('#starlight__sidebar a[href="/docs/collection/iteration/"]')
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await toggle.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});

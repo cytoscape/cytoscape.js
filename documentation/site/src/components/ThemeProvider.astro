@@ -1,0 +1,14 @@
+<script is:inline>
+  (() => {
+    const system = window.matchMedia('(prefers-color-scheme: light)');
+    const preference = () => {
+      try { return localStorage.getItem('starlight-theme'); } catch { return null; }
+    };
+    const applySystem = () => {
+      if (!['light', 'dark'].includes(preference())) document.documentElement.dataset.theme = system.matches ? 'light' : 'dark';
+    };
+    const stored = preference();
+    document.documentElement.dataset.theme = ['light', 'dark'].includes(stored) ? stored : system.matches ? 'light' : 'dark';
+    system.addEventListener('change', applySystem);
+  })();
+</script>

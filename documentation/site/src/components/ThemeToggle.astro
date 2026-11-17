@@ -1,0 +1,27 @@
+<docs-theme-toggle>
+  <button type="button" aria-label="Switch color theme" title="Switch color theme">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+  </button>
+</docs-theme-toggle>
+<style>
+  button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: .3rem; background: transparent; color: var(--foreground); cursor: pointer; }
+  button:hover { background: var(--accent); }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+</style>
+<script>
+  // Keep the standard stored preference and head's early theme selection.
+  // Black's picker depends on a provider removed by newer Starlight versions.
+  if (!customElements.get('docs-theme-toggle')) customElements.define('docs-theme-toggle', class extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button');
+      const update = () => button?.setAttribute('aria-label', `Switch to ${document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'} theme`);
+      update();
+      button?.addEventListener('click', () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        try { localStorage.setItem('starlight-theme', theme); } catch { /* Theme still works when storage is unavailable. */ }
+        update();
+      });
+    }
+  });
+</script>

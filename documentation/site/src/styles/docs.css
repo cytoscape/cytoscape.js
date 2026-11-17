@@ -72,3 +72,18 @@ nav.sidebar .top-level > li > details > summary.entry-title {
 nav.sidebar .top-level > li > details > .accordion-content {
   padding-inline-start: 1rem;
 }
+
+/* Restore the scroll owner expected by Starlight's native sidebar persister. */
+#starlight__sidebar { overflow-y: auto; overflow-x: hidden; }
+#starlight__sidebar .sidebar-content { overflow: visible; flex: 0 0 auto; min-height: auto; }
+.sl-markdown-content .contract-table :is(th, td) { min-width: 0; }
+.sl-markdown-content .contract-table th[scope="row"] { width: 40%; font-weight: 400; }
+.sl-markdown-content .parameter-name { white-space: normal; overflow-wrap: anywhere; }
+.sl-markdown-content .parameter-default { display: block; margin-top: .4rem; font-size: .85em; color: var(--sl-color-gray-2); }
+.sl-markdown-content .section-permalink { font-size: .75em; margin-inline-end: .5rem; opacity: .65; }
+.sl-markdown-content .section-permalink:is(:hover, :focus-visible) { opacity: 1; }
+
+.typescript-signature { font-size: .8em; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.typescript-signature code { font-size: inherit; }
+/* The theme's scroll-linked mask belongs to its old inner scroller. */
+#starlight__sidebar .sidebar-content { mask-image: none; -webkit-mask-image: none; animation: none; }

@@ -18,7 +18,7 @@ const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth
     const Heading = `h${Math.min(5, topic.path.length + 1)}`;
     return <section id={topic.anchor} class="continuous-topic">
       {topic.compatibilityIds.map((id) => <span class="compatibility-anchor" id={id} />)}
-      <Heading><a href={topic.url}>{topic.title}</a></Heading>
+      <Heading aria-label={topic.title}><a class="anchor section-permalink" href={`#${topic.anchor}`} aria-label={`Permalink to ${topic.title}`}>#</a><a href={topic.url}>{topic.title}</a></Heading>
       {topic.parent && <p class="topic-location">{topic.path.map((part) => part.title).join(' › ')}</p>}
       <p>{topic.overview}</p>
       {topic.fragments.map((fragment) => <DocsContent html={fragment.html} />)}

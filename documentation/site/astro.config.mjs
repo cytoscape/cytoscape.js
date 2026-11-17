@@ -16,6 +16,7 @@ export default defineConfig({
       // Keep Starlight's native popover menu: Black's custom mobile menu
       // omits standalone sidebar links and targets a different panel.
       components: {
+        Head: './src/components/DocsHead.astro',
         SiteTitle: '@astrojs/starlight/components/SiteTitle.astro',
         MobileMenuToggle:
           '@astrojs/starlight/components/MobileMenuToggle.astro',
@@ -29,6 +30,8 @@ export default defineConfig({
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/cytoscape/cytoscape.js' },
         { icon: 'npm', label: 'npm', href: 'https://www.npmjs.com/package/cytoscape' },
+        { icon: 'open-book', label: 'Zenodo', href: 'https://doi.org/10.5281/zenodo.831800' },
+        { icon: 'cloudflare', label: 'Cloudflare', href: 'https://www.cloudflare.com/' },
       ],
       sidebar: getDocsModel().sidebar,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },

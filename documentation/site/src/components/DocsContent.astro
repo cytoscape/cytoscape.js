@@ -1,6 +1,7 @@
 ---
+import { headingPermalinks } from '../lib/docs-headings.mjs';
 import { Code } from '@astrojs/starlight/components';
-const { html } = Astro.props;
+const html = headingPermalinks(Astro.props.html);
 // Authored prose uses the shared renderer so its compatibility IDs stay intact.
 // Delegate code presentation to Starlight's standard Code component.
 const decode = (text) => text.replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&#x([a-f\d]+);/gi, (_, code) => String.fromCodePoint(Number.parseInt(code, 16))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');

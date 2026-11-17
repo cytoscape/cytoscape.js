@@ -166,10 +166,11 @@ export function buildHierarchy(narrative, memberPages, api) {
           /<(\/?)[hH]([3-6])\b/g,
           (_, close, depth) => `<${close}h${Number(depth) - 1}`,
         );
+        const topicLevel = Math.min(5, topic.path.length - root.path.length + 1);
         const needsHeading =
           topic.parent && topic.id !== id && !/<h[2-6]\b/.test(prose);
         const heading = needsHeading
-          ? `<h${Math.min(3, topic.path.length)} id="${topic.anchor}">${esc(topic.title)}</h${Math.min(3, topic.path.length)}>`
+          ? `<h${topicLevel} id="${topic.anchor}">${esc(topic.title)}</h${topicLevel}>`
           : `<span id="${topic.anchor}"></span>`;
         const contracts = topic.members
           .map((name) => {
@@ -185,9 +186,7 @@ export function buildHierarchy(narrative, memberPages, api) {
               },
             );
 
-            const level = ['core', 'collection'].includes(id.split('/')[0])
-              ? 2
-              : Math.min(4, topic.path.length + 1);
+            const level = Math.min(6, topicLevel + 1);
             return html
               .replace(/<h5>/, `<h${level} id="member-${esc(name)}">`)
               .replace('</h5>', `</h${level}>`);

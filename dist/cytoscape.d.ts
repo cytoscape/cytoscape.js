@@ -870,8 +870,10 @@ interface ElementData {
   source?: string;
   /** edges only; required for edges */
   target?: string;
-  /** nodes only: the parent node's id (compound hierarchy; numbers are
-   * coerced to string ids, as in v3) */
+  /**
+   * nodes only: the parent node's id (compound hierarchy; numbers are
+   * coerced to string ids)
+   */
   parent?: string | number;
   /** anything else lands in the data() sidecar */
   [key: string]: unknown;
@@ -897,7 +899,7 @@ interface ElementFields {
  */
 type DefinitionData<Data = Untyped> = IsUntyped<Data> extends true ? ElementData : Data & ElementFields;
 /**
- * One element, v3-style. Typed by `Data` — the node or edge shape given to
+ * One element definition. Typed by `Data` — the node or edge shape given to
  * `cytoscape<NodeData, EdgeData>( …)` — and untyped by default.
  */
 interface ElementDefinition<Data = Untyped> {
@@ -1038,7 +1040,7 @@ interface ColumnarElements {
   data?: Record<string, unknown>;
 }
 /**
- * Any accepted `elements` input: the definition form (v3-style JSON), a
+ * Any accepted `elements` input: the definition form (JSON objects), a
  * single definition, the columnar bulk-load form, or a binary buffer from
  * `cytoscape.serializeElements` (one little-endian ArrayBuffer +
  * header — fetch it as binary and pass it straight in; no JSON parse).
@@ -1119,62 +1121,57 @@ interface Condition<Data = Untyped> {
    */
   parent?: boolean;
   /**
-   * structural (nodes only): the element has no children — v3's `:childless`,
-   * and exactly `{ parent: false }`
+   * structural (nodes only): the element has no children — exactly `{ parent:
+   * false }`
    */
   childless?: boolean;
   /** structural (nodes only): the element has a parent */
   child?: boolean;
   /**
-   * structural (nodes only): the element has no parent — v3's `:orphan`, and
-   * exactly `{ child: false }`
+   * structural (nodes only): the element has no parent — exactly `{ child:
+   * false }`
    */
   orphan?: boolean;
   /** state (nodes only): the compound is in collapsed miniature state */
   collapsed?: boolean;
   /**
-   * state: the element is selected. This is what v4's **default stylesheet**
+   * state: the element is selected. This is what the **default stylesheet**
    * uses to give selection a colour — nodes' `background-color`, edges'
    * `line-color` and the four arrow colours are conditional mappers rather
    * than constants — so declaring any of those props in your own sheet
-   * replaces the rule and the selection colour with it, exactly as it does in
-   * v3.
+   * replaces the rule and the selection colour with it.
    */
   selected?: boolean;
   /**
-   * state: the element is selectable — v3's `:selectable`; `false` is its
-   * `:unselectable`
+   * state: the element is selectable
    */
   selectable?: boolean;
   /**
-   * state: the element is locked — v3's `:locked`; `false` is its `:unlocked`
+   * state: the element is locked
    */
   locked?: boolean;
   /**
-   * state: the user is dragging the element — v3's `:grabbed`; `false` is its
-   * `:free`
+   * state: the user is dragging the element
    */
   grabbed?: boolean;
   /**
-   * state: the element can be dragged — v3's `:grabbable`; `false` is its
-   * `:ungrabbable`
+   * state: the element can be dragged
    */
   grabbable?: boolean;
   /**
-   * state: the element is under an active press — v3's `:active`; `false` is
-   * its `:inactive`. v3 draws a fixed black wash for this and v4 draws it
-   * from the default stylesheet's `overlay-*` props, so restyling or removing
+   * state: the element is under an active press. The default stylesheet draws
+   * this from its `overlay-*` props, so restyling or removing
    * the affordance is a sheet edit.
    */
   active?: boolean;
   /**
-   * state: the pointer is over the element. v4's own, with no v3 spelling —
-   * v3 styles hover not at all.
+   * state: the pointer is over the element. Use it in a conditional mapper for
+   * hover styles.
    */
   hovered?: boolean;
   /**
    * state: the element is in the current emphasis — the set the last
-   * `cy.emphasize( eles)` named. v4's own. The rest of the graph is *dimmed*
+   * `cy.emphasize( eles)` named.  The rest of the graph is *dimmed*
    * by the renderer (the core `dim-opacity`), not by a state: there is no
    * `dimmed` key, so styling the emphasized set costs O(set) per change and
    * the dim costs nothing per element.
@@ -1261,7 +1258,7 @@ interface Legend {
   entries: LegendEntry[];
 }
 /**
- * The v4 stylesheet — no selectors, no style functions.  Each group key
+ * The stylesheet — no selectors, no style functions.  Each group key
  * is a props object whose values are constants or mapper objects; all
  * per-element variation is expressed declaratively through mappers
  * ({@link Mapper} scales, {@link CaseMapper} conditionals), which
@@ -1276,7 +1273,7 @@ interface Stylesheet<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   edges?: StyleProps<EdgeData>;
   /**
    * Compound-parent overlay: node props that apply to parent nodes on top of
-   * the nodes group and v3's `:parent` defaults (rectangle, #eee fill, 1px
+   * the nodes group and the parent defaults (rectangle, #eee fill, 1px
    * #ccc border, padding 10) — constants or mappers — plus the compound props
    * `padding`, `padding-relative-to`, `min-width`, `min-height` and
    * `compound-sizing-wrt-labels` (constants only; sizing is `'exclude'` by
@@ -1289,8 +1286,8 @@ interface Stylesheet<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Core (viewport-level) theming props (A2), constants only:
    * `selection-box-color`/`-opacity`/`-border-color`/`-border-width` (the DOM
    * selection box) and `active-bg-color`/`-opacity`/`-size` (the
-   * background-grab indicator circle) — v3's core-selector props — plus two
-   * v4 additions: `dim-opacity` (the rest of the graph while `cy.emphasize()`
+   * background-grab indicator circle) — plus `dim-opacity` (the rest of the
+   * graph while `cy.emphasize()`
    * is set) and `label-declutter` (`'none'`, the default, or `'cull'` — hide
    * each node label that would overlap a higher-`label-priority` one).
    */
@@ -1298,7 +1295,7 @@ interface Stylesheet<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Per-element bypasses: id → prop → constant. A bypass beats everything —
    * the user's group blocks and the default sheet's state conditionals
-   * included (v3's precedence) — and is an id-keyed *declaration* rather than
+   * included — and is an id-keyed *declaration* rather than
    * element state: it survives remove/re-add of its element, may name an id
    * that does not exist yet (inert until it does), and round-trips through
    * `cy.json()`. Values are constants only — mappers belong in the group
@@ -1386,10 +1383,7 @@ interface LayoutBaseOptions {
   boundingBox?: BoundingBoxInput;
   /**
    * include labels in the node dimensions a layout spaces by — default
-   * `false`, v3's (flipped it to true; 115 flipped it back, since a graph of
-   * long labels spaced by them is several times the size of the same graph
-   * spaced by its bodies, and the maintainer judged v3's default the better
-   * one). Every built-in's overlap avoidance reads the same boxes, so `true`
+   * `false`. Every built-in's overlap avoidance reads the same boxes, so `true`
    * keeps labels apart too. Headless label dimensions are estimates.
    */
   nodeDimensionsIncludeLabels?: boolean;
@@ -1430,10 +1424,12 @@ interface LayoutComponentInfo {
  * re-pack takes.
  */
 interface ComponentPackingOptions {
-  /** lay each disconnected component out on its own — one ring, one
+  /**
+   * lay each disconnected component out on its own — one ring, one
    * grid, one tree per component — and shelf-pack the results largest
-   * first (default false: v3's one drawing about one centre).  Locked
-   * nodes are left out and the packed field is moved off their boxes. */
+   * first (default false: one drawing about one centre).  Locked
+   * nodes are left out and the packed field is moved off their boxes.
+   */
   packComponents?: boolean;
   /** the gap between packed component boxes (default 40) */
   componentSpacing?: number;
@@ -1474,18 +1470,21 @@ interface PresetLayoutOptions extends LayoutBaseOptions {
 }
 interface CircleLayoutOptions extends LayoutBaseOptions, ComponentPackingOptions {
   name: 'circle';
-  /** grow the ring until no two nodes overlap (default true; 115 —
-   * exact per pair, in place of v3's largest-node-times-1.75 chord) */
+  /**
+   * grow the ring until no two nodes overlap (default true; exact per pair)
+   */
   avoidOverlap?: boolean;
   /** extra room around every node under `avoidOverlap` (default 10) */
   avoidOverlapPadding?: number;
-  /** size the ring by its nodes rather than by the box (125.5, grid's
+  /**
+   * size the ring by its nodes rather than by the box (125.5, grid's
    * spelling): the radius is the smallest at which no two neighbours
    * are closer than `avoidOverlapPadding`, so the gap is the option
    * and the viewport only centres.  Off (the default), the ring fills
-   * the box's shorter side, as v3's does, and `avoidOverlap` only
+   * the box's shorter side, and `avoidOverlap` only
    * grows it.  An explicit `radius` replaces the box's; `avoidOverlap`
-   * still grows either. */
+   * still grows either.
+   */
   condense?: boolean;
   /** the circle's radius (computed when omitted) */
   radius?: number;
@@ -1521,11 +1520,10 @@ interface ConcentricLayoutOptions extends LayoutBaseOptions, ComponentPackingOpt
   levelWidth?: (nodes: unknown) => number;
 }
 /**
- * v3's depth rows.  Without a `boundingBox` the rows and ranks are
+ * Depth rows.  Without a `boundingBox` the rows and ranks are
  * spread over the viewport in *pixels*, as grid, circle, concentric and
- * radial spread theirs (125.4) — v3 read the viewport in model
- * coordinates, so its drawing scaled with the zoom at the moment the
- * layout ran.  A compound parent is never a root or a placed node;
+ * radial spread theirs (125.4).  A compound parent is never a root or a placed
+ * node;
  * parents derive from their children.
  */
 interface BreadthFirstLayoutOptions extends LayoutBaseOptions, ComponentPackingOptions {
@@ -1538,12 +1536,15 @@ interface BreadthFirstLayoutOptions extends LayoutBaseOptions, ComponentPackingO
   circle?: boolean;
   /** place the DAG on an even grid (circle: false only) */
   grid?: boolean;
-  /** space ranks and the nodes within them so no two overlap (default
-   * true; 115 — per rank and per axis, in place of v3's one largest
-   * footprint for both) */
+  /**
+   * space ranks and the nodes within them so no two overlap (default true; per
+   * rank and per axis)
+   */
   avoidOverlap?: boolean;
-  /** extra room around every node under `avoidOverlap` (default 0:
-   * v3's numbers, `spacingFactor` supplying the air) */
+  /**
+   * extra room around every node under `avoidOverlap` (default 0;
+   * `spacingFactor` supplies extra room)
+   */
   avoidOverlapPadding?: number;
   /** the tree roots: a collection, or an array of node ids */
   roots?: unknown;
@@ -1676,11 +1677,12 @@ interface ForceLayoutOptions extends LayoutBaseOptions {
    * integrator is available
    */
   executor?: 'auto' | 'cpu' | 'gpu' | 'workers';
-  /** fit the settle into an explicit box (116.2 — flow's rule): scaled
+  /**
+   * fit the settle into an explicit box (116.2 — flow's rule): scaled
    * down, never up, until every body fits, then centred; uniform, so
    * the sim's structure is kept.  Skipped when a node is pinned or
-   * constraints are set (as the component re-pack is).  v3 cose
-   * stretched the centres to fill the box, up or down, size-blind. */
+   * constraints are set (as the component re-pack is).
+   */
   boundingBox?: BoundingBoxInput;
   /** keep node bodies apart — labels included when
    * `nodeDimensionsIncludeLabels` is true, locked nodes as obstacles —
@@ -1697,15 +1699,18 @@ interface ForceLayoutOptions extends LayoutBaseOptions {
   avoidOverlap?: boolean | 'settle' | 'sim' | 'both';
   /** the gap kept between separated bodies (default 10) */
   avoidOverlapPadding?: number;
-  /** the gap between disconnected components' packed boxes (59.2;
-   * v3 cose's option of the same name — default 40) */
+  /**
+   * the gap between disconnected components' packed boxes (default 40)
+   */
   componentSpacing?: number;
   /** what a fresh placement is (59.4): 'spectral' (the default —
    * landmark-MDS per component, the global untangling) or 'scatter'
    * (the plain seeded scatter).  Ignored under `randomize: false`. */
   init?: 'spectral' | 'scatter';
-  /** ideal-length multiplier per compound boundary an edge spans
-   * (59.5; v3 cose's rule — length × levels × nestingFactor; 1.2) */
+  /**
+   * ideal-length multiplier per compound boundary an edge spans
+   * (length × levels × nestingFactor; default 1.2)
+   */
   nestingFactor?: number;
   /** the compound centroid pull, as a multiple of `gravity` (59.5;
    * the Bilkent line's gravityCompound — default 1.5) */
@@ -2008,21 +2013,18 @@ interface GpuErrorInfo {
 }
 /**
  * How the box-selection gesture decides what the band caught: `'contain'`
- * selects only elements wholly inside it — v3's default and v4's — while
+ * selects only elements wholly inside it (the default), while
  * `'overlap'` selects anything it touches.
  *
- * A whole-instance setting, where v3 spells the same choice as a per-element
- * style prop (`box-selection`, which also has a `'none'` value covered in v4
- * by the `events` prop). The v4 shape was chosen at the fifth design sitting:
- * it is an interaction preference rather than an appearance, and v4 keeps the
- * interaction quartet on the core.
+ * This is a whole-instance interaction setting. Use the `events` style property
+ * to exclude individual elements from pointer interaction.
  */
 type BoxSelectionMode = 'contain' | 'overlap';
 /**
  * What a wheel over the canvas does (the #1905/#3287 family). The trackpad
  * pinch arrives as a ctrl+wheel, so every mode keeps pinch-zoom:
  *
- * - `'zoom'` (the default, v3's): the wheel zooms about the cursor. -
+ * - `'zoom'` (the default): the wheel zooms about the cursor. -
  * `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
  * `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel — the
  * pinch — still zooms. - `'modifier-zoom'`: the plain wheel is **not
@@ -2064,11 +2066,10 @@ interface CursorState {
 /**
  * The CSS cursor per interaction state. Every value is a CSS cursor keyword,
  * or `''` meaning inherit — which hands that state back to whatever the app's
- * own container sets, and is the default for `idle` so a v4 canvas is silent
+ * own container sets, and is the default for `idle` so the canvas is silent
  * where it has nothing to say.
  *
- * v3 set no cursors at all, so nothing here is a v3 deviation; the defaults
- * are the standard browser affordances.
+ * The defaults use standard browser affordances.
  */
 interface CursorMap {
   /** no gesture, nothing under the pointer (default `''` — inherit) */
@@ -2117,52 +2118,50 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
   /** allow box selection (default true) */
   boxSelectionEnabled?: boolean;
   /**
-   * box selection considers label boxes too (the v4 form of v3's
-   * box-select-labels; default false, as v3). Its sense follows
+   * box selection considers label boxes too (default false). Its sense follows
    * `boxSelectionMode`: it narrows a 'contain' selection and widens an
    * 'overlap' one.
    */
   boxSelectionIncludesLabels?: boolean;
   /**
-   * what the box-selection gesture counts as selected: 'contain' (default,
-   * v3's) takes only elements wholly inside the band; 'overlap' takes
-   * anything the band touches..
+   * what the box-selection gesture counts as selected: 'contain' (default)
+   * takes only elements wholly inside the band; 'overlap' takes
+   * anything the band touches.
    */
   boxSelectionMode?: BoxSelectionMode;
   /** 'single' (tap/box replaces the selection) or 'additive' (taps toggle, boxes add); default 'single' */
   selectionType?: 'single' | 'additive';
-  /** the dbltap/onetap debounce window in ms (default 250, as v3) */
+  /**
+   * the dbltap/onetap debounce window in ms (default 250)
+   */
   multiClickDebounceTime?: number;
   /**
-   * wheel-zoom rate multiplier (default 1, as v3; custom values warn once — a
-   * sensitivity tuned to one mouse/OS zooms unnaturally on others)..
+   * wheel-zoom rate multiplier (default 1; custom values warn once — a
+   * sensitivity tuned to one mouse/OS zooms unnaturally on others).
    */
   wheelSensitivity?: number;
   /**
-   * what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the pinch —
+   * what a wheel does: 'zoom' (default), 'pan' (ctrl/meta — the pinch —
    * still zooms) or 'modifier-zoom' (only a ctrl/meta wheel zooms; a plain
-   * wheel scrolls the page)..
+   * wheel scrolls the page).
    */
   wheelBehavior?: WheelBehavior;
   /**
-   * css px a mouse/pen press may move and still count as a tap (default 4, as
-   * v3)..
+   * css px a mouse/pen press may move and still count as a tap (default 4).
    */
   desktopTapThreshold?: number;
   /**
-   * css px a touch press may move and still count as a tap (default 8, as
-   * v3)..
+   * css px a touch press may move and still count as a tap (default 8).
    */
   touchTapThreshold?: number;
   /**
-   * unmoved-press duration before 'taphold' fires, in ms (default 500 — v3's
-   * hardcoded constant, configurable in v4)..
+   * unmoved-press duration before 'taphold' fires, in ms (default 500).
    */
   tapholdDuration?: number;
   /**
    * whether the canvas writes CSS cursors for the gesture affordances —
    * `grab`/`grabbing` around dragging, `pointer` over an element, `crosshair`
-   * while boxing (default true)..
+   * while boxing (default true).
    *
    * `false` means the interaction layer never touches `style.cursor`, for an
    * app that sets its own; an object overrides individual entries (`{ pan:
@@ -4385,17 +4384,17 @@ interface AnimateOptions {
   pan?: Position$1;
   /**
    * viewport target: pan by a delta rather than to an absolute position.
-   * Resolved against the pan at creation time (v3's rule), so a manual
+   * Resolved against the pan at creation time, so a manual
    * pan afterwards does not move the target.  Throws alongside `pan` —
-   * the two spell the same channel, where v3 silently prefers `panBy`.
-   * Core-only, as in v3: an element animation ignores it.
+   * the two spell the same channel.
+   * Core-only: an element animation ignores it.
    */
   panBy?: Position$1;
   zoom?: number;
   /**
    * viewport target: animate to the viewport that fits the given elements
-   * (or an explicit model-space box).  Resolved to pan/zoom when the
-   * animation is created, as v3 does.
+   * (or an explicit model-space box).  Resolved to pan/zoom when the animation
+   * is created.
    */
   fit?: {
     eles?: unknown;
@@ -4415,7 +4414,7 @@ interface AnimateOptions {
   };
   duration?: number;
   /**
-   * A name from the v3 enum, `cubic-bezier()`, `linear()` or
+   * A named easing, `cubic-bezier()`, `linear()` or
    * `spring(bounce)`.  For a spring, `duration` is the *perceptual*
    * duration and the animation runs on past it to settle, so its total
    * length is longer (see `durationMs`).
@@ -4716,7 +4715,7 @@ interface ClosenessCentralityOptions {
   directed?: boolean;
   /**
    * which distances a directed run sums (round 150): `'out'` (default)
-   * from the node to the others — v3's, R igraph's `mode = "out"` and
+   * from the node to the others — R igraph's `mode = "out"` and
    * graph-tool's — or `'in'`, from the others to the node — NetworkX's,
    * Neo4j GDS's and Boldi–Vigna's.  Ignored when undirected.
    */
@@ -4880,7 +4879,7 @@ interface MarkovClusteringOptions {
   inflateFactor?: number;
   multFactor?: number;
   /** the iteration cap (default 100 since round 150, as Python
-   * `markov_clustering` and R `MCL`; v3's was 20) */
+   * `markov_clustering` and R `MCL`) */
   maxIterations?: number;
   /**
    * after each inflation, drop entries under this to 0, keeping each
@@ -5299,7 +5298,7 @@ interface EventProps {
   timeStamp?: number;
 }
 /**
- * A v4 event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
+ * An event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
  * accept either a type string or a props object, and build it.
  *
  * @see Core#on for what a name may be, and which names never fire
@@ -5572,13 +5571,15 @@ interface Query<Data = Untyped> {
   emphasized?: boolean;
   /** structural (nodes only): has at least one child */
   parent?: boolean;
-  /** structural (nodes only): has no children — v3's `:childless`, and
-   * exactly `{ parent: false }` */
+  /**
+   * structural (nodes only): has no children — exactly `{ parent: false }`
+   */
   childless?: boolean;
   /** structural (nodes only): has a parent */
   child?: boolean;
-  /** structural (nodes only): has no parent — v3's `:orphan`, and
-   * exactly `{ child: false }` */
+  /**
+   * structural (nodes only): has no parent — exactly `{ child: false }`
+   */
   orphan?: boolean;
   /** whether this compound parent is in collapsed miniature state (nodes only) */
   collapsed?: boolean;
@@ -5618,7 +5619,7 @@ type FilterLike<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>, Data =
 //#endregion
 //#region src/collection.d.mts
 /**
- * A v3-style collection over the columnar store: an element is a length-1
+ * A collection over the columnar store: an element is a length-1
  * collection, interned per live slot so `eles[0]`, `forEach` args and
  * `same()` behave as expected.  Handles hold `{ group, slot, gen }` refs
  * validated on access; stale refs (removed elements) read as no-ops or
@@ -5748,8 +5749,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    *
    * @returns a fresh empty collection bound to this core — the seed for
    * building a set up by union
-   * @throws if called with any argument (v3's building forms are not ported;
-   * the message names the replacements)
+   * @throws if called with any argument — use `cy.add()` to insert definitions
+   * or set operations to build collections
    *
    * @example
    * console.log(eles.collection().map(ele => ele.id())); // []
@@ -5821,11 +5822,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   _arr(): Collection[];
   /**
    * Call `fn` for each element. Returning `false` from the callback stops the
-   * iteration early, as in v3.
+   * iteration early.
    *
    * With no `thisArg` the callback is plain-called, so `this` is undefined
-   * inside it — v3's semantics, and deliberate: rebinding the receiver per
-   * element costs about 2x on large collections.
+   * inside it — the callback receives each element as its first argument.
    *
    * @param fn — `( ele, i, eles)`; return `false` to stop
    * @param thisArg — optional receiver for the callback
@@ -5873,7 +5873,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   slice(start?: number, end?: number): Collection<NodeData, EdgeData, Data>;
   /**
    * A copy sorted by a comparator. Note that sort order is a property of the
-   * *collection*, not of drawing: v4 draw order is structural and there is no
+   * *collection*, not of drawing: draw order is structural and there is no
    * `z-index`.
    *
    * @param sortFn — `( a, b)` comparator over length-1 collections; a
@@ -5972,8 +5972,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    *
    * @returns the definition-form object for the **first** element, or
    *   undefined when the collection is empty; it round-trips through
-   *   `cy.add()`, which is the supported restore path since `cy.json()`'s
-   *   import form is not in v4
+   *   `cy.add()`, which is the supported restore path because `cy.json()` is
+   * export-only
    *
    * @example
    * console.log(cy.getElementById('a').json().data.id); // 'a'
@@ -6100,7 +6100,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * Whether every element matches the criterion.
    *
    * @param criterion — a query object or an `( ele) => boolean` predicate
-   * (there are no selector strings in v4)
+   * (selector strings are not accepted)
    * @returns true when all elements match
    *
    * @example
@@ -6178,13 +6178,15 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    *
    * A structured **query object** is answered directly off the flags column —
    * no per-element handles and no closures — while a **predicate function**
-   * is called per element. v4 has no selector strings, so those two forms
-   * cover what v3 spelled with a selector.
+   * is called per element. Pass either of these two forms; selector strings are
+   * not accepted.
    *
-   * @param criterion — a query object (`{ selected: true }`, `{ data: { weight: { gt: 0.5 } } }`, …) or an `( ele, i, eles) => boolean` predicate
+   * @param criterion — a query object (`{ selected: true }`, `{ data: { weight:
+   * { gt: 0.5 } } }`, …) or an `( ele, i, eles) => boolean` predicate
    * @param thisArg — optional receiver, for the predicate form
    * @returns a new collection of the matching elements
-   * @throws if a query object carries an unknown key — a typo must not silently match everything
+   * @throws if a query object carries an unknown key — a typo must not silently
+   * match everything
    * @example
    * cy.getElementById('a').select();
    * console.log(cy.nodes().filter({ selected: true }).map(node => node.id())); // ['a']
@@ -6295,8 +6297,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
     ele: Collection<NodeData, EdgeData, Data> | undefined;
   };
   /**
-   * Read the first node's model-space position. Compound parent positions are
-   * derived from their children.
+   * Read the first element's model-space position, or write the position of
+   * every live, unlocked node in the collection. Compound parent positions
+   * are derived from their children.
    *
    * During an offloaded position animation, the read reflects the last drawn
    * frame. Bounding-box scans may still see the animation's starting
@@ -6343,10 +6346,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * `background-color`/`border-color`/`border-width`, edge `line-color`; and
    * the geometry numerics node `width`/`height`, edge `width`, compound
    * `padding` and `font-size`. Colours interpolate in **OKLab**, matching the
-   * colour mappers, which deliberately differs from v3's per-channel sRGB
-   * tweening.
+   * colour mappers.
    *
-   * Easings are names, not functions: v3's full enum plus `cubic-bezier( …)`,
+   * Use named easings or `cubic-bezier( …)`,
    * CSS `linear( …)` and `spring( bounce)`. A custom easing *function* is
    * rejected — a closure cannot cross to the GPU, so accepting one would mean
    * a curve that silently depended on whether the animation got offloaded.
@@ -6416,8 +6418,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   animated(): boolean;
   /**
-   * Stop every running animation on these elements (no queue — the v3
-   * clearQueue argument is gone).
+   * Stop every running animation on these elements (animations have no queue).
    *
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing each channel where its tween reached
@@ -6443,7 +6444,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Compound-relative position: the model position minus the immediate
    * parent's (derived) position — the model position for orphans and
-   * compound-free graphs (v3 semantics).
+   * compound-free graphs.
    *
    * @param dim — omit to read the pair, 'x' / 'y' to read one axis, or pass a
    * `{ x, y }` (with no `value`) to write both
@@ -6456,10 +6457,11 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   relativePosition(dim?: string | Position, value?: number): Position | number | undefined | this;
   relativePoint: this['relativePosition'];
   /**
-   * Get or set the first element's position in rendered (CSS px) space —
-   * `position()` put through the current pan and zoom.  Writing
-   * unprojects back to model space, so the element lands under the given
-   * screen point at the current viewport.
+   * Read the first element's position in rendered (CSS px) space, or write
+   * the position of every live, unlocked node in the collection — `position()`
+   * put through the current pan and zoom. Writing unprojects back to model
+   * space, so each node lands under the given screen point at the current
+   * viewport.
    *
    * @param dim — `'x'`/`'y'`, or a `{ x, y }` object to write both;
    *   omit to read the pair
@@ -6474,9 +6476,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   renderedPosition(dim?: string | Position, value?: number): Position | number | undefined | this;
   renderedPoint: this['renderedPosition'];
   /**
-   * Read the first node's content width in model pixels, excluding padding and
-   * border. A compound parent's width is derived from its children.
-   * The read reflects the current value during size animations.
+   * Read the first element's width in model pixels: a node's content width,
+   * excluding padding and border, or an edge's stroke width. A compound
+   * parent's width is derived from its children. The read reflects the
+   * current value during size animations.
    *
    * @returns the width, or undefined when empty or removed
    * @see Collection#outerWidth to include the border
@@ -6486,9 +6489,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   width(): number | undefined;
   /**
-   * Read the first node's content height in model pixels, excluding padding and
-   * border. A compound parent's height is derived from its children.
-   * The read reflects the current value during size animations.
+   * Read the first element's height in model pixels: a node's content height,
+   * excluding padding and border, or an edge's stroke width. A compound
+   * parent's height is derived from its children. The read reflects the
+   * current value during size animations.
    *
    * @returns the height, or undefined when empty or removed
    *
@@ -6627,8 +6631,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   style(name: string): unknown;
   /**
-   * Set a per-element style bypass on every element (the v3 spelling,
-   * returned). Sugar over the stylesheet's `bypasses` section: the value must
+   * Set a per-element style bypass on every element. Sugar over the
+   * stylesheet's `bypasses` section: the value must
    * be a constant (mappers belong in the sheet's group blocks), the entry is
    * keyed by the element's id and survives remove/re-add, it beats every
    * sheet rule including the default sheet's selection color, and it exports
@@ -6692,8 +6696,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   numericStyle(name: string): number | undefined;
   /**
-   * The rendered opacity: a node's own opacity times its ancestors' (v3's
-   * product rule — the store keeps the folded value in the column); an edge's
+   * The rendered opacity: a node's own opacity times its ancestors' (the store
+   * keeps the folded value in the column); an edge's
    * own opacity (edges have no parent).
    *
    * @returns the opacity actually rendered, which is what `transparent()`
@@ -6751,7 +6755,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   label(): string | undefined;
   /**
-   * v3-parity accessor: node padding. Leaves have no padding in v4 (no
+   * Node padding. Leaves have no padding (no
    * compound-free `padding` prop); parents answer the resolved auto-bounds
    * padding.
    *
@@ -6765,7 +6769,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   padding(): number | undefined;
   /**
-   * The drawn box: core dims + 2 x padding (v3's paddedWidth).
+   * The drawn box: core dims + 2 x padding.
    *
    *
    * @returns the padded width — identical to `width()` for leaves, which have
@@ -6776,8 +6780,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   paddedWidth(): number | undefined;
   /**
-   * The drawn box height: content height plus twice the padding (v3's
-   * `paddedHeight`). Identical to `height()` for leaves, which have no
+   * The drawn box height: content height plus twice the padding. Identical to
+   * `height()` for leaves, which have no
    * padding.
    *
    *
@@ -6809,7 +6813,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * The model-space box enclosing every element of the collection.
    *
-   * **Labels are included by default** — v3 excluded them unless asked. Node
+   * **Labels are included by default**. Node
    * label terms are exact (the laid text block at its anchor plus text-box
    * padding); edge label terms are conservative (a rotation-safe radius about
    * both endpoints), so a box may be slightly larger than the ink but never
@@ -6836,8 +6840,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
     h: number;
   };
   /**
-   * The exact laid label boxes of this collection's elements, unioned (the v4
-   * form of v3's text-metrics surface): node labels at their anchors, edge
+   * The exact laid label boxes of this collection's elements, unioned: node
+   * labels at their anchors, edge
    * mid-labels at the drawn midpoint, end labels conservatively about their
    * endpoint. Empty (zero) when nothing is labelled. Headless dims are
    * estimates (recorded).
@@ -6918,8 +6922,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   renderedOuterHeight(): number | undefined;
   private _rendered;
-  /** Midpoint of the edge: the curve/route midpoint for curved edges
-   * (v3's rs.mid rules per family), the endpoint-center average for
+  /**
+   * Midpoint of the edge: the curve/route midpoint for curved edges
+   *, the endpoint-center average for
    * straight ones.
    *
    * @returns the point a mid-label and a mid-arrow anchor at, in model
@@ -6993,9 +6998,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * console.log(Number.isFinite(point.x)); // true
    */
   renderedTargetEndpoint(): Position | undefined;
-  /** The edge's curve control points (model coords): one for a bundled
+  /**
+   * The edge's curve control points (model coords): one for a bundled
    * bezier, two for a self-loop, the control list for an unbundled
-   * bezier, undefined otherwise — v3's getControlPoints surface
+   * bezier, undefined otherwise
    * (segments/taxi answer segmentPoints() instead).
    *
    * @returns the control points in model space, or undefined when the
@@ -7019,7 +7025,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * console.log(cy.getElementById('ab').renderedControlPoints()); // undefined
    */
   renderedControlPoints(): Position[] | undefined;
-  /** The edge's segment points (model coords) — v3's getSegmentPoints:
+  /**
+   * The edge's segment points (model coords):
    * defined for segments *and* taxi edges (taxi derives its points),
    * undefined otherwise.
    *
@@ -7108,7 +7115,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   unselectify(): this;
   /**
    * Pannable elements are not draggable, so pannable overrides grabbable
-   * (as in v3).
+   *.
    *
    * @returns whether a drag gesture would move this element — the
    *   *effective* answer, so a grabbable-but-pannable element reads false
@@ -7151,7 +7158,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether the first element renders (the derived FLAG_DRAWN — shown AND not
    * `visibility: 'hidden'` on self or, for nodes, any ancestor; edges
-   * additionally fold their endpoints, v3's rule). The renderer's cull pass
+   * additionally fold their endpoints). The renderer's cull pass
    * and CPU picking mask on the same bit, so an element that is not visible()
    * neither draws nor picks. For space-tier state (in the bb, sizing its
    * compound parent) see `takesUpSpace()` — an invisible element keeps its
@@ -7175,8 +7182,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   hidden(): boolean;
   /**
-   * Show these elements — the **display tier**, v3's structural `display:
-   * element`. Shown elements take up space again, rejoin bounds and fit, and
+   * Show these elements — the **display tier**. Shown elements take up space
+   * again, rejoin bounds and fit, and
    * re-fan their bezier bundles.
    *
    * For paint-only invisibility that keeps space and bundle ranks, use the
@@ -7192,7 +7199,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   show(): this;
   /**
-   * Hide these elements structurally — v3's `display: none`. They stop
+   * Hide these elements structurally. They stop
    * drawing and picking, leave the bounding box and their ancestors'
    * auto-bounds, and their bezier bundles re-fan without them. Descendants of
    * a hidden node are gated too.
@@ -7213,7 +7220,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * stays where it is when its compound parent is positioned, shifted or
    * dragged — its own subtree with it — and the parent re-derives about the
    * stayers and the movers. True for every node while `cy.autolock( true)` is
-   * set, as in v3; the flag column alone is what `{ locked: true }` filters
+   * set; the flag column alone is what `{ locked: true }` filters
    * read.
    *
    * @returns true when locked
@@ -7224,7 +7231,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   locked(): boolean;
   /**
    * Lock these elements against movement. A node locked mid-tween holds where
-   * its position tween got to (as v3's animation step skips a locked node);
+   * its position tween got to;
    * the rest of the animation — other nodes, and this node's paint channels —
    * runs on, and unlocking does not resume it.
    *
@@ -7267,7 +7274,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   pannable(): boolean;
   /**
    * Make dragging these elements pan the viewport instead of moving
-   * them.  Pannable overrides grabbable, as in v3.
+   * them.  Pannable overrides grabbable.
    *
    * @returns this collection, for chaining
    * @example
@@ -7307,7 +7314,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * @returns the elements actually removed — the closure, so it can be
    *   *larger* than the receiver: removing a parent brings its
    *   descendants, and removing a node brings its incident edges.  The
-   *   returned refs are dead by construction (v4 removals are terminal),
+   *   returned refs are dead by construction (removals are terminal),
    *   so only their cached `id()`/`group()` still read
    * @example
    * const removed = cy.getElementById('c').remove();
@@ -7450,9 +7457,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * console.log(eles.closedNeighborhood().map(ele => ele.id())); // ["a","b","c"]
    */
   closedNeighborhood(criterion?: FilterLike<NodeData, EdgeData>): Collection<NodeData, EdgeData>;
-  /** Immediate parents of every node in the collection (unique).  v4
-   * always returns a proper collection — v3's single-element raw-ref
-   * shortcut (which also ignored the selector argument) is not ported.   *
+  /**
+   * Immediate parents of every node in the collection (unique).  Always returns
+   * a collection and applies the optional filter.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the immediate parents
@@ -7466,7 +7473,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   parent(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
    * All ancestors, level by level: every nearest parent first, then the
-   * grandparents, and so on (v3's iterated-parent() order).   *
+   * grandparents, and so on.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the ancestors, nearest first
@@ -7480,7 +7487,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   parents(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   ancestors: this['parents'];
   /**
-   * Direct children of every node, in link order per parent.   *
+   * Direct children of every node, in link order per parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the children
@@ -7494,7 +7501,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   children(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
    * The subtree below every node in pre-order, excluding the nodes
-   * themselves.   *
+   * themselves.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the descendants
@@ -7539,7 +7546,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   expand(timing?: Pick<AnimateOptions, 'duration' | 'easing'>): this;
   /**
    * Nodes sharing a parent with the collection's nodes, excluding them;
-   * orphans are nobody's siblings (v3).   *
+   * orphans are nobody's siblings.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the siblings
@@ -7552,7 +7559,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   siblings(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
-   * The collection's nodes without a parent.   *
+   * The collection's nodes without a parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parentless nodes
@@ -7562,7 +7569,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   orphans(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
-   * The collection's nodes that have a parent.   *
+   * The collection's nodes that have a parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parented nodes
@@ -7576,7 +7583,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   nonorphans(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
    * Ancestors common to every element, closest first (an edge in the
-   * collection has no ancestors, so it empties the result — v3).   *
+   * collection has no ancestors, so it empties the result).
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the shared ancestors, closest first
@@ -7591,7 +7598,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether the first element is a node with at least one child.
    *
-   * @returns v3's `:parent` as a predicate; false for edges and for
+   * @returns true for a parent node; false for edges and for
    *   removed elements, which are nodes of no hierarchy
    *
    * @example
@@ -7601,7 +7608,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether the first element is a node with no children.
    *
-   * @returns v3's `:childless`; false for edges, so it is not the plain
+   * @returns true for a node with no children; false for edges, so it is not
+   * the plain
    *   negation of `isParent()`
    *
    * @example
@@ -7611,7 +7619,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether the first element is a node with a parent.
    *
-   * @returns v3's `:child`; false for edges and removed elements
+   * @returns true for a node with a parent; false for edges and removed
+   * elements
    *
    * @example
    * console.log(eles.isChild()); // false
@@ -7638,7 +7647,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Whether the first element is a node without a parent.
    *
-   * @returns v3's `:orphan`; false for edges, so it is not the plain
+   * @returns true for a node with no parent; false for edges, so it is not the
+   * plain
    *   negation of `isChild()`
    *
    * @example
@@ -7647,7 +7657,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   isOrphan(): boolean;
   /**
    * Collection nodes with no non-loop incoming edge (whole-graph
-   * incidence, as in v3).   *
+   * incidence).
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the source nodes
@@ -7657,7 +7667,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   roots(criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>): Collection<NodeData, EdgeData, NodeData>;
   /**
-   * Collection nodes with no non-loop outgoing edge.   *
+   * Collection nodes with no non-loop outgoing edge.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the sink nodes
@@ -7766,9 +7776,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   component(): Collection<NodeData, EdgeData>;
   /**
-   * Node dimensions for layout spacing, as v3's layoutDimensions — the
+   * Node dimensions for layout spacing — the
    * body, plus the label box under `nodeDimensionsIncludeLabels: true`
-   * (114.1 made labels the default; 115 restored v3's body-only default).
+   * (body-only by default).
    *
    * @param options — `{ nodeDimensionsIncludeLabels: true }` to include
    *   the label box
@@ -7786,9 +7796,9 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Apply a layout's position function to this collection's nodes with the
    * standard layout options (spacingFactor, transform, fit/zoom/pan, animate)
-   * and the layoutstart/layoutready/layoutstop event flow — v3's helper. With
+   * and the layoutstart/layoutready/layoutstop event flow. With
    * `animate: true` the viewport animates concurrently (a fit targets the
-   * bounding box at the *final* positions, as v3 does).
+   * bounding box at the *final* positions).
    *
    * @param layout — the layout instance the lifecycle events carry as
    * `event.layout`; it is not called back, only reported
@@ -7872,7 +7882,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * Compute single-source shortest paths from a root over this collection's
    * subgraph using Dijkstra's algorithm. The caller is responsible for using
-   * non-negative edge weights; v4 does not validate the weight function's
+   * non-negative edge weights; the library does not validate the weight
+   * function's
    * mathematical properties.
    *
    * @param args — `{ root, weight, directed }` or the positional form. The
@@ -7892,7 +7903,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * Find an A* path between two nodes in this collection's subgraph. The
    * heuristic defaults to zero, reducing the search to Dijkstra's ordering.
    * The search closes nodes without reopening them; shortest-path guarantees
-   * require non-negative costs and a consistent heuristic. v4 does not
+   * require non-negative costs and a consistent heuristic. The library does not
    * validate those mathematical properties.
    *
    * @param options — `{ root, goal, weight, heuristic, directed }`. Root and
@@ -7913,8 +7924,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * `dijkstra()`, this algorithm supports negative edge weights and reports
    * reachable negative-weight cycles.  Undirected, every edge is both arcs,
    * so a negative edge reachable from the root is itself a negative cycle
-   * (v3 never relaxed back over the edge that reached a node, and missed
-   * it).
+   *.
    *
    * @param options — `{ root, weight, directed, findNegativeWeightCycles }`.
    *   The root must belong to this collection; `weight(edge)` defaults to 1
@@ -7982,8 +7992,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   tarjanStronglyConnectedComponents: this['tarjanStronglyConnected'];
   /**
    * Find undirected biconnected components and articulation points in this
-   * collection's subgraph. The component partition follows the v4 port's
-   * parent-edge rule: all edges back to the DFS parent are skipped, including
+   * collection's subgraph. The component partition follows the parent-edge
+   * rule: all edges back to the DFS parent are skipped, including
    * parallel edges.
    *
    * @returns `{ components, cut }`: each component is a collection of its
@@ -8033,14 +8043,14 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   /**
    * PageRank over the subgraph. Undirected by default — each edge is walked
    * both ways, as NetworkX and igraph do — and `directed: true` follows
-   * source → target only, v3's sole behaviour. Async: returns a promise, and
+   * source → target only. Async: returns a promise, and
    * `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the
    * reference on one pool worker) picks where the power method runs; 'cpu' is
    * the reproducible reference.
    *
    * @param options — `{ dampingFactor, precision, iterations, weight,
    * directed, executor }`; `dampingFactor` is the textbook α in (0, 1],
-   * default 0.85 (v3's d was α = 1/(2 − d), default 0.8)
+   * default 0.85
    * @returns a promise of `{ rank }`, a per-node accessor — with `cancel()`
    * on it: a pending run rejects with `CancelledError`, a `'cpu'` run has
    * already completed
@@ -8101,8 +8111,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * the rest of the collection. Harmonic (default): Σ 1/d, an unreachable
    * node contributing 0. `harmonic: false`: the classic (n − 1)/Σd, and over
    * r reachable nodes the Wasserman–Faust (r/Σd)·(r/(n − 1)) — NetworkX's
-   * definition (v3's 1/Σd was n − 1 times smaller, and 0 once any node was
-   * unreachable). Directed runs sum distances from the node (`direction:
+   * definition. Directed runs sum distances from the node (`direction:
    * 'out'`, default, as R igraph and graph-tool) or to it (`'in'`, as
    * NetworkX and Neo4j GDS).
    *
@@ -8156,7 +8165,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * between other pairs: the sum over pairs s ≠ v ≠ t of the share of
    * shortest s–t paths through v, each unordered pair counted once when
    * undirected (Freeman's definition, NetworkX's and igraph's unnormalized
-   * score; v3 counted it twice — #3543). `betweennessNormalized` divides by
+   * score). `betweennessNormalized` divides by
    * the largest score. Async: returns a promise, and `executor` ('cpu' |
    * 'gpu' | 'workers' | 'auto', default 'auto') picks where the Brandes sweep
    * runs. Weighted runs have no GPU path: 'auto' takes the worker pool (one
@@ -8189,8 +8198,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
    * 'auto'; 'workers' runs the reference on one pool worker) picks where the
    * iteration runs; like `pageRank`, 'auto' always uses the sparse CPU
-   * iteration and the GPU path serves an explicit 'gpu'. v4-only — v3 has no
-   * counterpart. `katzNormalized` divides by the largest score, or by the
+   * iteration and the GPU path serves an explicit 'gpu'.  `katzNormalized`
+   * divides by the largest score, or by the
    * scores' Euclidean norm under `normalization: 'l2'` — NetworkX's
    * `normalized=True`.
    *
@@ -8215,7 +8224,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * 'auto', default 'auto'; 'workers' runs the reference on one pool worker)
    * picks where the counting runs — under 'auto' the GPU's A²∘A matmul is
    * used only on graphs dense enough to beat the CPU's sparse walk (a mean
-   * degree of 64). v4-only — v3 has no counterpart.
+   * degree of 64).
    *
    * @param options — `{ executor }`
    * @returns a promise of `{ triangles, clusteringCoefficient,
@@ -8237,7 +8246,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * `executor` ('cpu' | 'gpu' | 'auto', default 'auto') picks where the
    * shared-neighbor counts are computed — under 'auto' the GPU's A·Aᵀ matmul
    * is used only on graphs dense enough to beat the CPU's wedge walk (a mean
-   * degree of 64). v4-only — v3 has no counterpart.
+   * degree of 64).
    *
    * @param options — `{ metric, directed, executor }`
    * @returns a promise of the `{ similarity }` accessor — with `cancel()` on
@@ -8259,7 +8268,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * picks where the iteration runs — under 'auto' the GPU from 256 nodes at
    * any density. The undirected default compares all neighbors; `directed:
    * true` compares the classic in-neighborhoods. All-pairs (O(n²) memory).
-   * v4-only — v3 has no counterpart.
+   *
    *
    * @param options — `{ dampingFactor, maxIterations, tolerance, directed,
    * executor }`
@@ -8284,7 +8293,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * sends the walker back to the seeds (`dangling: 'restart'`, default —
    * NetworkX's personalised PageRank), so scores sum to 1; `dangling:
    * 'absorb'` ends the walk there instead, and scores can sum below 1.
-   * v4-only — v3 has no counterpart.
+   *
    *
    * @param options — `{ seeds, restartProbability, maxIterations, tolerance,
    * directed, weight, dangling, executor }`
@@ -8308,7 +8317,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * iteration on the GPU — under 'auto' the GPU from 256 nodes at any
    * density, else the pool from 128. All-pairs (O(n²) memory). `dangling` is
    * the seed form's: dead ends restart at the column's node by default, or
-   * absorb. v4-only — v3 has no counterpart.
+   * absorb.
    *
    * @param options — `{ restartProbability, maxIterations, tolerance,
    * directed, weight, dangling, executor }`
@@ -8332,7 +8341,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * flood — at the price of conservation. Async; the vector form is O(E) per
    * series term on the CPU, so there is no GPU path — an explicit `executor:
    * 'gpu'` rejects and points at `heatKernel`. Edges are read undirected with
-   * positive weights. v4-only — v3 has no counterpart.
+   * positive weights.
    *
    * @param options — `{ seeds, time, weight, laplacian, executor }`
    * @returns a promise of the `{ score }` accessor — with `cancel()` on it: a
@@ -8355,7 +8364,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * chain on the GPU — under 'auto' the GPU from 256 nodes at any density,
    * else the pool from 256. `laplacian` ('combinatorial' | 'normalized',
    * default 'combinatorial') picks L = D − A or I − D^{-½}AD^{-½}. All-pairs
-   * (O(n²) memory). v4-only — v3 has no counterpart.
+   * (O(n²) memory).
    *
    * @param options — `{ time, weight, laplacian, executor }`
    * @returns a promise of the `{ heat }` accessor — with `cancel()` on it: a
@@ -8379,7 +8388,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * different components answer Infinity. Async: `executor` ('cpu' | 'gpu' |
    * 'auto', default 'auto') picks between dense f64 elimination on the CPU
    * and Newton–Schulz matmul iteration on the GPU; both are O(n³), so 'auto'
-   * takes the GPU on size alone. v4-only — v3 has no counterpart.
+   * takes the GPU on size alone.
    *
    * @param options — `{ weight, weightAs, executor }`
    * @returns a promise of the `{ resistance, commuteTime }` accessors — with
@@ -8401,8 +8410,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * picks between sparse wedge walks on the CPU and matmul trace products on
    * the GPU — under 'auto' the GPU only on dense graphs (a mean degree of
    * 64). `directed: false` reads every edge as mutual, so only 003 / 102 /
-   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero. v4-only —
-   * v3 has no counterpart.
+   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero.
    *
    * @param options — `{ directed, executor }`
    * @returns a promise of `{ counts }` — with `cancel()` on it: a pending run
@@ -8416,8 +8424,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   motifCensus(options?: MotifCensusOptions): AlgoRun<MotifCensusResult>;
   /**
-   * k-means clustering in attribute space. Like v3's clustering algorithms
-   * this works on handles and `attributes` accessors rather than on graph
+   * k-means clustering in attribute space. Works on handles and `attributes`
+   * accessors rather than on graph
    * structure.
    *
    * Async: returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
@@ -8488,7 +8496,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * linkage consults the metric inside the run, on the calling thread, and
    * 'workers' rejects them. Threshold mode merges every closest pair at most
    * `threshold` apart, a merge at exactly `threshold` included, as SciPy's
-   * `fcluster` and R's `cutree` (v3 stopped there).
+   * `fcluster` and R's `cutree`.
    *
    * @param options — `{ attributes, distance, linkage, mode, threshold,
    * dendrogramDepth, executor }`
@@ -8513,7 +8521,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * 'auto'; 'workers' runs the reference on one pool worker) picks where the
    * expand/inflate iteration runs; 'cpu' is the reproducible reference.
    * `maxIterations` defaults to 100 (as Python `markov_clustering` and R
-   * `MCL`; v3's 20 could stop short of the fixed point), and `pruneThreshold`
+   * `MCL`), and `pruneThreshold`
    * (default 0) drops each inflated matrix's entries under it, keeping each
    * column's largest, as `markov_clustering`'s `pruning_threshold` does.
    *
@@ -8557,7 +8565,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * The **first** element's total degree, in + out, answered in O(1) off
    * the adjacency index.
    *
-   * This is a singular accessor, as in v3 — it reports one node's
+   * This is a singular accessor — it reports one node's
    * degree, not a collection-wide figure.  For the sum over the whole
    * collection use `totalDegree()`.
    *
@@ -8672,10 +8680,10 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    *
    * **Any name registers**, as on the core and for the same reason — custom
    * events are supported API (`ele.emit( 'foo')`), so names cannot be gated.
-   * A name v4 never emits registers cleanly and never fires: that is v3's
-   * `vmouse*` aliases and its raw mouse/touch re-emits — and, any name
-   * containing a dot: there is no namespace machinery, so `'data.ns'` is a
-   * literal type v4 never raises. See `Core#on`.
+   * A name the library never emits fires only when your application emits it.
+   * Names match literally: `'data.ns'` is distinct from `'data'`. Raw
+   * mouse/touch names and `vmouse*` aliases are not emitted by the library. See
+   * `Core#on`.
    *
    * @param events — one or more space-separated event names
    * @param callback — the handler
@@ -9067,7 +9075,7 @@ declare class LayoutContext {
    * O(1) degree off the CSR adjacency.
    *
    * @param slot — a node slot, as handed out by `nodeSlots()`
-   * @returns its whole-graph degree, loops counted as v3 counts them
+   * @returns its whole-graph degree, loops counted twice
    *
    * @example
    * // Inside a custom layout, ctx is supplied by the library.
@@ -9081,7 +9089,7 @@ declare class LayoutContext {
    * The layout boxes of the scope's nodes: slot-parallel node-local extents
    * read off the size, border and label columns — the one reading every
    * built-in spaces by. Labels are included when the run's
-   * `nodeDimensionsIncludeLabels` is `true` (115: v3's default again), making
+   * `nodeDimensionsIncludeLabels` is `true` (default false), making
    * the box asymmetric when a label hangs below the body; take `max( -y1,
    * y2)` for a symmetric half. Headless label dimensions are estimates
    * (16.4), exact once a renderer has laid the glyphs.
@@ -9168,8 +9176,8 @@ declare class LayoutContext {
    */
   components(): Components;
   /**
-   * Separate the scope's disconnected components: v3's `separateComponents`
-   * as a one-call, translation-only post-pass. Per-component bounding boxes
+   * Separate the scope's disconnected components: a one-call, translation-only
+   * post-pass. Per-component bounding boxes
    * at the current positions are shelf-packed largest-first with `spacing`
    * between them, every member translated with its component, and the largest
    * component's centre held fixed — the dominant structure keeps its place
@@ -9208,7 +9216,7 @@ declare class LayoutContext {
     positions?: Float32Array | Float64Array;
   }): void;
   /**
-   * The discrete finisher: v3's layoutPositions plumbing over the scope —
+   * The discrete layout finisher over the scope —
    * spacingFactor, transform, animate (with the fit-at-final-positions
    * viewport animation), fit/zoom/pan, and the layoutready/layoutstop events.
    * The wrapper's layoutstart covers the start (no double emit).
@@ -10078,7 +10086,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Get the style engine, or set the stylesheet and return it.
    *
-   * v4's sheet is a plain `{ nodes, edges, parents, core }` object of prop
+   * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
    * objects — there are no selector blocks and no style functions.  All
    * per-element variation is declarative: mapper objects (`{ data, scale,
    * … }`) and `case` conditionals, which is what keeps every value
@@ -10192,7 +10200,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Run `fn` inside a `startBatch()`/`endBatch()` pair. The batch closes even
    * if `fn` throws, so this is the form to prefer. As the outermost pair it
-   * is one transaction, `batchstart` … `batchend`; v4 has no rollback, so a
+   * is one transaction, `batchstart` … `batchend`; there is no rollback, so a
    * throwing `fn` still ends in `batchend`, with the mutations that landed
    * before the throw.
    *
@@ -10211,8 +10219,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `random`, `radial`, `pack`, `force` (the GPU-capable spring–electric
    * layout) and `flow` (the layered layout) — the set
    * `schemas/layout-options.schema.json` describes. An external layout is
-   * passed **directly** rather than registered — v4 has no `cytoscape.use`
-   * and no string registry — by giving `impl`: a class or object implementing
+   * passed **directly** rather than registered — without a string registry — by
+   * giving `impl`: a class or object implementing
    * `{ run( ctx), stop?() }` (see `layout/contract.mts` for the
    * `LayoutContext` it receives).
    *
@@ -10238,7 +10246,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Add elements to the graph and return them as a collection.
    *
-   * Takes all three input forms: the classic v3 definition form (one object,
+   * Takes all three input forms: the element-definition form (one object,
    * an array, or `{ nodes, edges }`), the columnar bulk form (typed-array
    * columns with edge endpoints as node *indices*), and the binary wire
    * buffer produced by `serializeElements`/`cy.serialize()`. Nodes are added
@@ -10264,7 +10272,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param input — elements in definition, columnar or wire form, or an
    * iterable of element definitions
    * @returns a collection of the added elements
-   * @throws if `input` is a collection: v4 does not restore removed elements
+   * @throws if `input` is a collection: removed elements cannot be restored
    * (MIGRATING.md, "Removed elements are terminally dead") — add the
    * definitions you kept, e.g. from `eles.jsons()` taken before the removal
    *
@@ -10319,8 +10327,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * are adopted together with those current positions. The sheet, viewport
    * and graph-level `data()` are never touched — elements only.
    *
-   * `json( obj)` restores a *serialized session* and is not in v4
-   * (`cy.json()` is export-only); `patch()` is not that. It reconciles a data
+   * `cy.json()` is export-only; use a fresh core to restore a serialized
+   * session. `patch()` updates an existing graph. It reconciles a data
    * refresh, and it takes all three input forms — definition, columnar and
    * wire — through the load path's one funnel.
    *
@@ -10435,8 +10443,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * a collection with `union()` to include existing elements.
    *
    * @returns a collection of zero elements
-   * @throws if called with any argument — v3's building forms are not ported;
-   * the message names the replacements
+   * @throws if called with any argument — use `cy.add()` to insert definitions
+   * or set operations to build collections
    *
    * @example
    * console.log(cy.collection().map(ele => ele.id())); // []
@@ -10512,8 +10520,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Live, visible elements contained in the model-coordinate box (corners in
    * any order): the box-selection query, answered by one columnar scan. Nodes
    * count when their bounding box lies fully inside; edges when both endpoint
-   * node centers do (v3's default 'contain' semantics, with straight-edge
-   * endpoints taken at the node centers).
+   * node centers do (straight-edge endpoints are taken at the node centers).
    *
    * **`boxSelectionMode` does not reach here**: this stays the pure geometric
    * containment query whatever the *gesture* is set to. For the overlap
@@ -10596,8 +10603,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * Custom event names are accepted; a name the library never emits fires
    * only when your application emits it. Event names match literally:
-   * `'tap.ns'` is different from `'tap'`. Use the event reference when
-   * porting v3 names.
+   * `'tap.ns'` is different from `'tap'`. See the event reference for emitted
+   * names.
    *
    * To remove a delegated listener, pass the same predicate and handler
    * objects to `off()`.
@@ -10690,7 +10697,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * **Custom event names are supported API**, which is why `on()` validates
    * none: `cy.emit( 'myevent')` runs handlers registered for `'myevent'`, and
-   * the same holds on elements. Names v4 itself never emits are therefore
+   * the same holds on elements. Names the library itself never emits are
+   * therefore
    * legal to register and simply never fire — see `on()` for which those are.
    *
    * @param events — one or more space-separated event names, or an event
@@ -10846,8 +10854,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   animated(): boolean;
   /**
-   * Stop every running viewport animation (no queue — the v3 clearQueue
-   * argument is gone).
+   * Stop every running viewport animation (animations have no queue).
    *
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing the viewport where the tween reached
@@ -10959,18 +10966,17 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `cy.nodeAt()` computes headless).
    *
    * Exact: a hit is a point on the drawn element. The pointer gestures
-   * additionally apply v3's hit halos (8 rendered px around edges for a
+   * additionally apply hit halos (8 rendered px around edges for a
    * mouse, 24 for touch; 2/8 around nodes), so a press can land where this
    * method answers null; the halo belongs to the gesture, not the API.
    *
    * **What wins when elements overlap, as contract**: a non-parent node, then
-   * an edge, then a compound parent — the reverse of the order v4 draws them
+   * an edge, then a compound parent — the reverse of the drawing order
    * in (parents, edges, leaves), so the answer is always the topmost thing
    * drawn at that point. Nesting depth does not change it: a parent inside
    * another parent still draws under every edge, and among parents the
-   * deepest wins. v3 ordered these by `z-index` / `z-compound-depth` instead,
-   * which v4 does not have, so a deeply nested v3 parent could beat a
-   * shallower edge where v4's edge wins.
+   * deepest wins. Drawing order is structural; there are no `z-index` or
+   * `z-compound-depth` properties.
    *
    * @param x — rendered (CSS px) x, relative to the container
    * @param y — rendered (CSS px) y
@@ -11036,10 +11042,10 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Re-measure the container, redraw and emit `'resize'` (the redraw is a
    * no-op when headless; the event still fires).
    *
-   * **Rarely needed in v4**: a `ResizeObserver` on the container re-measures
+   * **Rarely needed**: a `ResizeObserver` on the container re-measures
    * on every size change and emits `'resize'` itself — once per change, and
-   * not again for a change this call already applied — so v3's "call
-   * `cy.resize()` after resizing the container" is automatic. Call it where
+   * not again for a change this call already applied — so container size
+   * changes are handled automatically. Call it where
    * no observer exists or none can see the change.
    *
    * @returns this core
@@ -11052,14 +11058,14 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   invalidateSize: this['resize'];
   /**
    * Export the rendered graph as a PNG.  Async — the pixels live on the
-   * GPU (offscreen render + readback), unlike v3's synchronous base64
-   * form; every output form resolves through the returned promise.
-   * Options as in v3: `bg`, `full`, `scale` or `maxWidth`/`maxHeight`,
+   * GPU (offscreen render + readback); every output form resolves through the
+   * returned promise.
+   * Options: `bg`, `full`, `scale` or `maxWidth`/`maxHeight`,
    * `output` ('base64uri' default | 'base64' | 'blob'; 'blob-promise' is
    * an accepted alias of 'blob').  Headless instances reject — there is
    * no renderer to export from.
    *
-   * @param options — the v3 export options named above
+   * @param options — the export options named above
    * @returns the encoded image in the requested output form
    *
    * @example
@@ -11226,8 +11232,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   userZoomingEnabled(bool?: boolean): boolean | this;
   /**
-   * Whether box selection considers label boxes as well as node bodies (v3's
-   * box-select-labels, reshaped as a core option — default off). Its sense
+   * Whether box selection considers label boxes as well as node bodies (default
+   * off). Its sense
    * **follows `boxSelectionMode`**: under `'contain'` the label box must
    * *also* be inside the band, under `'overlap'` a label that merely crosses
    * the band is *enough*.
@@ -11240,8 +11246,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   boxSelectionIncludesLabels(bool?: boolean): boolean | this;
   /**
-   * What the box-selection gesture counts as caught: `'contain'` (default,
-   * v3's) selects only elements wholly inside the band; `'overlap'` selects
+   * What the box-selection gesture counts as caught: `'contain'` (default)
+   * selects only elements wholly inside the band; `'overlap'` selects
    * anything the band touches — a node whose box intersects it, an edge any
    * part of whose drawn path crosses it..
    *
@@ -11278,15 +11284,14 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * element, `crosshair` while box-selecting.
    *
    * Three shapes. `true` (the default) takes the built-in map; `false` means
-   * the interaction layer never touches `style.cursor` at all — for an app
-   * that sets its own, which is what every v3 app did, since v3 set no
-   * cursors and left the affordance to userland. An object overrides
+   * the interaction layer never touches `style.cursor` at all — for an app that
+   * sets its own cursors. An object overrides
    * individual entries (`{ pan: 'move' }`) and falls back to the defaults for
    * the rest, where `''` means inherit.
    *
    * Idle over background is `''` rather than `default` for that same reason:
-   * v4's canvas fills its container, so an inline cursor would override the
-   * app's own, and a v4 instance with nothing to say says nothing. A touch
+   * the canvas fills its container, so an inline cursor would override the
+   * app's own, and an instance with nothing to say says nothing. A touch
    * pointer never gets a cursor either way.
    *
    * @param cursors — the setting to apply; omit to read the current one
@@ -11310,7 +11315,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   selectionType(type?: 'single' | 'additive'): ('single' | 'additive') | this;
   /**
-   * The dbltap/onetap debounce window in ms (v3 parity; default 250).
+   * The dbltap/onetap debounce window in ms (default 250).
    *
    *
    * @param ms — the window to set; omit to read it
@@ -11323,8 +11328,8 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   multiClickDebounceTime(ms?: number): number | this;
   /**
    * Wheel-zoom sensitivity: a multiplier on the zoom-per-wheel-tick
-   * exponent (v3 parity; default 1).  Non-default values warn once per
-   * instance, as v3 does — a custom sensitivity tuned on one mouse/OS
+   * exponent (default 1).  Non-default values warn once per
+   * instance — a custom sensitivity tuned on one mouse/OS
    * zooms unnaturally on others.
    *
    * @param mult — the multiplier to set; omit to read it
@@ -11337,15 +11342,14 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   wheelSensitivity(mult?: number): number | this;
   /**
-   * What a wheel over the canvas does: `'zoom'` (the default, v3's) zooms
+   * What a wheel over the canvas does: `'zoom'` (the default) zooms
    * about the cursor; `'pan'` pans by the wheel's delta and emits
    * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
    * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
    * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
    * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
    * `userPanningEnabled` a pan), and a wheel the settings leave inert is
-   * **not** `preventDefault()`ed, so the page scrolls — v3's contract,
-   * restored in every mode.
+   * **not** `preventDefault()`ed, so the page scrolls in every mode.
    *
    * @param mode — the behaviour to set; omit to read it
    * @returns the behaviour, or this when setting
@@ -11356,8 +11360,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   wheelBehavior(mode?: WheelBehavior): WheelBehavior | this;
   /**
-   * Css px a mouse/pen press may move and still count as a tap (v3 parity;
-   * default 4).
+   * Css px a mouse/pen press may move and still count as a tap (default 4).
    *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
@@ -11368,8 +11371,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   desktopTapThreshold(px?: number): number | this;
   /**
-   * Css px a touch press may move and still count as a tap (v3 parity;
-   * default 8).
+   * Css px a touch press may move and still count as a tap (default 8).
    *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
@@ -11380,8 +11382,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   touchTapThreshold(px?: number): number | this;
   /**
-   * Unmoved-press duration before 'taphold' fires, ms (default 500 — v3's
-   * constant, configurable in v4).
+   * Unmoved-press duration before 'taphold' fires, ms (default 500).
    *
    * @param ms — the duration to set; omit to read it
    * @returns the duration, or this when setting
@@ -11415,9 +11416,9 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   headless(): boolean;
   /**
-   * Always true: v4 has no style-disabled mode, since the columnar model
+   * Always true: there is no style-disabled mode, since the columnar model
    * derives geometry from stored style channels rather than treating style as
-   * an optional layer. Kept so v3 code that checks it works.
+   * an optional layer. Use this to inspect the instance's style capability.
    *
    *
    * @returns true
@@ -11454,7 +11455,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   byId: this['getElementById'];
   /**
    * The `window` this instance renders into, or null when there is no DOM
-   * (Node). v3 parity, for extensions that need the hosting realm.
+   * (Node). Useful for extensions that need the hosting realm.
    *
    *
    * @returns the global window, or null outside a browser
@@ -11506,7 +11507,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * loading.
    *
    * @param flat — when true, elements export as one flat array instead of `{
-   * nodes, edges }` (v3's option)
+   * nodes, edges }`
    * @returns the exported graph
    * @throws if given anything but a boolean — the guard that catches an
    * attempted `json( obj)` import

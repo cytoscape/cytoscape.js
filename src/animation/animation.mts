@@ -31,17 +31,17 @@ export interface AnimateOptions {
   pan?: Position;
   /**
    * viewport target: pan by a delta rather than to an absolute position.
-   * Resolved against the pan at creation time (v3's rule), so a manual
+   * Resolved against the pan at creation time, so a manual
    * pan afterwards does not move the target.  Throws alongside `pan` —
-   * the two spell the same channel, where v3 silently prefers `panBy`.
-   * Core-only, as in v3: an element animation ignores it.
+   * the two spell the same channel.
+   * Core-only: an element animation ignores it.
    */
   panBy?: Position;
   zoom?: number;
   /**
    * viewport target: animate to the viewport that fits the given elements
-   * (or an explicit model-space box).  Resolved to pan/zoom when the
-   * animation is created, as v3 does.
+   * (or an explicit model-space box).  Resolved to pan/zoom when the animation
+   * is created.
    */
   fit?: {
     eles?: unknown;
@@ -59,7 +59,7 @@ export interface AnimateOptions {
   center?: { eles?: unknown };
   duration?: number;
   /**
-   * A name from the v3 enum, `cubic-bezier()`, `linear()` or
+   * A named easing, `cubic-bezier()`, `linear()` or
    * `spring(bounce)`.  For a spring, `duration` is the *perceptual*
    * duration and the animation runs on past it to settle, so its total
    * length is longer (see `durationMs`).

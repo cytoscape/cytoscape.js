@@ -486,7 +486,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Get the style engine, or set the stylesheet and return it.
    *
-   * v4's sheet is a plain `{ nodes, edges, parents, core }` object of prop
+   * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
    * objects — there are no selector blocks and no style functions.  All
    * per-element variation is declarative: mapper objects (`{ data, scale,
    * … }`) and `case` conditionals, which is what keeps every value
@@ -698,7 +698,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Run `fn` inside a `startBatch()`/`endBatch()` pair. The batch closes even
    * if `fn` throws, so this is the form to prefer. As the outermost pair it
-   * is one transaction, `batchstart` … `batchend`; v4 has no rollback, so a
+   * is one transaction, `batchstart` … `batchend`; there is no rollback, so a
    * throwing `fn` still ends in `batchend`, with the mutations that landed
    * before the throw.
    *
@@ -730,8 +730,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `random`, `radial`, `pack`, `force` (the GPU-capable spring–electric
    * layout) and `flow` (the layered layout) — the set
    * `schemas/layout-options.schema.json` describes. An external layout is
-   * passed **directly** rather than registered — v4 has no `cytoscape.use`
-   * and no string registry — by giving `impl`: a class or object implementing
+   * passed **directly** rather than registered — without a string registry — by
+   * giving `impl`: a class or object implementing
    * `{ run( ctx), stop?() }` (see `layout/contract.mts` for the
    * `LayoutContext` it receives).
    *
@@ -763,7 +763,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Add elements to the graph and return them as a collection.
    *
-   * Takes all three input forms: the classic v3 definition form (one object,
+   * Takes all three input forms: the element-definition form (one object,
    * an array, or `{ nodes, edges }`), the columnar bulk form (typed-array
    * columns with edge endpoints as node *indices*), and the binary wire
    * buffer produced by `serializeElements`/`cy.serialize()`. Nodes are added
@@ -789,7 +789,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param input — elements in definition, columnar or wire form, or an
    * iterable of element definitions
    * @returns a collection of the added elements
-   * @throws if `input` is a collection: v4 does not restore removed elements
+   * @throws if `input` is a collection: removed elements cannot be restored
    * (MIGRATING.md, "Removed elements are terminally dead") — add the
    * definitions you kept, e.g. from `eles.jsons()` taken before the removal
    *
@@ -859,8 +859,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * are adopted together with those current positions. The sheet, viewport
    * and graph-level `data()` are never touched — elements only.
    *
-   * `json( obj)` restores a *serialized session* and is not in v4
-   * (`cy.json()` is export-only); `patch()` is not that. It reconciles a data
+   * `cy.json()` is export-only; use a fresh core to restore a serialized
+   * session. `patch()` updates an existing graph. It reconciles a data
    * refresh, and it takes all three input forms — definition, columnar and
    * wire — through the load path's one funnel.
    *
@@ -1037,8 +1037,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * a collection with `union()` to include existing elements.
    *
    * @returns a collection of zero elements
-   * @throws if called with any argument — v3's building forms are not ported;
-   * the message names the replacements
+   * @throws if called with any argument — use `cy.add()` to insert definitions
+   * or set operations to build collections
    *
    * @example
    * console.log(cy.collection().map(ele => ele.id())); // []
@@ -1207,8 +1207,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Live, visible elements contained in the model-coordinate box (corners in
    * any order): the box-selection query, answered by one columnar scan. Nodes
    * count when their bounding box lies fully inside; edges when both endpoint
-   * node centers do (v3's default 'contain' semantics, with straight-edge
-   * endpoints taken at the node centers).
+   * node centers do (straight-edge endpoints are taken at the node centers).
    *
    * **`boxSelectionMode` does not reach here**: this stays the pure geometric
    * containment query whatever the *gesture* is set to. For the overlap
@@ -1325,8 +1324,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * Custom event names are accepted; a name the library never emits fires
    * only when your application emits it. Event names match literally:
-   * `'tap.ns'` is different from `'tap'`. Use the event reference when
-   * porting v3 names.
+   * `'tap.ns'` is different from `'tap'`. See the event reference for emitted
+   * names.
    *
    * To remove a delegated listener, pass the same predicate and handler
    * objects to `off()`.
@@ -1463,7 +1462,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * **Custom event names are supported API**, which is why `on()` validates
    * none: `cy.emit( 'myevent')` runs handlers registered for `'myevent'`, and
-   * the same holds on elements. Names v4 itself never emits are therefore
+   * the same holds on elements. Names the library itself never emits are
+   * therefore
    * legal to register and simply never fire — see `on()` for which those are.
    *
    * @param events — one or more space-separated event names, or an event
@@ -1688,8 +1688,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Stop every running viewport animation (no queue — the v3 clearQueue
-   * argument is gone).
+   * Stop every running viewport animation (animations have no queue).
    *
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing the viewport where the tween reached
@@ -1869,18 +1868,17 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `cy.nodeAt()` computes headless).
    *
    * Exact: a hit is a point on the drawn element. The pointer gestures
-   * additionally apply v3's hit halos (8 rendered px around edges for a
+   * additionally apply hit halos (8 rendered px around edges for a
    * mouse, 24 for touch; 2/8 around nodes), so a press can land where this
    * method answers null; the halo belongs to the gesture, not the API.
    *
    * **What wins when elements overlap, as contract**: a non-parent node, then
-   * an edge, then a compound parent — the reverse of the order v4 draws them
+   * an edge, then a compound parent — the reverse of the drawing order
    * in (parents, edges, leaves), so the answer is always the topmost thing
    * drawn at that point. Nesting depth does not change it: a parent inside
    * another parent still draws under every edge, and among parents the
-   * deepest wins. v3 ordered these by `z-index` / `z-compound-depth` instead,
-   * which v4 does not have, so a deeply nested v3 parent could beat a
-   * shallower edge where v4's edge wins.
+   * deepest wins. Drawing order is structural; there are no `z-index` or
+   * `z-compound-depth` properties.
    *
    * @param x — rendered (CSS px) x, relative to the container
    * @param y — rendered (CSS px) y
@@ -1997,10 +1995,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Re-measure the container, redraw and emit `'resize'` (the redraw is a
    * no-op when headless; the event still fires).
    *
-   * **Rarely needed in v4**: a `ResizeObserver` on the container re-measures
+   * **Rarely needed**: a `ResizeObserver` on the container re-measures
    * on every size change and emits `'resize'` itself — once per change, and
-   * not again for a change this call already applied — so v3's "call
-   * `cy.resize()` after resizing the container" is automatic. Call it where
+   * not again for a change this call already applied — so container size
+   * changes are handled automatically. Call it where
    * no observer exists or none can see the change.
    *
    * @returns this core
@@ -2022,14 +2020,14 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 
   /**
    * Export the rendered graph as a PNG.  Async — the pixels live on the
-   * GPU (offscreen render + readback), unlike v3's synchronous base64
-   * form; every output form resolves through the returned promise.
-   * Options as in v3: `bg`, `full`, `scale` or `maxWidth`/`maxHeight`,
+   * GPU (offscreen render + readback); every output form resolves through the
+   * returned promise.
+   * Options: `bg`, `full`, `scale` or `maxWidth`/`maxHeight`,
    * `output` ('base64uri' default | 'base64' | 'blob'; 'blob-promise' is
    * an accepted alias of 'blob').  Headless instances reject — there is
    * no renderer to export from.
    *
-   * @param options — the v3 export options named above
+   * @param options — the export options named above
    * @returns the encoded image in the requested output form
    *
    * @example
@@ -2305,8 +2303,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Whether box selection considers label boxes as well as node bodies (v3's
-   * box-select-labels, reshaped as a core option — default off). Its sense
+   * Whether box selection considers label boxes as well as node bodies (default
+   * off). Its sense
    * **follows `boxSelectionMode`**: under `'contain'` the label box must
    * *also* be inside the band, under `'overlap'` a label that merely crosses
    * the band is *enough*.
@@ -2328,8 +2326,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * What the box-selection gesture counts as caught: `'contain'` (default,
-   * v3's) selects only elements wholly inside the band; `'overlap'` selects
+   * What the box-selection gesture counts as caught: `'contain'` (default)
+   * selects only elements wholly inside the band; `'overlap'` selects
    * anything the band touches — a node whose box intersects it, an edge any
    * part of whose drawn path crosses it..
    *
@@ -2390,15 +2388,14 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * element, `crosshair` while box-selecting.
    *
    * Three shapes. `true` (the default) takes the built-in map; `false` means
-   * the interaction layer never touches `style.cursor` at all — for an app
-   * that sets its own, which is what every v3 app did, since v3 set no
-   * cursors and left the affordance to userland. An object overrides
+   * the interaction layer never touches `style.cursor` at all — for an app that
+   * sets its own cursors. An object overrides
    * individual entries (`{ pan: 'move' }`) and falls back to the defaults for
    * the rest, where `''` means inherit.
    *
    * Idle over background is `''` rather than `default` for that same reason:
-   * v4's canvas fills its container, so an inline cursor would override the
-   * app's own, and a v4 instance with nothing to say says nothing. A touch
+   * the canvas fills its container, so an inline cursor would override the
+   * app's own, and an instance with nothing to say says nothing. A touch
    * pointer never gets a cursor either way.
    *
    * @param cursors — the setting to apply; omit to read the current one
@@ -2450,7 +2447,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
     return this;
   }
   /**
-   * The dbltap/onetap debounce window in ms (v3 parity; default 250).
+   * The dbltap/onetap debounce window in ms (default 250).
    *
    *
    * @param ms — the window to set; omit to read it
@@ -2478,8 +2475,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 
   /**
    * Wheel-zoom sensitivity: a multiplier on the zoom-per-wheel-tick
-   * exponent (v3 parity; default 1).  Non-default values warn once per
-   * instance, as v3 does — a custom sensitivity tuned on one mouse/OS
+   * exponent (default 1).  Non-default values warn once per
+   * instance — a custom sensitivity tuned on one mouse/OS
    * zooms unnaturally on others.
    *
    * @param mult — the multiplier to set; omit to read it
@@ -2514,15 +2511,14 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * What a wheel over the canvas does: `'zoom'` (the default, v3's) zooms
+   * What a wheel over the canvas does: `'zoom'` (the default) zooms
    * about the cursor; `'pan'` pans by the wheel's delta and emits
    * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
    * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
    * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
    * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
    * `userPanningEnabled` a pan), and a wheel the settings leave inert is
-   * **not** `preventDefault()`ed, so the page scrolls — v3's contract,
-   * restored in every mode.
+   * **not** `preventDefault()`ed, so the page scrolls in every mode.
    *
    * @param mode — the behaviour to set; omit to read it
    * @returns the behaviour, or this when setting
@@ -2548,8 +2544,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Css px a mouse/pen press may move and still count as a tap (v3 parity;
-   * default 4).
+   * Css px a mouse/pen press may move and still count as a tap (default 4).
    *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
@@ -2575,8 +2570,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Css px a touch press may move and still count as a tap (v3 parity;
-   * default 8).
+   * Css px a touch press may move and still count as a tap (default 8).
    *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
@@ -2602,8 +2596,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Unmoved-press duration before 'taphold' fires, ms (default 500 — v3's
-   * constant, configurable in v4).
+   * Unmoved-press duration before 'taphold' fires, ms (default 500).
    *
    * @param ms — the duration to set; omit to read it
    * @returns the duration, or this when setting
@@ -2673,9 +2666,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Always true: v4 has no style-disabled mode, since the columnar model
+   * Always true: there is no style-disabled mode, since the columnar model
    * derives geometry from stored style channels rather than treating style as
-   * an optional layer. Kept so v3 code that checks it works.
+   * an optional layer. Use this to inspect the instance's style capability.
    *
    *
    * @returns true
@@ -2724,7 +2717,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 
   /**
    * The `window` this instance renders into, or null when there is no DOM
-   * (Node). v3 parity, for extensions that need the hosting realm.
+   * (Node). Useful for extensions that need the hosting realm.
    *
    *
    * @returns the global window, or null outside a browser
@@ -2785,7 +2778,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * loading.
    *
    * @param flat — when true, elements export as one flat array instead of `{
-   * nodes, edges }` (v3's option)
+   * nodes, edges }`
    * @returns the exported graph
    * @throws if given anything but a boolean — the guard that catches an
    * attempted `json( obj)` import

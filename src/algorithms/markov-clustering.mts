@@ -60,7 +60,7 @@ export interface MarkovClusteringOptions {
   inflateFactor?: number;
   multFactor?: number;
   /** the iteration cap (default 100 since round 150, as Python
-   * `markov_clustering` and R `MCL`; v3's was 20) */
+   * `markov_clustering` and R `MCL`) */
   maxIterations?: number;
   /**
    * after each inflation, drop entries under this to 0, keeping each

@@ -66,7 +66,7 @@ export interface ClosenessCentralityOptions {
   directed?: boolean;
   /**
    * which distances a directed run sums (round 150): `'out'` (default)
-   * from the node to the others — v3's, R igraph's `mode = "out"` and
+   * from the node to the others — R igraph's `mode = "out"` and
    * graph-tool's — or `'in'`, from the others to the node — NetworkX's,
    * Neo4j GDS's and Boldi–Vigna's.  Ignored when undirected.
    */

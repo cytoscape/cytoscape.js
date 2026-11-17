@@ -68,13 +68,15 @@ export interface Query<Data = Untyped> {
   emphasized?: boolean;
   /** structural (nodes only): has at least one child */
   parent?: boolean;
-  /** structural (nodes only): has no children — v3's `:childless`, and
-   * exactly `{ parent: false }` */
+  /**
+   * structural (nodes only): has no children — exactly `{ parent: false }`
+   */
   childless?: boolean;
   /** structural (nodes only): has a parent */
   child?: boolean;
-  /** structural (nodes only): has no parent — v3's `:orphan`, and
-   * exactly `{ child: false }` */
+  /**
+   * structural (nodes only): has no parent — exactly `{ child: false }`
+   */
   orphan?: boolean;
   /** whether this compound parent is in collapsed miniature state (nodes only) */
   collapsed?: boolean;

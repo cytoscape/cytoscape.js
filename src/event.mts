@@ -86,7 +86,7 @@ const returnFalse = (): boolean => false;
 const returnTrue = (): boolean => true;
 
 /**
- * A v4 event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
+ * An event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
  * accept either a type string or a props object, and build it.
  *
  * @see Core#on for what a name may be, and which names never fire

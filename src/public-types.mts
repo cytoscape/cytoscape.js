@@ -19,8 +19,10 @@ export interface ElementData {
   source?: string;
   /** edges only; required for edges */
   target?: string;
-  /** nodes only: the parent node's id (compound hierarchy; numbers are
-   * coerced to string ids, as in v3) */
+  /**
+   * nodes only: the parent node's id (compound hierarchy; numbers are
+   * coerced to string ids)
+   */
   parent?: string | number;
   /** anything else lands in the data() sidecar */
   [key: string]: unknown;
@@ -50,7 +52,7 @@ export type DefinitionData<Data = Untyped> =
   IsUntyped<Data> extends true ? ElementData : Data & ElementFields;
 
 /**
- * One element, v3-style. Typed by `Data` — the node or edge shape given to
+ * One element definition. Typed by `Data` — the node or edge shape given to
  * `cytoscape<NodeData, EdgeData>( …)` — and untyped by default.
  */
 export interface ElementDefinition<Data = Untyped> {
@@ -205,7 +207,7 @@ export interface ColumnarElements {
 }
 
 /**
- * Any accepted `elements` input: the definition form (v3-style JSON), a
+ * Any accepted `elements` input: the definition form (JSON objects), a
  * single definition, the columnar bulk-load form, or a binary buffer from
  * `cytoscape.serializeElements` (one little-endian ArrayBuffer +
  * header — fetch it as binary and pass it straight in; no JSON parse).
@@ -305,62 +307,57 @@ export interface Condition<Data = Untyped> {
    */
   parent?: boolean;
   /**
-   * structural (nodes only): the element has no children — v3's `:childless`,
-   * and exactly `{ parent: false }`
+   * structural (nodes only): the element has no children — exactly `{ parent:
+   * false }`
    */
   childless?: boolean;
   /** structural (nodes only): the element has a parent */
   child?: boolean;
   /**
-   * structural (nodes only): the element has no parent — v3's `:orphan`, and
-   * exactly `{ child: false }`
+   * structural (nodes only): the element has no parent — exactly `{ child:
+   * false }`
    */
   orphan?: boolean;
   /** state (nodes only): the compound is in collapsed miniature state */
   collapsed?: boolean;
   /**
-   * state: the element is selected. This is what v4's **default stylesheet**
+   * state: the element is selected. This is what the **default stylesheet**
    * uses to give selection a colour — nodes' `background-color`, edges'
    * `line-color` and the four arrow colours are conditional mappers rather
    * than constants — so declaring any of those props in your own sheet
-   * replaces the rule and the selection colour with it, exactly as it does in
-   * v3.
+   * replaces the rule and the selection colour with it.
    */
   selected?: boolean;
   /**
-   * state: the element is selectable — v3's `:selectable`; `false` is its
-   * `:unselectable`
+   * state: the element is selectable
    */
   selectable?: boolean;
   /**
-   * state: the element is locked — v3's `:locked`; `false` is its `:unlocked`
+   * state: the element is locked
    */
   locked?: boolean;
   /**
-   * state: the user is dragging the element — v3's `:grabbed`; `false` is its
-   * `:free`
+   * state: the user is dragging the element
    */
   grabbed?: boolean;
   /**
-   * state: the element can be dragged — v3's `:grabbable`; `false` is its
-   * `:ungrabbable`
+   * state: the element can be dragged
    */
   grabbable?: boolean;
   /**
-   * state: the element is under an active press — v3's `:active`; `false` is
-   * its `:inactive`. v3 draws a fixed black wash for this and v4 draws it
-   * from the default stylesheet's `overlay-*` props, so restyling or removing
+   * state: the element is under an active press. The default stylesheet draws
+   * this from its `overlay-*` props, so restyling or removing
    * the affordance is a sheet edit.
    */
   active?: boolean;
   /**
-   * state: the pointer is over the element. v4's own, with no v3 spelling —
-   * v3 styles hover not at all.
+   * state: the pointer is over the element. Use it in a conditional mapper for
+   * hover styles.
    */
   hovered?: boolean;
   /**
    * state: the element is in the current emphasis — the set the last
-   * `cy.emphasize( eles)` named. v4's own. The rest of the graph is *dimmed*
+   * `cy.emphasize( eles)` named.  The rest of the graph is *dimmed*
    * by the renderer (the core `dim-opacity`), not by a state: there is no
    * `dimmed` key, so styling the emphasized set costs O(set) per change and
    * the dim costs nothing per element.
@@ -466,7 +463,7 @@ export interface Legend {
 }
 
 /**
- * The v4 stylesheet — no selectors, no style functions.  Each group key
+ * The stylesheet — no selectors, no style functions.  Each group key
  * is a props object whose values are constants or mapper objects; all
  * per-element variation is expressed declaratively through mappers
  * ({@link Mapper} scales, {@link CaseMapper} conditionals), which
@@ -484,7 +481,7 @@ export interface Stylesheet<
   edges?: StyleProps<EdgeData>;
   /**
    * Compound-parent overlay: node props that apply to parent nodes on top of
-   * the nodes group and v3's `:parent` defaults (rectangle, #eee fill, 1px
+   * the nodes group and the parent defaults (rectangle, #eee fill, 1px
    * #ccc border, padding 10) — constants or mappers — plus the compound props
    * `padding`, `padding-relative-to`, `min-width`, `min-height` and
    * `compound-sizing-wrt-labels` (constants only; sizing is `'exclude'` by
@@ -497,8 +494,8 @@ export interface Stylesheet<
    * Core (viewport-level) theming props (A2), constants only:
    * `selection-box-color`/`-opacity`/`-border-color`/`-border-width` (the DOM
    * selection box) and `active-bg-color`/`-opacity`/`-size` (the
-   * background-grab indicator circle) — v3's core-selector props — plus two
-   * v4 additions: `dim-opacity` (the rest of the graph while `cy.emphasize()`
+   * background-grab indicator circle) — plus `dim-opacity` (the rest of the
+   * graph while `cy.emphasize()`
    * is set) and `label-declutter` (`'none'`, the default, or `'cull'` — hide
    * each node label that would overlap a higher-`label-priority` one).
    */
@@ -506,7 +503,7 @@ export interface Stylesheet<
   /**
    * Per-element bypasses: id → prop → constant. A bypass beats everything —
    * the user's group blocks and the default sheet's state conditionals
-   * included (v3's precedence) — and is an id-keyed *declaration* rather than
+   * included — and is an id-keyed *declaration* rather than
    * element state: it survives remove/re-add of its element, may name an id
    * that does not exist yet (inert until it does), and round-trips through
    * `cy.json()`. Values are constants only — mappers belong in the group
@@ -599,10 +596,7 @@ export interface LayoutBaseOptions {
   boundingBox?: BoundingBoxInput;
   /**
    * include labels in the node dimensions a layout spaces by — default
-   * `false`, v3's (flipped it to true; 115 flipped it back, since a graph of
-   * long labels spaced by them is several times the size of the same graph
-   * spaced by its bodies, and the maintainer judged v3's default the better
-   * one). Every built-in's overlap avoidance reads the same boxes, so `true`
+   * `false`. Every built-in's overlap avoidance reads the same boxes, so `true`
    * keeps labels apart too. Headless label dimensions are estimates.
    */
   nodeDimensionsIncludeLabels?: boolean;
@@ -645,10 +639,12 @@ export interface LayoutComponentInfo {
  * re-pack takes.
  */
 export interface ComponentPackingOptions {
-  /** lay each disconnected component out on its own — one ring, one
+  /**
+   * lay each disconnected component out on its own — one ring, one
    * grid, one tree per component — and shelf-pack the results largest
-   * first (default false: v3's one drawing about one centre).  Locked
-   * nodes are left out and the packed field is moved off their boxes. */
+   * first (default false: one drawing about one centre).  Locked
+   * nodes are left out and the packed field is moved off their boxes.
+   */
   packComponents?: boolean;
   /** the gap between packed component boxes (default 40) */
   componentSpacing?: number;
@@ -695,18 +691,21 @@ export interface PresetLayoutOptions extends LayoutBaseOptions {
 export interface CircleLayoutOptions
   extends LayoutBaseOptions, ComponentPackingOptions {
   name: 'circle';
-  /** grow the ring until no two nodes overlap (default true; 115 —
-   * exact per pair, in place of v3's largest-node-times-1.75 chord) */
+  /**
+   * grow the ring until no two nodes overlap (default true; exact per pair)
+   */
   avoidOverlap?: boolean;
   /** extra room around every node under `avoidOverlap` (default 10) */
   avoidOverlapPadding?: number;
-  /** size the ring by its nodes rather than by the box (125.5, grid's
+  /**
+   * size the ring by its nodes rather than by the box (125.5, grid's
    * spelling): the radius is the smallest at which no two neighbours
    * are closer than `avoidOverlapPadding`, so the gap is the option
    * and the viewport only centres.  Off (the default), the ring fills
-   * the box's shorter side, as v3's does, and `avoidOverlap` only
+   * the box's shorter side, and `avoidOverlap` only
    * grows it.  An explicit `radius` replaces the box's; `avoidOverlap`
-   * still grows either. */
+   * still grows either.
+   */
   condense?: boolean;
   /** the circle's radius (computed when omitted) */
   radius?: number;
@@ -745,11 +744,10 @@ export interface ConcentricLayoutOptions
 }
 
 /**
- * v3's depth rows.  Without a `boundingBox` the rows and ranks are
+ * Depth rows.  Without a `boundingBox` the rows and ranks are
  * spread over the viewport in *pixels*, as grid, circle, concentric and
- * radial spread theirs (125.4) — v3 read the viewport in model
- * coordinates, so its drawing scaled with the zoom at the moment the
- * layout ran.  A compound parent is never a root or a placed node;
+ * radial spread theirs (125.4).  A compound parent is never a root or a placed
+ * node;
  * parents derive from their children.
  */
 export interface BreadthFirstLayoutOptions
@@ -763,12 +761,15 @@ export interface BreadthFirstLayoutOptions
   circle?: boolean;
   /** place the DAG on an even grid (circle: false only) */
   grid?: boolean;
-  /** space ranks and the nodes within them so no two overlap (default
-   * true; 115 — per rank and per axis, in place of v3's one largest
-   * footprint for both) */
+  /**
+   * space ranks and the nodes within them so no two overlap (default true; per
+   * rank and per axis)
+   */
   avoidOverlap?: boolean;
-  /** extra room around every node under `avoidOverlap` (default 0:
-   * v3's numbers, `spacingFactor` supplying the air) */
+  /**
+   * extra room around every node under `avoidOverlap` (default 0;
+   * `spacingFactor` supplies extra room)
+   */
   avoidOverlapPadding?: number;
   /** the tree roots: a collection, or an array of node ids */
   roots?: unknown;
@@ -907,11 +908,12 @@ export interface ForceLayoutOptions extends LayoutBaseOptions {
    * integrator is available
    */
   executor?: 'auto' | 'cpu' | 'gpu' | 'workers';
-  /** fit the settle into an explicit box (116.2 — flow's rule): scaled
+  /**
+   * fit the settle into an explicit box (116.2 — flow's rule): scaled
    * down, never up, until every body fits, then centred; uniform, so
    * the sim's structure is kept.  Skipped when a node is pinned or
-   * constraints are set (as the component re-pack is).  v3 cose
-   * stretched the centres to fill the box, up or down, size-blind. */
+   * constraints are set (as the component re-pack is).
+   */
   boundingBox?: BoundingBoxInput;
   /** keep node bodies apart — labels included when
    * `nodeDimensionsIncludeLabels` is true, locked nodes as obstacles —
@@ -928,15 +930,18 @@ export interface ForceLayoutOptions extends LayoutBaseOptions {
   avoidOverlap?: boolean | 'settle' | 'sim' | 'both';
   /** the gap kept between separated bodies (default 10) */
   avoidOverlapPadding?: number;
-  /** the gap between disconnected components' packed boxes (59.2;
-   * v3 cose's option of the same name — default 40) */
+  /**
+   * the gap between disconnected components' packed boxes (default 40)
+   */
   componentSpacing?: number;
   /** what a fresh placement is (59.4): 'spectral' (the default —
    * landmark-MDS per component, the global untangling) or 'scatter'
    * (the plain seeded scatter).  Ignored under `randomize: false`. */
   init?: 'spectral' | 'scatter';
-  /** ideal-length multiplier per compound boundary an edge spans
-   * (59.5; v3 cose's rule — length × levels × nestingFactor; 1.2) */
+  /**
+   * ideal-length multiplier per compound boundary an edge spans
+   * (length × levels × nestingFactor; default 1.2)
+   */
   nestingFactor?: number;
   /** the compound centroid pull, as a multiple of `gravity` (59.5;
    * the Bilkent line's gravityCompound — default 1.5) */
@@ -1244,14 +1249,11 @@ export interface GpuErrorInfo {
 
 /**
  * How the box-selection gesture decides what the band caught: `'contain'`
- * selects only elements wholly inside it — v3's default and v4's — while
+ * selects only elements wholly inside it (the default), while
  * `'overlap'` selects anything it touches.
  *
- * A whole-instance setting, where v3 spells the same choice as a per-element
- * style prop (`box-selection`, which also has a `'none'` value covered in v4
- * by the `events` prop). The v4 shape was chosen at the fifth design sitting:
- * it is an interaction preference rather than an appearance, and v4 keeps the
- * interaction quartet on the core.
+ * This is a whole-instance interaction setting. Use the `events` style property
+ * to exclude individual elements from pointer interaction.
  */
 export type BoxSelectionMode = 'contain' | 'overlap';
 
@@ -1259,7 +1261,7 @@ export type BoxSelectionMode = 'contain' | 'overlap';
  * What a wheel over the canvas does (the #1905/#3287 family). The trackpad
  * pinch arrives as a ctrl+wheel, so every mode keeps pinch-zoom:
  *
- * - `'zoom'` (the default, v3's): the wheel zooms about the cursor. -
+ * - `'zoom'` (the default): the wheel zooms about the cursor. -
  * `'pan'`: the wheel pans by its delta (gated by `panningEnabled` and
  * `userPanningEnabled`, emitting `scrollpan`); a ctrl- or meta-wheel — the
  * pinch — still zooms. - `'modifier-zoom'`: the plain wheel is **not
@@ -1304,11 +1306,10 @@ export interface CursorState {
 /**
  * The CSS cursor per interaction state. Every value is a CSS cursor keyword,
  * or `''` meaning inherit — which hands that state back to whatever the app's
- * own container sets, and is the default for `idle` so a v4 canvas is silent
+ * own container sets, and is the default for `idle` so the canvas is silent
  * where it has nothing to say.
  *
- * v3 set no cursors at all, so nothing here is a v3 deviation; the defaults
- * are the standard browser affordances.
+ * The defaults use standard browser affordances.
  */
 export interface CursorMap {
   /** no gesture, nothing under the pointer (default `''` — inherit) */
@@ -1361,52 +1362,50 @@ export interface CytoscapeOptions<
   /** allow box selection (default true) */
   boxSelectionEnabled?: boolean;
   /**
-   * box selection considers label boxes too (the v4 form of v3's
-   * box-select-labels; default false, as v3). Its sense follows
+   * box selection considers label boxes too (default false). Its sense follows
    * `boxSelectionMode`: it narrows a 'contain' selection and widens an
    * 'overlap' one.
    */
   boxSelectionIncludesLabels?: boolean;
   /**
-   * what the box-selection gesture counts as selected: 'contain' (default,
-   * v3's) takes only elements wholly inside the band; 'overlap' takes
-   * anything the band touches..
+   * what the box-selection gesture counts as selected: 'contain' (default)
+   * takes only elements wholly inside the band; 'overlap' takes
+   * anything the band touches.
    */
   boxSelectionMode?: BoxSelectionMode;
   /** 'single' (tap/box replaces the selection) or 'additive' (taps toggle, boxes add); default 'single' */
   selectionType?: 'single' | 'additive';
-  /** the dbltap/onetap debounce window in ms (default 250, as v3) */
+  /**
+   * the dbltap/onetap debounce window in ms (default 250)
+   */
   multiClickDebounceTime?: number;
   /**
-   * wheel-zoom rate multiplier (default 1, as v3; custom values warn once — a
-   * sensitivity tuned to one mouse/OS zooms unnaturally on others)..
+   * wheel-zoom rate multiplier (default 1; custom values warn once — a
+   * sensitivity tuned to one mouse/OS zooms unnaturally on others).
    */
   wheelSensitivity?: number;
   /**
-   * what a wheel does: 'zoom' (default, v3's), 'pan' (ctrl/meta — the pinch —
+   * what a wheel does: 'zoom' (default), 'pan' (ctrl/meta — the pinch —
    * still zooms) or 'modifier-zoom' (only a ctrl/meta wheel zooms; a plain
-   * wheel scrolls the page)..
+   * wheel scrolls the page).
    */
   wheelBehavior?: WheelBehavior;
   /**
-   * css px a mouse/pen press may move and still count as a tap (default 4, as
-   * v3)..
+   * css px a mouse/pen press may move and still count as a tap (default 4).
    */
   desktopTapThreshold?: number;
   /**
-   * css px a touch press may move and still count as a tap (default 8, as
-   * v3)..
+   * css px a touch press may move and still count as a tap (default 8).
    */
   touchTapThreshold?: number;
   /**
-   * unmoved-press duration before 'taphold' fires, in ms (default 500 — v3's
-   * hardcoded constant, configurable in v4)..
+   * unmoved-press duration before 'taphold' fires, in ms (default 500).
    */
   tapholdDuration?: number;
   /**
    * whether the canvas writes CSS cursors for the gesture affordances —
    * `grab`/`grabbing` around dragging, `pointer` over an element, `crosshair`
-   * while boxing (default true)..
+   * while boxing (default true).
    *
    * `false` means the interaction layer never touches `style.cursor`, for an
    * app that sets its own; an object overrides individual entries (`{ pan:

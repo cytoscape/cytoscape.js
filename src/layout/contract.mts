@@ -303,7 +303,7 @@ export class LayoutContext {
    * O(1) degree off the CSR adjacency.
    *
    * @param slot — a node slot, as handed out by `nodeSlots()`
-   * @returns its whole-graph degree, loops counted as v3 counts them
+   * @returns its whole-graph degree, loops counted twice
    *
    * @example
    * // Inside a custom layout, ctx is supplied by the library.
@@ -322,7 +322,7 @@ export class LayoutContext {
    * The layout boxes of the scope's nodes: slot-parallel node-local extents
    * read off the size, border and label columns — the one reading every
    * built-in spaces by. Labels are included when the run's
-   * `nodeDimensionsIncludeLabels` is `true` (115: v3's default again), making
+   * `nodeDimensionsIncludeLabels` is `true` (default false), making
    * the box asymmetric when a label hangs below the body; take `max( -y1,
    * y2)` for a symmetric half. Headless label dimensions are estimates
    * (16.4), exact once a renderer has laid the glyphs.
@@ -461,8 +461,8 @@ export class LayoutContext {
   }
 
   /**
-   * Separate the scope's disconnected components: v3's `separateComponents`
-   * as a one-call, translation-only post-pass. Per-component bounding boxes
+   * Separate the scope's disconnected components: a one-call, translation-only
+   * post-pass. Per-component bounding boxes
    * at the current positions are shelf-packed largest-first with `spacing`
    * between them, every member translated with its component, and the largest
    * component's centre held fixed — the dominant structure keeps its place
@@ -550,7 +550,7 @@ export class LayoutContext {
   }
 
   /**
-   * The discrete finisher: v3's layoutPositions plumbing over the scope —
+   * The discrete layout finisher over the scope —
    * spacingFactor, transform, animate (with the fit-at-final-positions
    * viewport animation), fit/zoom/pan, and the layoutready/layoutstop events.
    * The wrapper's layoutstart covers the start (no double emit).

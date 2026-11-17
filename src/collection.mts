@@ -147,7 +147,7 @@ export type {
   FilterLike,
 } from './collection/shared.mjs';
 /**
- * A v3-style collection over the columnar store: an element is a length-1
+ * A collection over the columnar store: an element is a length-1
  * collection, interned per live slot so `eles[0]`, `forEach` args and
  * `same()` behave as expected.  Handles hold `{ group, slot, gen }` refs
  * validated on access; stale refs (removed elements) read as no-ops or
@@ -471,8 +471,8 @@ export class Collection<
    *
    * @returns a fresh empty collection bound to this core — the seed for
    * building a set up by union
-   * @throws if called with any argument (v3's building forms are not ported;
-   * the message names the replacements)
+   * @throws if called with any argument — use `cy.add()` to insert definitions
+   * or set operations to build collections
    *
    * @example
    * console.log(eles.collection().map(ele => ele.id())); // []
@@ -579,11 +579,10 @@ export class Collection<
 
   /**
    * Call `fn` for each element. Returning `false` from the callback stops the
-   * iteration early, as in v3.
+   * iteration early.
    *
    * With no `thisArg` the callback is plain-called, so `this` is undefined
-   * inside it — v3's semantics, and deliberate: rebinding the receiver per
-   * element costs about 2x on large collections.
+   * inside it — the callback receives each element as its first argument.
    *
    * @param fn — `( ele, i, eles)`; return `false` to stop
    * @param thisArg — optional receiver for the callback
@@ -656,7 +655,7 @@ export class Collection<
 
   /**
    * A copy sorted by a comparator. Note that sort order is a property of the
-   * *collection*, not of drawing: v4 draw order is structural and there is no
+   * *collection*, not of drawing: draw order is structural and there is no
    * `z-index`.
    *
    * @param sortFn — `( a, b)` comparator over length-1 collections; a
@@ -796,8 +795,8 @@ export class Collection<
    *
    * @returns the definition-form object for the **first** element, or
    *   undefined when the collection is empty; it round-trips through
-   *   `cy.add()`, which is the supported restore path since `cy.json()`'s
-   *   import form is not in v4
+   *   `cy.add()`, which is the supported restore path because `cy.json()` is
+   * export-only
    *
    * @example
    * console.log(cy.getElementById('a').json().data.id); // 'a'
@@ -981,7 +980,7 @@ export class Collection<
    * Whether every element matches the criterion.
    *
    * @param criterion — a query object or an `( ele) => boolean` predicate
-   * (there are no selector strings in v4)
+   * (selector strings are not accepted)
    * @returns true when all elements match
    *
    * @example
@@ -1117,13 +1116,15 @@ export class Collection<
    *
    * A structured **query object** is answered directly off the flags column —
    * no per-element handles and no closures — while a **predicate function**
-   * is called per element. v4 has no selector strings, so those two forms
-   * cover what v3 spelled with a selector.
+   * is called per element. Pass either of these two forms; selector strings are
+   * not accepted.
    *
-   * @param criterion — a query object (`{ selected: true }`, `{ data: { weight: { gt: 0.5 } } }`, …) or an `( ele, i, eles) => boolean` predicate
+   * @param criterion — a query object (`{ selected: true }`, `{ data: { weight:
+   * { gt: 0.5 } } }`, …) or an `( ele, i, eles) => boolean` predicate
    * @param thisArg — optional receiver, for the predicate form
    * @returns a new collection of the matching elements
-   * @throws if a query object carries an unknown key — a typo must not silently match everything
+   * @throws if a query object carries an unknown key — a typo must not silently
+   * match everything
    * @example
    * cy.getElementById('a').select();
    * console.log(cy.nodes().filter({ selected: true }).map(node => node.id())); // ['a']
@@ -1313,8 +1314,9 @@ export class Collection<
   // -- position and dimensions --
 
   /**
-   * Read the first node's model-space position. Compound parent positions are
-   * derived from their children.
+   * Read the first element's model-space position, or write the position of
+   * every live, unlocked node in the collection. Compound parent positions
+   * are derived from their children.
    *
    * During an offloaded position animation, the read reflects the last drawn
    * frame. Bounding-box scans may still see the animation's starting
@@ -1417,10 +1419,9 @@ export class Collection<
    * `background-color`/`border-color`/`border-width`, edge `line-color`; and
    * the geometry numerics node `width`/`height`, edge `width`, compound
    * `padding` and `font-size`. Colours interpolate in **OKLab**, matching the
-   * colour mappers, which deliberately differs from v3's per-channel sRGB
-   * tweening.
+   * colour mappers.
    *
-   * Easings are names, not functions: v3's full enum plus `cubic-bezier( …)`,
+   * Use named easings or `cubic-bezier( …)`,
    * CSS `linear( …)` and `spring( bounce)`. A custom easing *function* is
    * rejected — a closure cannot cross to the GPU, so accepting one would mean
    * a curve that silently depended on whether the animation got offloaded.
@@ -1505,8 +1506,7 @@ export class Collection<
   }
 
   /**
-   * Stop every running animation on these elements (no queue — the v3
-   * clearQueue argument is gone).
+   * Stop every running animation on these elements (animations have no queue).
    *
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing each channel where its tween reached
@@ -1557,7 +1557,7 @@ export class Collection<
   /**
    * Compound-relative position: the model position minus the immediate
    * parent's (derived) position — the model position for orphans and
-   * compound-free graphs (v3 semantics).
+   * compound-free graphs.
    *
    * @param dim — omit to read the pair, 'x' / 'y' to read one axis, or pass a
    * `{ x, y }` (with no `value`) to write both
@@ -1581,10 +1581,11 @@ export class Collection<
   declare relativePoint: this['relativePosition'];
 
   /**
-   * Get or set the first element's position in rendered (CSS px) space —
-   * `position()` put through the current pan and zoom.  Writing
-   * unprojects back to model space, so the element lands under the given
-   * screen point at the current viewport.
+   * Read the first element's position in rendered (CSS px) space, or write
+   * the position of every live, unlocked node in the collection — `position()`
+   * put through the current pan and zoom. Writing unprojects back to model
+   * space, so each node lands under the given screen point at the current
+   * viewport.
    *
    * @param dim — `'x'`/`'y'`, or a `{ x, y }` object to write both;
    *   omit to read the pair
@@ -1610,9 +1611,10 @@ export class Collection<
   declare renderedPoint: this['renderedPosition'];
 
   /**
-   * Read the first node's content width in model pixels, excluding padding and
-   * border. A compound parent's width is derived from its children.
-   * The read reflects the current value during size animations.
+   * Read the first element's width in model pixels: a node's content width,
+   * excluding padding and border, or an edge's stroke width. A compound
+   * parent's width is derived from its children. The read reflects the
+   * current value during size animations.
    *
    * @returns the width, or undefined when empty or removed
    * @see Collection#outerWidth to include the border
@@ -1625,9 +1627,10 @@ export class Collection<
   }
 
   /**
-   * Read the first node's content height in model pixels, excluding padding and
-   * border. A compound parent's height is derived from its children.
-   * The read reflects the current value during size animations.
+   * Read the first element's height in model pixels: a node's content height,
+   * excluding padding and border, or an edge's stroke width. A compound
+   * parent's height is derived from its children. The read reflects the
+   * current value during size animations.
    *
    * @returns the height, or undefined when empty or removed
    *
@@ -1902,8 +1905,8 @@ export class Collection<
    */
   style(name: string): unknown;
   /**
-   * Set a per-element style bypass on every element (the v3 spelling,
-   * returned). Sugar over the stylesheet's `bypasses` section: the value must
+   * Set a per-element style bypass on every element. Sugar over the
+   * stylesheet's `bypasses` section: the value must
    * be a constant (mappers belong in the sheet's group blocks), the entry is
    * keyed by the element's id and survives remove/re-add, it beats every
    * sheet rule including the default sheet's selection color, and it exports
@@ -1983,8 +1986,8 @@ export class Collection<
   }
 
   /**
-   * The rendered opacity: a node's own opacity times its ancestors' (v3's
-   * product rule — the store keeps the folded value in the column); an edge's
+   * The rendered opacity: a node's own opacity times its ancestors' (the store
+   * keeps the folded value in the column); an edge's
    * own opacity (edges have no parent).
    *
    * @returns the opacity actually rendered, which is what `transparent()`
@@ -2063,7 +2066,7 @@ export class Collection<
   }
 
   /**
-   * v3-parity accessor: node padding. Leaves have no padding in v4 (no
+   * Node padding. Leaves have no padding (no
    * compound-free `padding` prop); parents answer the resolved auto-bounds
    * padding.
    *
@@ -2080,7 +2083,7 @@ export class Collection<
   }
 
   /**
-   * The drawn box: core dims + 2 x padding (v3's paddedWidth).
+   * The drawn box: core dims + 2 x padding.
    *
    *
    * @returns the padded width — identical to `width()` for leaves, which have
@@ -2094,8 +2097,8 @@ export class Collection<
   }
 
   /**
-   * The drawn box height: content height plus twice the padding (v3's
-   * `paddedHeight`). Identical to `height()` for leaves, which have no
+   * The drawn box height: content height plus twice the padding. Identical to
+   * `height()` for leaves, which have no
    * padding.
    *
    *
@@ -2140,7 +2143,7 @@ export class Collection<
   /**
    * The model-space box enclosing every element of the collection.
    *
-   * **Labels are included by default** — v3 excluded them unless asked. Node
+   * **Labels are included by default**. Node
    * label terms are exact (the laid text block at its anchor plus text-box
    * padding); edge label terms are conservative (a rotation-safe radius about
    * both endpoints), so a box may be slightly larger than the ink but never
@@ -2168,8 +2171,8 @@ export class Collection<
   }
 
   /**
-   * The exact laid label boxes of this collection's elements, unioned (the v4
-   * form of v3's text-metrics surface): node labels at their anchors, edge
+   * The exact laid label boxes of this collection's elements, unioned: node
+   * labels at their anchors, edge
    * mid-labels at the drawn midpoint, end labels conservatively about their
    * endpoint. Empty (zero) when nothing is labelled. Headless dims are
    * estimates (recorded).
@@ -2272,8 +2275,9 @@ export class Collection<
       : modelLength * (this._cy.zoom() as number);
   }
 
-  /** Midpoint of the edge: the curve/route midpoint for curved edges
-   * (v3's rs.mid rules per family), the endpoint-center average for
+  /**
+   * Midpoint of the edge: the curve/route midpoint for curved edges
+   *, the endpoint-center average for
    * straight ones.
    *
    * @returns the point a mid-label and a mid-arrow anchor at, in model
@@ -2379,9 +2383,10 @@ export class Collection<
     return edgeGeometryImpl.isBundledBezier(this);
   }
 
-  /** The edge's curve control points (model coords): one for a bundled
+  /**
+   * The edge's curve control points (model coords): one for a bundled
    * bezier, two for a self-loop, the control list for an unbundled
-   * bezier, undefined otherwise — v3's getControlPoints surface
+   * bezier, undefined otherwise
    * (segments/taxi answer segmentPoints() instead).
    *
    * @returns the control points in model space, or undefined when the
@@ -2419,7 +2424,8 @@ export class Collection<
     );
   }
 
-  /** The edge's segment points (model coords) — v3's getSegmentPoints:
+  /**
+   * The edge's segment points (model coords):
    * defined for segments *and* taxi edges (taxi derives its points),
    * undefined otherwise.
    *
@@ -2557,7 +2563,7 @@ export class Collection<
 
   /**
    * Pannable elements are not draggable, so pannable overrides grabbable
-   * (as in v3).
+   *.
    *
    * @returns whether a drag gesture would move this element — the
    *   *effective* answer, so a grabbable-but-pannable element reads false
@@ -2614,7 +2620,7 @@ export class Collection<
   /**
    * Whether the first element renders (the derived FLAG_DRAWN — shown AND not
    * `visibility: 'hidden'` on self or, for nodes, any ancestor; edges
-   * additionally fold their endpoints, v3's rule). The renderer's cull pass
+   * additionally fold their endpoints). The renderer's cull pass
    * and CPU picking mask on the same bit, so an element that is not visible()
    * neither draws nor picks. For space-tier state (in the bb, sizing its
    * compound parent) see `takesUpSpace()` — an invisible element keeps its
@@ -2648,8 +2654,8 @@ export class Collection<
   }
 
   /**
-   * Show these elements — the **display tier**, v3's structural `display:
-   * element`. Shown elements take up space again, rejoin bounds and fit, and
+   * Show these elements — the **display tier**. Shown elements take up space
+   * again, rejoin bounds and fit, and
    * re-fan their bezier bundles.
    *
    * For paint-only invisibility that keeps space and bundle ranks, use the
@@ -2668,7 +2674,7 @@ export class Collection<
   }
 
   /**
-   * Hide these elements structurally — v3's `display: none`. They stop
+   * Hide these elements structurally. They stop
    * drawing and picking, leave the bounding box and their ancestors'
    * auto-bounds, and their bezier bundles re-fan without them. Descendants of
    * a hidden node are gated too.
@@ -2692,7 +2698,7 @@ export class Collection<
    * stays where it is when its compound parent is positioned, shifted or
    * dragged — its own subtree with it — and the parent re-derives about the
    * stayers and the movers. True for every node while `cy.autolock( true)` is
-   * set, as in v3; the flag column alone is what `{ locked: true }` filters
+   * set; the flag column alone is what `{ locked: true }` filters
    * read.
    *
    * @returns true when locked
@@ -2706,7 +2712,7 @@ export class Collection<
 
   /**
    * Lock these elements against movement. A node locked mid-tween holds where
-   * its position tween got to (as v3's animation step skips a locked node);
+   * its position tween got to;
    * the rest of the animation — other nodes, and this node's paint channels —
    * runs on, and unlocking does not resume it.
    *
@@ -2804,7 +2810,7 @@ export class Collection<
 
   /**
    * Make dragging these elements pan the viewport instead of moving
-   * them.  Pannable overrides grabbable, as in v3.
+   * them.  Pannable overrides grabbable.
    *
    * @returns this collection, for chaining
    * @example
@@ -2862,7 +2868,7 @@ export class Collection<
    * @returns the elements actually removed — the closure, so it can be
    *   *larger* than the receiver: removing a parent brings its
    *   descendants, and removing a node brings its incident edges.  The
-   *   returned refs are dead by construction (v4 removals are terminal),
+   *   returned refs are dead by construction (removals are terminal),
    *   so only their cached `id()`/`group()` still read
    * @example
    * const removed = cy.getElementById('c').remove();
@@ -3060,9 +3066,9 @@ export class Collection<
 
   // -- compound hierarchy (round 14.2) --
 
-  /** Immediate parents of every node in the collection (unique).  v4
-   * always returns a proper collection — v3's single-element raw-ref
-   * shortcut (which also ignored the selector argument) is not ported.   *
+  /**
+   * Immediate parents of every node in the collection (unique).  Always returns
+   * a collection and applies the optional filter.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the immediate parents
@@ -3081,7 +3087,7 @@ export class Collection<
 
   /**
    * All ancestors, level by level: every nearest parent first, then the
-   * grandparents, and so on (v3's iterated-parent() order).   *
+   * grandparents, and so on.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the ancestors, nearest first
@@ -3101,7 +3107,7 @@ export class Collection<
   declare ancestors: this['parents'];
 
   /**
-   * Direct children of every node, in link order per parent.   *
+   * Direct children of every node, in link order per parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the children
@@ -3120,7 +3126,7 @@ export class Collection<
 
   /**
    * The subtree below every node in pre-order, excluding the nodes
-   * themselves.   *
+   * themselves.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the descendants
@@ -3176,7 +3182,7 @@ export class Collection<
 
   /**
    * Nodes sharing a parent with the collection's nodes, excluding them;
-   * orphans are nobody's siblings (v3).   *
+   * orphans are nobody's siblings.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the siblings
@@ -3196,7 +3202,7 @@ export class Collection<
   }
 
   /**
-   * The collection's nodes without a parent.   *
+   * The collection's nodes without a parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parentless nodes
@@ -3211,7 +3217,7 @@ export class Collection<
   }
 
   /**
-   * The collection's nodes that have a parent.   *
+   * The collection's nodes that have a parent.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parented nodes
@@ -3230,7 +3236,7 @@ export class Collection<
 
   /**
    * Ancestors common to every element, closest first (an edge in the
-   * collection has no ancestors, so it empties the result — v3).   *
+   * collection has no ancestors, so it empties the result).
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the shared ancestors, closest first
@@ -3250,7 +3256,7 @@ export class Collection<
   /**
    * Whether the first element is a node with at least one child.
    *
-   * @returns v3's `:parent` as a predicate; false for edges and for
+   * @returns true for a parent node; false for edges and for
    *   removed elements, which are nodes of no hierarchy
    *
    * @example
@@ -3269,7 +3275,8 @@ export class Collection<
   /**
    * Whether the first element is a node with no children.
    *
-   * @returns v3's `:childless`; false for edges, so it is not the plain
+   * @returns true for a node with no children; false for edges, so it is not
+   * the plain
    *   negation of `isParent()`
    *
    * @example
@@ -3286,7 +3293,8 @@ export class Collection<
   /**
    * Whether the first element is a node with a parent.
    *
-   * @returns v3's `:child`; false for edges and removed elements
+   * @returns true for a node with a parent; false for edges and removed
+   * elements
    *
    * @example
    * console.log(eles.isChild()); // false
@@ -3333,7 +3341,8 @@ export class Collection<
   /**
    * Whether the first element is a node without a parent.
    *
-   * @returns v3's `:orphan`; false for edges, so it is not the plain
+   * @returns true for a node with no parent; false for edges, so it is not the
+   * plain
    *   negation of `isChild()`
    *
    * @example
@@ -3351,7 +3360,7 @@ export class Collection<
 
   /**
    * Collection nodes with no non-loop incoming edge (whole-graph
-   * incidence, as in v3).   *
+   * incidence).
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the source nodes
@@ -3366,7 +3375,7 @@ export class Collection<
   }
 
   /**
-   * Collection nodes with no non-loop outgoing edge.   *
+   * Collection nodes with no non-loop outgoing edge.
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the sink nodes
@@ -3554,9 +3563,9 @@ export class Collection<
   // -- layouts --
 
   /**
-   * Node dimensions for layout spacing, as v3's layoutDimensions — the
+   * Node dimensions for layout spacing — the
    * body, plus the label box under `nodeDimensionsIncludeLabels: true`
-   * (114.1 made labels the default; 115 restored v3's body-only default).
+   * (body-only by default).
    *
    * @param options — `{ nodeDimensionsIncludeLabels: true }` to include
    *   the label box
@@ -3575,9 +3584,9 @@ export class Collection<
   /**
    * Apply a layout's position function to this collection's nodes with the
    * standard layout options (spacingFactor, transform, fit/zoom/pan, animate)
-   * and the layoutstart/layoutready/layoutstop event flow — v3's helper. With
+   * and the layoutstart/layoutready/layoutstop event flow. With
    * `animate: true` the viewport animates concurrently (a fit targets the
-   * bounding box at the *final* positions, as v3 does).
+   * bounding box at the *final* positions).
    *
    * @param layout — the layout instance the lifecycle events carry as
    * `event.layout`; it is not called back, only reported
@@ -3682,7 +3691,8 @@ export class Collection<
   /**
    * Compute single-source shortest paths from a root over this collection's
    * subgraph using Dijkstra's algorithm. The caller is responsible for using
-   * non-negative edge weights; v4 does not validate the weight function's
+   * non-negative edge weights; the library does not validate the weight
+   * function's
    * mathematical properties.
    *
    * @param args — `{ root, weight, directed }` or the positional form. The
@@ -3705,7 +3715,7 @@ export class Collection<
    * Find an A* path between two nodes in this collection's subgraph. The
    * heuristic defaults to zero, reducing the search to Dijkstra's ordering.
    * The search closes nodes without reopening them; shortest-path guarantees
-   * require non-negative costs and a consistent heuristic. v4 does not
+   * require non-negative costs and a consistent heuristic. The library does not
    * validate those mathematical properties.
    *
    * @param options — `{ root, goal, weight, heuristic, directed }`. Root and
@@ -3729,8 +3739,7 @@ export class Collection<
    * `dijkstra()`, this algorithm supports negative edge weights and reports
    * reachable negative-weight cycles.  Undirected, every edge is both arcs,
    * so a negative edge reachable from the root is itself a negative cycle
-   * (v3 never relaxed back over the edge that reached a node, and missed
-   * it).
+   *.
    *
    * @param options — `{ root, weight, directed, findNegativeWeightCycles }`.
    *   The root must belong to this collection; `weight(edge)` defaults to 1
@@ -3811,8 +3820,8 @@ export class Collection<
 
   /**
    * Find undirected biconnected components and articulation points in this
-   * collection's subgraph. The component partition follows the v4 port's
-   * parent-edge rule: all edges back to the DFS parent are skipped, including
+   * collection's subgraph. The component partition follows the parent-edge
+   * rule: all edges back to the DFS parent are skipped, including
    * parallel edges.
    *
    * @returns `{ components, cut }`: each component is a collection of its
@@ -3872,14 +3881,14 @@ export class Collection<
   /**
    * PageRank over the subgraph. Undirected by default — each edge is walked
    * both ways, as NetworkX and igraph do — and `directed: true` follows
-   * source → target only, v3's sole behaviour. Async: returns a promise, and
+   * source → target only. Async: returns a promise, and
    * `executor` ('cpu' | 'gpu' | 'auto', default 'auto'; 'workers' runs the
    * reference on one pool worker) picks where the power method runs; 'cpu' is
    * the reproducible reference.
    *
    * @param options — `{ dampingFactor, precision, iterations, weight,
    * directed, executor }`; `dampingFactor` is the textbook α in (0, 1],
-   * default 0.85 (v3's d was α = 1/(2 − d), default 0.8)
+   * default 0.85
    * @returns a promise of `{ rank }`, a per-node accessor — with `cancel()`
    * on it: a pending run rejects with `CancelledError`, a `'cpu'` run has
    * already completed
@@ -3953,8 +3962,7 @@ export class Collection<
    * the rest of the collection. Harmonic (default): Σ 1/d, an unreachable
    * node contributing 0. `harmonic: false`: the classic (n − 1)/Σd, and over
    * r reachable nodes the Wasserman–Faust (r/Σd)·(r/(n − 1)) — NetworkX's
-   * definition (v3's 1/Σd was n − 1 times smaller, and 0 once any node was
-   * unreachable). Directed runs sum distances from the node (`direction:
+   * definition. Directed runs sum distances from the node (`direction:
    * 'out'`, default, as R igraph and graph-tool) or to it (`'in'`, as
    * NetworkX and Neo4j GDS).
    *
@@ -4018,7 +4026,7 @@ export class Collection<
    * between other pairs: the sum over pairs s ≠ v ≠ t of the share of
    * shortest s–t paths through v, each unordered pair counted once when
    * undirected (Freeman's definition, NetworkX's and igraph's unnormalized
-   * score; v3 counted it twice — #3543). `betweennessNormalized` divides by
+   * score). `betweennessNormalized` divides by
    * the largest score. Async: returns a promise, and `executor` ('cpu' |
    * 'gpu' | 'workers' | 'auto', default 'auto') picks where the Brandes sweep
    * runs. Weighted runs have no GPU path: 'auto' takes the worker pool (one
@@ -4057,8 +4065,8 @@ export class Collection<
    * returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
    * 'auto'; 'workers' runs the reference on one pool worker) picks where the
    * iteration runs; like `pageRank`, 'auto' always uses the sparse CPU
-   * iteration and the GPU path serves an explicit 'gpu'. v4-only — v3 has no
-   * counterpart. `katzNormalized` divides by the largest score, or by the
+   * iteration and the GPU path serves an explicit 'gpu'.  `katzNormalized`
+   * divides by the largest score, or by the
    * scores' Euclidean norm under `normalization: 'l2'` — NetworkX's
    * `normalized=True`.
    *
@@ -4088,7 +4096,7 @@ export class Collection<
    * 'auto', default 'auto'; 'workers' runs the reference on one pool worker)
    * picks where the counting runs — under 'auto' the GPU's A²∘A matmul is
    * used only on graphs dense enough to beat the CPU's sparse walk (a mean
-   * degree of 64). v4-only — v3 has no counterpart.
+   * degree of 64).
    *
    * @param options — `{ executor }`
    * @returns a promise of `{ triangles, clusteringCoefficient,
@@ -4113,7 +4121,7 @@ export class Collection<
    * `executor` ('cpu' | 'gpu' | 'auto', default 'auto') picks where the
    * shared-neighbor counts are computed — under 'auto' the GPU's A·Aᵀ matmul
    * is used only on graphs dense enough to beat the CPU's wedge walk (a mean
-   * degree of 64). v4-only — v3 has no counterpart.
+   * degree of 64).
    *
    * @param options — `{ metric, directed, executor }`
    * @returns a promise of the `{ similarity }` accessor — with `cancel()` on
@@ -4140,7 +4148,7 @@ export class Collection<
    * picks where the iteration runs — under 'auto' the GPU from 256 nodes at
    * any density. The undirected default compares all neighbors; `directed:
    * true` compares the classic in-neighborhoods. All-pairs (O(n²) memory).
-   * v4-only — v3 has no counterpart.
+   *
    *
    * @param options — `{ dampingFactor, maxIterations, tolerance, directed,
    * executor }`
@@ -4168,7 +4176,7 @@ export class Collection<
    * sends the walker back to the seeds (`dangling: 'restart'`, default —
    * NetworkX's personalised PageRank), so scores sum to 1; `dangling:
    * 'absorb'` ends the walk there instead, and scores can sum below 1.
-   * v4-only — v3 has no counterpart.
+   *
    *
    * @param options — `{ seeds, restartProbability, maxIterations, tolerance,
    * directed, weight, dangling, executor }`
@@ -4197,7 +4205,7 @@ export class Collection<
    * iteration on the GPU — under 'auto' the GPU from 256 nodes at any
    * density, else the pool from 128. All-pairs (O(n²) memory). `dangling` is
    * the seed form's: dead ends restart at the column's node by default, or
-   * absorb. v4-only — v3 has no counterpart.
+   * absorb.
    *
    * @param options — `{ restartProbability, maxIterations, tolerance,
    * directed, weight, dangling, executor }`
@@ -4226,7 +4234,7 @@ export class Collection<
    * flood — at the price of conservation. Async; the vector form is O(E) per
    * series term on the CPU, so there is no GPU path — an explicit `executor:
    * 'gpu'` rejects and points at `heatKernel`. Edges are read undirected with
-   * positive weights. v4-only — v3 has no counterpart.
+   * positive weights.
    *
    * @param options — `{ seeds, time, weight, laplacian, executor }`
    * @returns a promise of the `{ score }` accessor — with `cancel()` on it: a
@@ -4252,7 +4260,7 @@ export class Collection<
    * chain on the GPU — under 'auto' the GPU from 256 nodes at any density,
    * else the pool from 256. `laplacian` ('combinatorial' | 'normalized',
    * default 'combinatorial') picks L = D − A or I − D^{-½}AD^{-½}. All-pairs
-   * (O(n²) memory). v4-only — v3 has no counterpart.
+   * (O(n²) memory).
    *
    * @param options — `{ time, weight, laplacian, executor }`
    * @returns a promise of the `{ heat }` accessor — with `cancel()` on it: a
@@ -4279,7 +4287,7 @@ export class Collection<
    * different components answer Infinity. Async: `executor` ('cpu' | 'gpu' |
    * 'auto', default 'auto') picks between dense f64 elimination on the CPU
    * and Newton–Schulz matmul iteration on the GPU; both are O(n³), so 'auto'
-   * takes the GPU on size alone. v4-only — v3 has no counterpart.
+   * takes the GPU on size alone.
    *
    * @param options — `{ weight, weightAs, executor }`
    * @returns a promise of the `{ resistance, commuteTime }` accessors — with
@@ -4306,8 +4314,7 @@ export class Collection<
    * picks between sparse wedge walks on the CPU and matmul trace products on
    * the GPU — under 'auto' the GPU only on dense graphs (a mean degree of
    * 64). `directed: false` reads every edge as mutual, so only 003 / 102 /
-   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero. v4-only —
-   * v3 has no counterpart.
+   * 201 / 300 (empty / one-edge / path / triangle) can be non-zero.
    *
    * @param options — `{ directed, executor }`
    * @returns a promise of `{ counts }` — with `cancel()` on it: a pending run
@@ -4324,8 +4331,8 @@ export class Collection<
   }
 
   /**
-   * k-means clustering in attribute space. Like v3's clustering algorithms
-   * this works on handles and `attributes` accessors rather than on graph
+   * k-means clustering in attribute space. Works on handles and `attributes`
+   * accessors rather than on graph
    * structure.
    *
    * Async: returns a promise, and `executor` ('cpu' | 'gpu' | 'auto', default
@@ -4410,7 +4417,7 @@ export class Collection<
    * linkage consults the metric inside the run, on the calling thread, and
    * 'workers' rejects them. Threshold mode merges every closest pair at most
    * `threshold` apart, a merge at exactly `threshold` included, as SciPy's
-   * `fcluster` and R's `cutree` (v3 stopped there).
+   * `fcluster` and R's `cutree`.
    *
    * @param options — `{ attributes, distance, linkage, mode, threshold,
    * dendrogramDepth, executor }`
@@ -4441,7 +4448,7 @@ export class Collection<
    * 'auto'; 'workers' runs the reference on one pool worker) picks where the
    * expand/inflate iteration runs; 'cpu' is the reproducible reference.
    * `maxIterations` defaults to 100 (as Python `markov_clustering` and R
-   * `MCL`; v3's 20 could stop short of the fixed point), and `pruneThreshold`
+   * `MCL`), and `pruneThreshold`
    * (default 0) drops each inflated matrix's entries under it, keeping each
    * column's largest, as `markov_clustering`'s `pruning_threshold` does.
    *
@@ -4502,7 +4509,7 @@ export class Collection<
    * The **first** element's total degree, in + out, answered in O(1) off
    * the adjacency index.
    *
-   * This is a singular accessor, as in v3 — it reports one node's
+   * This is a singular accessor — it reports one node's
    * degree, not a collection-wide figure.  For the sum over the whole
    * collection use `totalDegree()`.
    *
@@ -4663,10 +4670,10 @@ export class Collection<
    *
    * **Any name registers**, as on the core and for the same reason — custom
    * events are supported API (`ele.emit( 'foo')`), so names cannot be gated.
-   * A name v4 never emits registers cleanly and never fires: that is v3's
-   * `vmouse*` aliases and its raw mouse/touch re-emits — and, any name
-   * containing a dot: there is no namespace machinery, so `'data.ns'` is a
-   * literal type v4 never raises. See `Core#on`.
+   * A name the library never emits fires only when your application emits it.
+   * Names match literally: `'data.ns'` is distinct from `'data'`. Raw
+   * mouse/touch names and `vmouse*` aliases are not emitted by the library. See
+   * `Core#on`.
    *
    * @param events — one or more space-separated event names
    * @param callback — the handler

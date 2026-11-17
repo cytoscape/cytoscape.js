@@ -141,6 +141,10 @@ export const isSerializedElements = (
  * must keep it
  * @throws if the platform is big-endian, or if a definition-form payload
  * names an edge endpoint that is not a node in the same payload
+ *
+ * @example
+ * const buffer = cytoscape.serializeElements([{ data: { id: 'new' } }]);
+ * console.log(cy.add(buffer).length); // 1
  */
 export const serializeElements = (
   elements: ElementsDefinition | ElementDefinition | ColumnarElements,
@@ -351,6 +355,10 @@ export const serializeElements = (
  *   `ColumnarElements.data`)
  * @throws if the platform is big-endian, or the buffer is too short,
  *   truncated or of an unsupported format version
+ *
+ * @example
+ * const payload = cytoscape.deserializeElements(cy.serialize());
+ * console.log(payload.nodes.count); // 3
  */
 export const deserializeElements = (
   input: ArrayBuffer | ArrayBufferView,

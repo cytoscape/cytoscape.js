@@ -94,31 +94,82 @@ const returnTrue = (): boolean => true;
 export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- what happened --
 
-  /** the event type, e.g. `'tap'` — never namespaced  */
+  /**
+   * the event type, e.g. `'tap'` — never namespaced
+   *
+   * @example
+   * console.log(event.type); // "example"
+   */
   type: string;
-  /** the core for core-level events, the element for element events */
+  /**
+   * the core for core-level events, the element for element events
+   *
+   * @example
+   * console.log(event.target === cy); // true
+   */
   target?: EventTarget<NodeData, EdgeData>;
-  /** the core the event was raised on */
+  /**
+   * the core the event was raised on
+   *
+   * @example
+   * console.log(event.cy === cy); // true
+   */
   cy?: Core<NodeData, EdgeData>;
-  /** model-space position, on pointer-derived events */
+  /**
+   * model-space position, on pointer-derived events
+   *
+   * @example
+   * console.log(event.position); // undefined
+   */
   position?: Position;
-  /** rendered-space position; derived from `position` and the viewport */
+  /**
+   * rendered-space position; derived from `position` and the viewport
+   *
+   * @example
+   * console.log(event.renderedPosition); // undefined
+   */
   renderedPosition?: Position;
-  /** the DOM event behind a gesture, when there was one  */
+  /**
+   * the DOM event behind a gesture, when there was one
+   *
+   * @example
+   * console.log(event.originalEvent); // undefined
+   */
   originalEvent?: NativeEvent;
-  /** the layout instance, on the layout lifecycle events */
+  /**
+   * the layout instance, on the layout lifecycle events
+   *
+   * @example
+   * console.log(event.layout); // undefined
+   */
   layout?: unknown;
   /**
    * on `layoutstop`, whether the run was cancelled; on `loadstop`, whether
    * the load was
+   *
+   * @example
+   * console.log(event.cancelled); // undefined
    */
   cancelled?: boolean;
-  /** on `patch`, what the patch added, removed and updated  */
+  /**
+   * on `patch`, what the patch added, removed and updated
+   *
+   * @example
+   * console.log(event.diff); // undefined
+   */
   diff?: PatchDiff<NodeData, EdgeData>;
   /** on the load lifecycle events, the chunks and elements so far
-   *  */
+   *
+   * @example
+   * console.log(event.progress); // undefined
+   */
   progress?: LoadProgress;
-  /** when the event was built, `Date.now()` unless the caller supplied one */
+  /**
+   * when the event was built, `Date.now()` unless the caller supplied one
+   *
+   * @example
+   * console.log(Number.isFinite(event.timeStamp)); // true
+   */
   timeStamp: number;
 
   /**
@@ -126,11 +177,17 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * the browser's default behaviour, such as page scrolling. Use the core's
    * interaction controls to disable graph selection, dragging or box
    * selection.
+   *
+   * @example
+   * console.log(event.isDefaultPrevented()); // false
    */
   isDefaultPrevented: () => boolean = returnFalse;
   /**
    * Whether `stopPropagation()` has been called — read by the compound
    * bubbling walk, where it halts the phase sequence.
+   *
+   * @example
+   * console.log(event.isPropagationStopped()); // false
    */
   isPropagationStopped: () => boolean = returnFalse;
 
@@ -191,6 +248,10 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * attached, for example page scrolling. This does not disable graph
    * selection or dragging; use core controls such as `autounselectify()`,
    * `autoungrabify()` and `boxSelectionEnabled()` for graph gestures.
+   *
+   * @example
+   * event.preventDefault();
+   * console.log(event.isDefaultPrevented()); // true
    */
   preventDefault(): void {
     this.isDefaultPrevented = returnTrue;
@@ -202,6 +263,10 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * the core do not see it. Returning `false` from a handler does the same.
    * With `originalEvent` attached this also calls the DOM event's
    * `stopPropagation()`, so an outer DOM listener stops seeing it too.
+   *
+   * @example
+   * event.stopPropagation();
+   * console.log(event.isPropagationStopped()); // true
    */
   stopPropagation(): void {
     this.isPropagationStopped = returnTrue;

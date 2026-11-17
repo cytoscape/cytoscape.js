@@ -68,9 +68,23 @@ export interface LayoutImpl {
 export class LayoutContext {
   // -- scope --
 
-  /** the core being laid out */
+  /**
+   * the core being laid out
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.cy === cy); // true
+   * } } }).run();
+   */
   readonly cy: Core;
-  /** the resolved layout options (custom knobs included) */
+  /**
+   * the resolved layout options (custom knobs included)
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(!!ctx.options.impl); // true
+   * } } }).run();
+   */
   readonly options: CustomLayoutOptions;
   private _eles: Collection | null = null;
   private _nodes: Collection | null = null;
@@ -81,6 +95,12 @@ export class LayoutContext {
    * The collection is created on first access and cached for this run.
    *
    * @returns the collection of elements being laid out
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.eles.map(ele => ele.id())); // ["a","b","c","ab","bc"]
+   * } } }).run();
    */
   get eles(): Collection {
     return (this._eles ??=
@@ -93,6 +113,12 @@ export class LayoutContext {
    * @returns the node subset of `eles`, *unfiltered* — unlike
    *   `nodeSlots()`, this keeps locked nodes and compound parents, so a
    *   layout iterating it must apply its own rules
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.nodes.map(ele => ele.id())); // ["a","b","c"]
+   * } } }).run();
    */
   get nodes(): Collection {
     return (this._nodes ??= this.eles.nodes());
@@ -104,6 +130,13 @@ export class LayoutContext {
    * run, and a force layout's `infinite` run rebuilds its sim on an
    * add or remove.  A subset scope (`eles.layout()`) is the caller's
    * collection and stays what it was.
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   cy.add({ data: { id: 'd' } });
+   *   ctx.refreshScope();
+   *   console.log(ctx.nodes.length); // 4
+   * } } }).run();
    */
   refreshScope(): void {
     if (this.options.eles == null) {
@@ -148,6 +181,12 @@ export class LayoutContext {
    *   load-bearing rather than incidental, since grid and circle assign
    *   positions by index, so a different enumeration order is a different
    *   layout
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.nodeSlots()); // [0, 1, 2]
+   * } } }).run();
    */
   nodeSlots(): number[] {
     if (this.slots != null) {
@@ -202,6 +241,12 @@ export class LayoutContext {
    *
    * @returns every live edge of the scope in `cy.edges()` order, with no
    *   filtering — the counterpart of `nodeSlots()`, which does filter
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.edgeSlots()); // [0, 1]
+   * } } }).run();
    */
   edgeSlots(): number[] {
     const scope = this.options.eles as Collection | undefined;
@@ -228,6 +273,12 @@ export class LayoutContext {
    * @returns the store's own column, not a copy: it changes underneath a
    *   held reference as positions are written, and writing into it
    *   directly bypasses the dirty tracking the renderer depends on
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   const b = ctx.nodeSlots()[1];
+   *   console.log(ctx.positions()[b * 2]); // 50
+   * } } }).run();
    */
   positions(): Float32Array {
     return this.cy._store.column(COL.NODE_POSITION) as Float32Array;
@@ -238,6 +289,11 @@ export class LayoutContext {
    *
    * @returns the store's own column, indexed by edge slot — node *slots*,
    *   not ids, so it pairs directly with `positions()` without a lookup
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.endpoints()[0]); // 0
+   * } } }).run();
    */
   endpoints(): Uint32Array {
     return this.cy._store.column(COL.EDGE_ENDPOINTS) as Uint32Array;
@@ -248,6 +304,13 @@ export class LayoutContext {
    *
    * @param slot — a node slot, as handed out by `nodeSlots()`
    * @returns its whole-graph degree, loops counted as v3 counts them
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   const slots = ctx.nodeSlots();
+   *   console.log(ctx.degreeOf(slots[0])); // 1
+   * } } }).run();
    */
   degreeOf(slot: number): number {
     const adj = this.cy._store.adj;
@@ -268,6 +331,11 @@ export class LayoutContext {
    * @param options — `includeLabels` (default: the run's option, itself
    * defaulting to false) and `padding` (split half per side)
    * @returns the boxes, parallel to `slots`
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.nodeDimensions().n); // 3
+   * } } }).run();
    */
   nodeDimensions(
     slots: ArrayLike<number> = this.nodeSlots(),
@@ -287,6 +355,11 @@ export class LayoutContext {
    * The scope's current bounding box, labels included.
    *
    * @returns `{ x1, y1, x2, y2, w, h }` in model coordinates
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.boundingBox().w); // 130
+   * } } }).run();
    */
   boundingBox(): ReturnType<Collection['boundingBox']> {
     return this.eles.boundingBox();
@@ -298,6 +371,12 @@ export class LayoutContext {
    * headless width, so a layout still works without a DOM.
    *
    * @returns the viewport width
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.width()); // 800
+   * } } }).run();
    */
   width(): number {
     return this.cy.width() as number;
@@ -307,6 +386,12 @@ export class LayoutContext {
    * The viewport height in CSS px.
    *
    * @returns the viewport height
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.height()); // 600
+   * } } }).run();
    */
   height(): number {
     return this.cy.height() as number;
@@ -323,6 +408,14 @@ export class LayoutContext {
    * @param slots — the node slots to move
    * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` land on
    * `slots[i]`
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   const slots = Array.from(ctx.nodeSlots());
+   *   ctx.setPositions(slots, slots.flatMap((slot, i) => [i * 40, 0]));
+   * } } }).run();
+   * console.log(cy.getElementById('b').position('x')); // 40
    */
   setPositions(slots: number[], xy: number[] | Float32Array): void {
     this.cy._store.setPositions(slots, xy);
@@ -335,6 +428,11 @@ export class LayoutContext {
    * connects nothing here — indexed by position in `nodeSlots()`.
    *
    * @returns the component assignment, ids in first-seen node order
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   console.log(ctx.components().count); // 1
+   * } } }).run();
    */
   components(): Components {
     const slots = this.nodeSlots();
@@ -390,6 +488,12 @@ export class LayoutContext {
    * array (2n, parallel to `nodeSlots()`) in place instead of the store — for
    * a layout that lands through `finish()` and must not write positions
    * before the tween starts
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   ctx.packComponents(20);
+   *   console.log(ctx.components().count); // 1
+   * } } }).run();
    */
   packComponents(
     spacing: number = 40,
@@ -457,6 +561,13 @@ export class LayoutContext {
    * Shared options apply consistently to built-in and custom layouts.
    * `ready` and `stop` are never overridden — the wrapper's `stop` is what
    * resolves `promise()`
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   ctx.layoutPositions((node, i) => ({ x: i * 40, y: 0 }), { fit: false });
+   * } } }).run();
+   * console.log(cy.getElementById('b').position('x')); // 40
    */
   layoutPositions(
     fn: (node: Collection, i: number) => Position,
@@ -488,6 +599,14 @@ export class LayoutContext {
    * @param xy — the packed positions: `xy[i*2]`, `xy[i*2+1]` for `slots[i]`
    * @param overrides — the impl's defaults, merged as `layoutPositions`
    * merges them
+   *
+   * @example
+   * // Inside a custom layout, ctx is supplied by the library.
+   * cy.layout({ impl: { run(ctx) {
+   *   const slots = Array.from(ctx.nodeSlots());
+   *   ctx.finish(slots, slots.flatMap((slot, i) => [i * 40, 0]), { fit: false });
+   * } } }).run();
+   * console.log(cy.getElementById('b').position('x')); // 40
    */
   finish(
     slots: number[],
@@ -541,7 +660,12 @@ export class LayoutContext {
 export class CustomLayout {
   // -- running a layout --
 
-  /** the resolved options this run was created with */
+  /**
+   * the resolved options this run was created with
+   *
+   * @example
+   * console.log(!!layout.options.impl); // true
+   */
   options: CustomLayoutOptions;
 
   private cy: Core;
@@ -589,6 +713,11 @@ export class CustomLayout {
    * them emitted here instead.
    *
    * @returns this layout, for chaining; await `promise()` for completion
+   *
+   * @example
+   * layout.run();
+   * await layout.promise();
+   * console.log(cy.nodes().length); // 3
    */
   run(): this {
     const cy = this.cy;
@@ -663,6 +792,11 @@ export class CustomLayout {
    * `cy.destroy()`.
    *
    * @returns the run's promise
+   *
+   * @example
+   * layout.run();
+   * await layout.promise();
+   * console.log(cy.getElementById('b').position('x')); // 40
    */
   promise(): Promise<void> {
     return this.donePromise;
@@ -675,6 +809,11 @@ export class CustomLayout {
    * `layoutstop` fires now, as a built-in's `stop()` does.
    *
    * @returns this layout, for chaining
+   * @example
+   * layout.run();
+   * layout.stop();
+   * await layout.promise();
+   * console.log(cy.nodes().length); // 3
    */
   stop(): this {
     this.impl.stop?.();
@@ -698,6 +837,15 @@ export class CustomLayout {
    * is unchanged.
    *
    * @returns this layout, for chaining
+   *
+   * @example
+   * const handle = cy.layout({ impl: { async run() { await Promise.resolve(); } } });
+   * handle.run();
+   * handle.cancel();
+   * let cancelled = false;
+   * try { await handle.promise(); }
+   * catch (error) { cancelled = error instanceof cytoscape.CancelledError; }
+   * console.log(cancelled); // true
    */
   cancel(): this {
     const run = layoutRunOf(this.cy, this);
@@ -734,6 +882,13 @@ export class CustomLayout {
    * @param alpha — the temperature to restore; the force layout's
    *   default is 0.3, d3's drag convention
    * @returns this layout, for chaining
+   * @example
+   * const force = cy.layout({ name: 'force', infinite: true, executor: 'cpu' });
+   * force.run();
+   * force.reheat(0.5);
+   * force.stop();
+   * await force.promise();
+   * console.log(cy.nodes().length); // 3
    */
   reheat(alpha?: number): this {
     this.impl.reheat?.(alpha);

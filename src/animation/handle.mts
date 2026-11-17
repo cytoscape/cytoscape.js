@@ -50,6 +50,10 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** Start immediately.
    *
+   *
+   * @example
+   * await ani.play();
+   * console.log(ani.progress()); // 1
    * @returns resolves when the animation completes (or is stopped) */
   play(): Promise<void> {
     this.mgr.start(this.ani);
@@ -63,6 +67,10 @@ export class AnimationHandleImpl implements AnimationHandle {
    * releases its batch.
    *
    * @param jumpToEnd — apply the final values instead of freezing
+   * @example
+   * ani.play();
+   * ani.stop(true);
+   * console.log(ani.playing()); // false
    */
   stop(jumpToEnd = false): void {
     this.mgr.stopAni(this.ani, jumpToEnd);
@@ -70,6 +78,11 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** The completion promise.
    *
+   *
+   * @example
+   * ani.play();
+   * await ani.promise();
+   * console.log(ani.progress()); // 1
    * @returns resolves when the animation completes (or is stopped) */
   promise(): Promise<void> {
     return this.ani.promise();
@@ -77,14 +90,24 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** Whether the animation is running and not paused.
    *
-   * @returns true while playing */
+   *
+   * @returns true while playing
+   * @example
+   * console.log(ani.playing()); // false
+   */
   playing(): boolean {
     return this.ani.running && !this.ani.paused;
   }
 
-  /**: freeze in place; the paused span leaves the timeline.
+  /** Pause: freeze in place; the paused span leaves the timeline.
    *
-   * @returns this handle, for chaining */
+   * @returns this handle, for chaining
+   * @example
+   * ani.play();
+   * ani.pause();
+   * console.log(ani.paused()); // true
+   * ani.stop();
+   */
   pause(): AnimationHandle {
     this.mgr.pauseAni(this.ani);
 
@@ -93,7 +116,14 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** Resume a paused animation with the clock shifted.
    *
-   * @returns this handle, for chaining */
+   * @returns this handle, for chaining
+   * @example
+   * ani.play();
+   * ani.pause();
+   * ani.resume();
+   * await ani.promise();
+   * console.log(ani.progress()); // 1
+   */
   resume(): AnimationHandle {
     this.mgr.resumeAni(this.ani);
 
@@ -102,7 +132,12 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** Swap the tween's ends with elapsed remapped.
    *
-   * @returns this handle, for chaining */
+   * @returns this handle, for chaining
+   * @example
+   * ani.reverse();
+   * await ani.play();
+   * console.log(ani.playing()); // false
+   */
   reverse(): AnimationHandle {
     this.mgr.reverseAni(this.ani);
 
@@ -111,14 +146,22 @@ export class AnimationHandleImpl implements AnimationHandle {
 
   /** Elapsed fraction of the duration (read-only — no scrubbing).
    *
-   * @returns the fraction in [0, 1] */
+   *
+   * @returns the fraction in [0, 1]
+   * @example
+   * console.log(ani.progress()); // 0
+   */
   progress(): number {
     return this.ani.progress;
   }
 
   /** Whether the animation is paused.
    *
-   * @returns true while paused */
+   *
+   * @returns true while paused
+   * @example
+   * console.log(ani.paused()); // false
+   */
   paused(): boolean {
     return this.ani.paused;
   }

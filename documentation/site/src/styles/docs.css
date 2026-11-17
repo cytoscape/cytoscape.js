@@ -23,3 +23,23 @@ nav.sidebar { display: block; }
   .sidebar-pane:popover-open { display: flex; }
   starlight-theme-black-select { margin-inline-end: 2.75rem; }
 }
+
+.sl-markdown-content .signature { border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-gray-6); padding: 1rem; border-radius: .5rem; overflow-wrap: anywhere; }
+.sl-markdown-content .signature code { white-space: normal; }
+.sl-markdown-content .overload-label { font-weight: 600; margin-bottom: .25rem; }
+.sl-markdown-content .contract-table { max-width: 100%; overflow-x: auto; }
+.sl-markdown-content .contract-table table { display: table; width: 100%; font-size: .875rem; }
+.sl-markdown-content .contract-table caption { text-align: start; font-weight: 600; padding-block: .5rem; }
+.sl-markdown-content .contract-table th { text-align: start; }
+.sl-markdown-content .contract-table :is(th, td) { min-width: 7rem; vertical-align: top; }
+.sl-markdown-content .contract-table code { overflow-wrap: anywhere; white-space: normal; }
+.sl-markdown-content .contract-table td p { margin: 0; }
+.sl-markdown-content .contract-return { margin-block: 1rem; }
+.sl-markdown-content .contract-return > p { margin-block: .5rem; }
+.sl-markdown-content .option-fields { margin-block: 1rem; }
+.sl-markdown-content .member .anchor { display: inline-block; font-size: .75em; margin-inline-end: .5rem; opacity: .65; }
+.sl-markdown-content .member .anchor:is(:focus-visible, :hover) { opacity: 1; }
+.sl-markdown-content :is(a, summary):focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 4px; }
+
+.sl-markdown-content pre { max-width: 100%; overflow-x: auto; }
+.sl-markdown-content :is(.member, .format, .expressive-code) { min-width: 0; max-width: 100%; }

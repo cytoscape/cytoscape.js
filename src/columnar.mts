@@ -102,6 +102,10 @@ export interface ToColumnarOptions {
  * edge names a source or target that is not a node in the same payload —
  * columnar payloads are self-contained unless they carry references; and on
  * an unknown option
+ *
+ * @example
+ * const columns = cytoscape.toColumnarElements([{ data: { id: 'new' } }]);
+ * console.log(cy.add(columns).length); // 1
  */
 export const toColumnarElements = (
   defs: ElementsDefinition | ElementDefinition,

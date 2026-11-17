@@ -1,4 +1,5 @@
 ---
+import DocsContent from '../../../components/DocsContent.astro';
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import DocsBreadcrumbs from '../../../components/DocsBreadcrumbs.astro';
 import DocsBrowse from '../../../components/DocsBrowse.astro';
@@ -15,6 +16,6 @@ const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract'
   <DocsBrowse current={member.name} />
   <p class="topic-location">v4 preview · {member.path.map((part) => part.title).join(' › ')}</p>
   <p><a href={`/docs/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
-  <div set:html={member.html} />
+  <DocsContent html={member.html} />
 
 </StarlightPage>

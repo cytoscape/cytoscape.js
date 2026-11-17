@@ -37,6 +37,8 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readContracts } from './docs-types.mjs';
+
 import { auditFile, PUBLIC_API } from './jsdoc-coverage.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -132,7 +134,9 @@ export function parseDoc(block) {
       tags.push({ tag: m[1], text: m[2] });
     } else if (tags.length > 0) {
       // a continuation of the tag above (indented under it)
-      tags[tags.length - 1].text += ` ${line.trim()}`;
+      const previous = tags[tags.length - 1];
+      previous.text +=
+        previous.tag === 'example' ? `\n${line}` : ` ${line.trim()}`;
     } else {
       descrLines.push(line);
     }
@@ -142,11 +146,14 @@ export function parseDoc(block) {
   const throwsList = [];
   const see = [];
   let returns = null;
+  const examples = [];
 
   for (const { tag, text } of tags) {
     const clean = text.replace(/\s+/g, ' ').trim();
 
-    if (tag === 'param') {
+    if (tag === 'example') {
+      examples.push(text.trim());
+    } else if (tag === 'param') {
       // `name — description`, with the em dash as the separator
       const split = clean.match(/^(\[?[\w$.]+\]?)\s*(?:—|--|-)?\s*(.*)$/);
 
@@ -163,6 +170,7 @@ export function parseDoc(block) {
   return {
     descr: paragraphs(descrLines),
     params,
+    examples,
     returns,
     throws: throwsList,
     see,
@@ -225,6 +233,7 @@ export function factoryStatics() {
  */
 export function generate() {
   const statics = factoryStatics();
+  const contracts = readContracts();
   const byPrefix = new Map();
   const aliasesFor = new Map(); // `${owner}.${target}` -> alias names
   const skipped = [];
@@ -275,7 +284,22 @@ export function generate() {
         ),
       }));
 
-      fn.blocks.push(parseDoc(m.doc));
+      const block = parseDoc(m.doc);
+      const contract = contracts.members.get(`${rel}:${m.line}`);
+      if (!contract)
+        throw new Error(
+          `Missing TypeScript contract: ${rel}:${m.line} ${fn.name}`,
+        );
+      fn.blocks.push({
+        ...block,
+        ...contract,
+        params: contract.args.map((arg) => ({
+          ...arg,
+          descr:
+            block.params.find((p) => p.name.replace(/[[\]]/g, '') === arg.name)
+              ?.descr ?? '',
+        })),
+      });
     }
   }
 
@@ -300,7 +324,12 @@ export function generate() {
 
     fns.set(name, {
       name: `cytoscape.${name}`,
-      blocks: [parseDoc(found.doc)],
+      blocks: [
+        {
+          ...parseDoc(found.doc),
+          ...contracts.members.get(`${found.rel}:${found.line}`),
+        },
+      ],
       src: `${found.rel}:${found.line}`,
       pureAliases: [],
     });
@@ -329,6 +358,7 @@ export function generate() {
 
   return {
     sections,
+    types: contracts.types,
     stats: {
       namespaces: sections.length,
       sections: sections.reduce((n, s) => n + s.sections.length, 0),
@@ -352,6 +382,11 @@ function toDocmakerFn(fn) {
   const formats = fn.blocks.map((b) => ({
     descr: b.descr,
     args: b.params,
+    callable: b.callable,
+    typeParameters: b.typeParameters,
+    returnType: b.returnType,
+    returns: b.returns,
+    examples: b.examples,
   }));
 
   const primary = fn.blocks[0] ?? {

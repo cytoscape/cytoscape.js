@@ -162,7 +162,12 @@ export class Collection<
 
   // -- basics --
 
-  /** How many elements this collection holds. */
+  /**
+   * How many elements this collection holds.
+   *
+   * @example
+   * console.log(eles.length); // 5
+   */
   length: number;
 
   _cy: Core;
@@ -428,6 +433,9 @@ export class Collection<
    * @returns the instance that owns these elements — a collection cannot
    *   span two cores, so this is also the identity a set operation
    *   against a foreign collection would violate
+   *
+   * @example
+   * console.log(eles.cy() === cy); // true
    */
   cy(): Core<NodeData, EdgeData> {
     return this._cy;
@@ -465,6 +473,9 @@ export class Collection<
    * building a set up by union
    * @throws if called with any argument (v3's building forms are not ported;
    * the message names the replacements)
+   *
+   * @example
+   * console.log(eles.collection().map(ele => ele.id())); // []
    */
   collection(): Collection<NodeData, EdgeData, Data> {
     if (arguments.length > 0) {
@@ -485,6 +496,9 @@ export class Collection<
    *
    * @param id — the element id
    * @returns true when a member has that id
+   *
+   * @example
+   * console.log(eles.hasElementWithId('a')); // true
    */
   hasElementWithId(id: string): boolean {
     return this.getElementById(id).nonempty();
@@ -496,6 +510,9 @@ export class Collection<
    *
    * @param ele — the element to find; only its first element is used
    * @returns the index, or -1 when it is not in this collection
+   *
+   * @example
+   * console.log(eles.indexOf(cy.getElementById('a'))); // 0
    */
   indexOf(ele: Collection): number {
     return identityImpl.indexOf(this, ele);
@@ -507,6 +524,9 @@ export class Collection<
    *
    * @param id — the element id
    * @returns the index, or -1 when absent
+   *
+   * @example
+   * console.log(eles.indexOfId('a')); // 0
    */
   indexOfId(id: string): number {
     return identityImpl.indexOfId(this, id);
@@ -518,6 +538,9 @@ export class Collection<
    * The number of elements — the method form of `length`.
    *
    * @returns the element count
+   *
+   * @example
+   * console.log(eles.size()); // 5
    */
   size(): number {
     return this.length;
@@ -527,6 +550,9 @@ export class Collection<
    * Whether the collection holds no elements.
    *
    * @returns true when empty
+   *
+   * @example
+   * console.log(eles.empty()); // false
    */
   empty(): boolean {
     return this.length === 0;
@@ -536,6 +562,9 @@ export class Collection<
    * Whether the collection holds at least one element.
    *
    * @returns true when non-empty
+   *
+   * @example
+   * console.log(eles.nonempty()); // true
    */
   nonempty(): boolean {
     return this.length > 0;
@@ -559,6 +588,11 @@ export class Collection<
    * @param fn — `( ele, i, eles)`; return `false` to stop
    * @param thisArg — optional receiver for the callback
    * @returns this collection, for chaining
+   *
+   * @example
+   * const ids = [];
+   * eles.forEach(ele => ids.push(ele.id()));
+   * console.log(ids.length); // 5
    */
   forEach(
     fn: (
@@ -592,6 +626,9 @@ export class Collection<
    * The elements as a plain array of length-1 collections.
    *
    * @returns a new array of the members
+   *
+   * @example
+   * console.log(eles.toArray().map(ele => ele.id())); // ['a', 'b', 'c', 'ab', 'bc']
    */
   toArray(): Collection<NodeData, EdgeData, Data>[] {
     // a fresh copy each call — callers sort and splice what they get —
@@ -606,6 +643,9 @@ export class Collection<
    * @param start — first index, inclusive
    * @param end — last index, exclusive
    * @returns the sub-range as a new collection
+   *
+   * @example
+   * console.log(eles.slice().map(ele => ele.id())); // ["a","b","c","ab","bc"]
    */
   slice(
     start: number = 0,
@@ -622,6 +662,10 @@ export class Collection<
    * @param sortFn — `( a, b)` comparator over length-1 collections; a
    * non-function is ignored and returns this collection unchanged
    * @returns a new, sorted collection
+   *
+   * @example
+   * const sorted = eles.sort((a, b) => a.id().localeCompare(b.id()));
+   * console.log(sorted.first().id()); // 'a'
    */
   sort(
     sortFn: (
@@ -637,6 +681,9 @@ export class Collection<
    *
    * @param i — the index
    * @returns that element, or an empty collection when out of range
+   *
+   * @example
+   * console.log(eles.eq(0).id()); // 'a'
    */
   eq(i: number): Collection<NodeData, EdgeData, Data> {
     return this[i] ?? this._spawn([]);
@@ -646,6 +693,9 @@ export class Collection<
    * The first element, as a length-1 collection.
    *
    * @returns the first element, or an empty collection
+   *
+   * @example
+   * console.log(eles.first().map(ele => ele.id())); // ["a"]
    */
   first(): Collection<NodeData, EdgeData, Data> {
     return this.eq(0);
@@ -655,6 +705,9 @@ export class Collection<
    * The last element, as a length-1 collection.
    *
    * @returns the last element, or an empty collection
+   *
+   * @example
+   * console.log(eles.last().map(ele => ele.id())); // ["bc"]
    */
   last(): Collection<NodeData, EdgeData, Data> {
     return this.eq(this.length - 1);
@@ -666,6 +719,9 @@ export class Collection<
    * @param fn — `( ele, i, eles)`
    * @param thisArg — optional receiver for the callback
    * @returns an array of the results
+   *
+   * @example
+   * console.log(cy.nodes().map(node => node.id())); // ['a', 'b', 'c']
    */
   map<T>(
     fn: (
@@ -684,6 +740,9 @@ export class Collection<
    * @param fn — `( ele, i, eles) => boolean`
    * @param thisArg — optional receiver for the callback
    * @returns true when at least one element matches
+   *
+   * @example
+   * console.log(eles.some(ele => ele.isEdge())); // true
    */
   some(fn: EleFilterFn<NodeData, EdgeData, Data>, thisArg?: unknown): boolean {
     return iterationImpl.some(this, fn, thisArg);
@@ -696,6 +755,9 @@ export class Collection<
    * @param fn — `( ele, i, eles) => boolean`
    * @param thisArg — optional receiver for the callback
    * @returns true when all elements match
+   *
+   * @example
+   * console.log(cy.nodes().every(ele => ele.isNode())); // true
    */
   every(fn: EleFilterFn<NodeData, EdgeData, Data>, thisArg?: unknown): boolean {
     return iterationImpl.every(this, fn, thisArg);
@@ -708,6 +770,9 @@ export class Collection<
    * after the element is removed.
    *
    * @returns the id, or undefined when the collection is empty
+   *
+   * @example
+   * console.log(eles.id()); // "a"
    */
   id(): string | undefined {
     return this[0]?._id;
@@ -718,6 +783,9 @@ export class Collection<
    * readable after removal.
    *
    * @returns `'nodes'` or `'edges'`, or undefined when empty
+   *
+   * @example
+   * console.log(eles.group()); // "nodes"
    */
   group(): GroupName | undefined {
     return this[0]?._group;
@@ -730,6 +798,9 @@ export class Collection<
    *   undefined when the collection is empty; it round-trips through
    *   `cy.add()`, which is the supported restore path since `cy.json()`'s
    *   import form is not in v4
+   *
+   * @example
+   * console.log(cy.getElementById('a').json().data.id); // 'a'
    */
   json(): Record<string, unknown> | undefined {
     return identityImpl.json(this);
@@ -740,6 +811,9 @@ export class Collection<
    *
    * @returns one object per element, in collection order — the plural of
    *   `json()`, not a graph-level export
+   *
+   * @example
+   * console.log(eles.jsons().map(def => def.data.id)); // ['a', 'b', 'c', 'ab', 'bc']
    */
   jsons(): (Record<string, unknown> | undefined)[] {
     const out: (Record<string, unknown> | undefined)[] = [];
@@ -755,6 +829,9 @@ export class Collection<
    * Whether the first element is a node.
    *
    * @returns true for a node
+   *
+   * @example
+   * console.log(eles.isNode()); // true
    */
   isNode(): boolean {
     return this.group() === GROUP_NODES;
@@ -764,6 +841,9 @@ export class Collection<
    * Whether the first element is an edge.
    *
    * @returns true for an edge
+   *
+   * @example
+   * console.log(eles.isEdge()); // false
    */
   isEdge(): boolean {
     return this.group() === GROUP_EDGES;
@@ -774,6 +854,9 @@ export class Collection<
    * target are the same node.
    *
    * @returns true for a loop edge; false for nodes and removed elements
+   *
+   * @example
+   * console.log(eles.isLoop()); // false
    */
   isLoop(): boolean {
     return identityImpl._isLoop(this, true);
@@ -783,6 +866,9 @@ export class Collection<
    * Whether the first element is a non-loop edge.
    *
    * @returns true for an edge between two distinct nodes
+   *
+   * @example
+   * console.log(eles.isSimple()); // false
    */
   isSimple(): boolean {
     return identityImpl._isLoop(this, false);
@@ -794,6 +880,9 @@ export class Collection<
    * undefined, and the cached `id()`/`group()` remain readable.
    *
    * @returns true when the element is no longer in the graph
+   *
+   * @example
+   * console.log(eles.removed()); // false
    */
   removed(): boolean {
     // raw first ref + isCurrent (round 62.5b): isCurrent repairs a
@@ -809,6 +898,9 @@ export class Collection<
    * `removed()`.
    *
    * @returns true when the element is live
+   *
+   * @example
+   * console.log(eles.inside()); // true
    */
   inside(): boolean {
     const ref = this.__refs[0];
@@ -824,6 +916,10 @@ export class Collection<
    *
    * @param other — the collection to compare against
    * @returns true when the element sets are equal
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').same(other)); // false
    */
   same(other: Collection): boolean {
     return identityImpl.same(this, other);
@@ -834,6 +930,10 @@ export class Collection<
    *
    * @param other — the collection to compare against
    * @returns true when the sets intersect
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').anySame(other)); // false
    */
   anySame(other: Collection): boolean {
     return identityImpl.anySame(this, other);
@@ -844,6 +944,10 @@ export class Collection<
    *
    * @param other — the candidate subset
    * @returns true when `other` is contained
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').contains(other)); // false
    */
   contains(other: Collection): boolean {
     return identityImpl.contains(this, other);
@@ -858,6 +962,10 @@ export class Collection<
    *
    * @param other — the elements to test
    * @returns true when all of them are neighbors
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').allAreNeighbors(other)); // true
    */
   allAreNeighbors(other: Collection): boolean {
     assertCollection(other, 'allAreNeighbors', this._cy);
@@ -875,6 +983,9 @@ export class Collection<
    * @param criterion — a query object or an `( ele) => boolean` predicate
    * (there are no selector strings in v4)
    * @returns true when all elements match
+   *
+   * @example
+   * console.log(cy.nodes().allAre(ele => ele.isNode())); // true
    */
   allAre(
     criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>,
@@ -893,6 +1004,9 @@ export class Collection<
    *
    * @param criterion — a query object or an `( ele) => boolean` predicate
    * @returns true when at least one element matches
+   *
+   * @example
+   * console.log(cy.getElementById('a').is(ele => ele.id() === 'a')); // true
    */
   is(
     criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>,
@@ -913,6 +1027,10 @@ export class Collection<
    *
    * @param other — the collection to add
    * @returns a new collection holding both sets
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').union(other).map(ele => ele.id())); // ["a","b"]
    */
   union<OtherData = Data>(
     other: Collection<NodeData, EdgeData, OtherData>,
@@ -932,6 +1050,10 @@ export class Collection<
    *
    * @param other — the collection to subtract
    * @returns a new collection
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').difference(other).map(ele => ele.id())); // ["a"]
    */
   difference(other: Collection): Collection<NodeData, EdgeData, Data> {
     assertCollection(other, 'difference', this._cy);
@@ -953,6 +1075,10 @@ export class Collection<
    *
    * @param other — the collection to intersect with
    * @returns a new collection
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').intersection(other).map(ele => ele.id())); // []
    */
   intersection(other: Collection): Collection<NodeData, EdgeData, Data> {
     assertCollection(other, 'intersection', this._cy);
@@ -972,6 +1098,10 @@ export class Collection<
    *
    * @param other — the other collection
    * @returns a new collection
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').symmetricDifference(other).map(ele => ele.id())); // ["a","b"]
    */
   symmetricDifference<OtherData = Data>(
     other: Collection<NodeData, EdgeData, OtherData>,
@@ -994,7 +1124,9 @@ export class Collection<
    * @param thisArg — optional receiver, for the predicate form
    * @returns a new collection of the matching elements
    * @throws if a query object carries an unknown key — a typo must not silently match everything
-   * @example const selected = cy.nodes().filter({ selected: true });
+   * @example
+   * cy.getElementById('a').select();
+   * console.log(cy.nodes().filter({ selected: true }).map(node => node.id())); // ['a']
    */
   filter(
     criterion: FilterLike<NodeData, EdgeData, Data, NodeData | EdgeData>,
@@ -1008,6 +1140,9 @@ export class Collection<
    *
    * @param criterion — a query object or predicate; omit for all nodes
    * @returns a new collection of nodes
+   *
+   * @example
+   * console.log(eles.nodes().map(ele => ele.id())); // ["a","b","c"]
    */
   nodes(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -1024,6 +1159,9 @@ export class Collection<
    *
    * @param criterion — a query object or predicate; omit for all edges
    * @returns a new collection of edges
+   *
+   * @example
+   * console.log(eles.edges().map(ele => ele.id())); // ["ab","bc"]
    */
   edges(
     criterion?: FilterLike<NodeData, EdgeData, EdgeData, NodeData | EdgeData>,
@@ -1041,6 +1179,9 @@ export class Collection<
    *
    * @param id — the element id
    * @returns a collection of one element, or an empty collection
+   *
+   * @example
+   * console.log(eles.getElementById('a').id()); // 'a'
    */
   getElementById(id: string): Collection<NodeData, EdgeData, Data> {
     for (let i = 0; i < this.length; i++) {
@@ -1068,6 +1209,9 @@ export class Collection<
    * @returns the complement against the **whole graph**, not against any
    *   enclosing collection — which is what the `absolute` in the name is
    *   distinguishing
+   *
+   * @example
+   * console.log(eles.absoluteComplement().map(ele => ele.id())); // []
    */
   absoluteComplement(): Collection<NodeData, EdgeData> {
     return this._cy.elements().difference(this);
@@ -1081,6 +1225,10 @@ export class Collection<
    *
    * @param other — the collection to compare with
    * @returns `{ left: only in this, right: only in other, both: in both }`
+   *
+   * @example
+   * const result = cy.getElementById('a').diff(cy.getElementById('b'));
+   * console.log(result.both.length); // 0
    */
   diff<OtherData = Data>(
     other: Collection<NodeData, EdgeData, OtherData>,
@@ -1099,6 +1247,10 @@ export class Collection<
    * @param initial — the starting accumulator (required, unlike
    * `Array#reduce`)
    * @returns the final accumulator
+   *
+   * @example
+   * const count = eles.reduce((sum, ele) => sum + (ele.isNode() ? 1 : 0), 0);
+   * console.log(count); // 3
    */
   reduce<T>(
     fn: (
@@ -1119,6 +1271,10 @@ export class Collection<
    * @param thisArg — optional receiver for the callback
    * @returns `{ value, ele }`, or `{ value: -Infinity, ele: undefined }` when
    * the collection is empty
+   *
+   * @example
+   * const result = cy.nodes().max(node => node.data('score'));
+   * console.log(result.value); // 3
    */
   max(
     valFn: (
@@ -1138,6 +1294,10 @@ export class Collection<
    * @param thisArg — optional receiver for the callback
    * @returns `{ value, ele }`, or `{ value: Infinity, ele: undefined }` when
    * the collection is empty
+   *
+   * @example
+   * const result = cy.nodes().min(node => node.data('score'));
+   * console.log(result.value); // 1
    */
   min(
     valFn: (
@@ -1167,6 +1327,10 @@ export class Collection<
    * @param value — the new coordinate, with the `'x'`/`'y'` form
    * @returns the position or coordinate when reading (undefined for edges and
    * removed elements), this collection when writing
+   *
+   * @example
+   * cy.getElementById('a').position({ x: 20, y: 10 });
+   * console.log(cy.getElementById('a').position()); // { x: 20, y: 10 }
    */
   position(
     dim?: string | Position,
@@ -1213,6 +1377,9 @@ export class Collection<
    *
    * @param pos — a `{ x, y }` for all of them, or `( ele, i) => ( { x, y })`
    * @returns this collection, for chaining
+   * @example
+   * cy.nodes().positions((node, i) => ({ x: i * 50, y: 0 }));
+   * console.log(cy.getElementById('b').position('x')); // 50
    */
   positions(pos: Position | ElePositionFn<NodeData, EdgeData, Data>): this {
     return this._positions(pos, false);
@@ -1265,6 +1432,10 @@ export class Collection<
    * the handle
    * @see Collection#animation for the handle form with
    * `promise`/`pause`/`resume`/`reverse`
+   * @example
+   * eles.animate({ position: { x: 20, y: 10 }, duration: 100 });
+   * eles.stop(true);
+   * console.log(cy.getElementById('a').position('x')); // 20
    */
   animate(opts: AnimateOptions): this {
     return animationImpl.animate(this, opts) as this;
@@ -1277,6 +1448,11 @@ export class Collection<
    *   `collapsed` state) plus
    *   `duration`, `delay`, `easing` and `complete`
    * @returns the handle; nothing runs until `play()`
+   *
+   * @example
+   * const handle = eles.animation({ position: { x: 20, y: 10 }, duration: 1 });
+   * await handle.play();
+   * console.log(handle.progress()); // 1
    */
   animation(opts: AnimateOptions): AnimationHandle {
     return animationImpl.animation(this, opts);
@@ -1290,6 +1466,10 @@ export class Collection<
    * @param duration — the pause in ms
    * @param complete — called when it elapses
    * @returns this collection, for chaining
+   * @example
+   * eles.delay(1);
+   * eles.stop(true);
+   * console.log(eles.animated()); // false
    */
   delay(duration: number, complete?: () => void): this {
     return this.animate({ duration, complete });
@@ -1301,6 +1481,11 @@ export class Collection<
    * @param duration — the pause in ms
    * @param complete — called when it elapses
    * @returns the handle; nothing runs until `play()`
+   *
+   * @example
+   * const handle = eles.delayAnimation(1);
+   * await handle.play();
+   * console.log(handle.progress()); // 1
    */
   delayAnimation(duration: number, complete?: () => void): AnimationHandle {
     return this.animation({ duration, complete });
@@ -1311,6 +1496,9 @@ export class Collection<
    *
    * @returns whether **any** element here is animating — not whether all
    *   are, and not whether the viewport is (that is `cy.animated()`)
+   *
+   * @example
+   * console.log(eles.animated()); // false
    */
   animated(): boolean {
     return animationImpl.animated(this);
@@ -1323,6 +1511,10 @@ export class Collection<
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing each channel where its tween reached
    * @returns this collection, for chaining
+   * @example
+   * eles.animate({ position: { x: 20, y: 10 }, duration: 100 });
+   * eles.stop(true);
+   * console.log(eles.animated()); // false
    */
   stop(jumpToEnd: boolean = false): this {
     this._cy._animations.stop(this._liveRefs(), jumpToEnd);
@@ -1341,6 +1533,10 @@ export class Collection<
    * @param dim — a `{ x, y }` delta, or 'x' / 'y' with `value`
    * @param value — the offset, when `dim` names an axis
    * @returns this collection, for chaining
+   *
+   * @example
+   * cy.nodes().shift({ x: 10, y: 0 });
+   * console.log(cy.getElementById('a').position('x')); // 10
    */
   shift(dim: string | Position, value?: number): this {
     return positionImpl._shift(this, dim, value, false) as this;
@@ -1367,6 +1563,9 @@ export class Collection<
    * `{ x, y }` (with no `value`) to write both
    * @param value — the relative coordinate to write, when `dim` names an axis
    * @returns the position or coordinate when reading, this when writing
+   *
+   * @example
+   * console.log(cy.getElementById('a').relativePosition()); // { x: 0, y: 0 }
    */
   relativePosition(
     dim?: string | Position,
@@ -1392,6 +1591,10 @@ export class Collection<
    * @param value — the new coordinate, with the `'x'`/`'y'` form
    * @returns the rendered position when reading, this collection when
    *   writing
+   *
+   * @example
+   * cy.zoom(1); cy.pan({ x: 10, y: 20 });
+   * console.log(cy.getElementById('a').renderedPosition()); // { x: 10, y: 20 }
    */
   renderedPosition(
     dim?: string | Position,
@@ -1413,6 +1616,9 @@ export class Collection<
    *
    * @returns the width, or undefined when empty or removed
    * @see Collection#outerWidth to include the border
+   *
+   * @example
+   * console.log(eles.width()); // 30
    */
   width(): number | undefined {
     return positionImpl.width(this);
@@ -1424,6 +1630,9 @@ export class Collection<
    * The read reflects the current value during size animations.
    *
    * @returns the height, or undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.height()); // 30
    */
   height(): number | undefined {
     return positionImpl.height(this);
@@ -1447,6 +1656,11 @@ export class Collection<
    *
    * @returns the first element's data — the collection's shape when typed —
    * or undefined when the collection is empty
+   *
+   * @example
+   * const node = cy.getElementById('a');
+   * node.data('score', 9);
+   * console.log(node.data('score')); // 9
    */
   data(): IfTyped<NodeData, EdgeData, Data | undefined, unknown>;
   /**
@@ -1614,6 +1828,10 @@ export class Collection<
    *
    * @param names — space-separated key names; omit to clear every key
    * @returns this collection, for chaining
+   * @example
+   * eles.data('temporary', 1);
+   * eles.removeData('temporary');
+   * console.log(eles.first().data('temporary')); // undefined
    */
   removeData(names?: string): this {
     return dataImpl.removeData(this, names) as this;
@@ -1634,6 +1852,10 @@ export class Collection<
    *   scratch object under no argument, one namespace's value under
    *   `scratch(ns)`, undefined when the collection is empty — while the
    *   writer forms return this collection for chaining
+   *
+   * @example
+   * eles.scratch('ui', { highlighted: true });
+   * console.log(eles.first().scratch('ui').highlighted); // true
    */
   scratch(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
@@ -1647,6 +1869,10 @@ export class Collection<
    * @param namespace — the key to remove; omit to clear each element's
    *   whole scratchpad
    * @returns this collection, for chaining
+   * @example
+   * eles.scratch('temporary', 1);
+   * eles.removeScratch('temporary');
+   * console.log(eles.first().scratch('temporary')); // undefined
    */
   removeScratch(namespace?: string): this {
     return dataImpl.removeScratch(this, namespace) as this;
@@ -1661,6 +1887,9 @@ export class Collection<
    * @returns the whole group's props (numbers for numeric props,
    *   `rgb()`/`rgba()` strings for colors, keywords otherwise), or
    *   undefined when the collection is empty
+   *
+   * @example
+   * console.log(cy.nodes().first().style('background-color')); // "rgb(153,153,153)"
    */
   style(): unknown;
   /**
@@ -1710,6 +1939,10 @@ export class Collection<
    * @param name — the property to un-bypass, dash-case or camelCase; omit to
    * clear each element's whole bypass declaration
    * @returns this collection, for chaining
+   * @example
+   * cy.style({ bypasses: { a: { width: 60 } } });
+   * cy.getElementById('a').removeStyle('width');
+   * console.log(cy.getElementById('a').width()); // 30
    */
   removeStyle(name?: string): this {
     return styleImpl.removeStyle(this, name) as this;
@@ -1723,6 +1956,10 @@ export class Collection<
    *
    * @param name — a property name; omit for the whole group
    * @returns the rendered-space value, or the whole group's props
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.getElementById('a').renderedStyle('width')); // 60
    */
   renderedStyle(name?: string): unknown {
     return styleImpl.renderedStyle(this, name);
@@ -1737,6 +1974,9 @@ export class Collection<
    * @returns the number, or undefined when the collection is empty or the
    *   prop belongs to the other group
    * @throws if the prop resolves to a colour or a keyword rather than a number
+   *
+   * @example
+   * console.log(cy.nodes().first().numericStyle('width')); // 30
    */
   numericStyle(name: string): number | undefined {
     return styleImpl.numericStyle(this, name);
@@ -1750,6 +1990,9 @@ export class Collection<
    * @returns the opacity actually rendered, which is what `transparent()`
    * tests against 0 — not the declared `opacity` style value, which
    * `style('opacity')` reads; undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.effectiveOpacity()); // 1
    */
   effectiveOpacity(): number | undefined {
     return styleImpl.effectiveOpacity(this);
@@ -1760,6 +2003,9 @@ export class Collection<
    * opacity, with compound ancestors folded in, is exactly 0.
    *
    * @returns true when invisible through opacity
+   *
+   * @example
+   * console.log(eles.transparent()); // false
    */
   transparent(): boolean {
     return this.effectiveOpacity() === 0;
@@ -1773,6 +2019,9 @@ export class Collection<
    *
    * @returns whether the element occupies space — this can differ from
    * `visible()`, which is the paint tier
+   *
+   * @example
+   * console.log(eles.takesUpSpace()); // true
    */
   takesUpSpace(): boolean {
     return this._hasBit(FLAG_VISIBLE);
@@ -1785,6 +2034,9 @@ export class Collection<
    *
    * @returns whether any pointer path will resolve to this element; it rides
    * `visible()`, so an element hidden either way is inert
+   *
+   * @example
+   * console.log(eles.interactive()); // true
    */
   interactive(): boolean {
     return this.visible() && !this._hasBit(FLAG_NO_EVENTS);
@@ -1796,6 +2048,9 @@ export class Collection<
    * @returns the resolved text of the first element's label — `''` when it
    *   has none (a labelled-but-empty label reads the same), and undefined
    *   when the collection is empty or the element was removed
+   *
+   * @example
+   * console.log(eles.label()); // ""
    */
   label(): string | undefined {
     const ref = this._first();
@@ -1816,6 +2071,9 @@ export class Collection<
    * @returns the resolved padding in model px — 0 for leaves and for any
    * graph with no compounds at all, the derived value for a parent; undefined
    * when the collection is empty
+   *
+   * @example
+   * console.log(eles.padding()); // 0
    */
   padding(): number | undefined {
     return styleImpl.padding(this);
@@ -1827,6 +2085,9 @@ export class Collection<
    *
    * @returns the padded width — identical to `width()` for leaves, which have
    * no padding; undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.paddedWidth()); // 30
    */
   paddedWidth(): number | undefined {
     return styleImpl._paddedDim(this, 0);
@@ -1839,6 +2100,9 @@ export class Collection<
    *
    *
    * @returns the padded height, or undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.paddedHeight()); // 30
    */
   paddedHeight(): number | undefined {
     return styleImpl._paddedDim(this, 1);
@@ -1849,6 +2113,9 @@ export class Collection<
    * border width.  This is the box bounds and endpoint clipping use.
    *
    * @returns the outer width, or undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.outerWidth()); // 30
    */
   outerWidth(): number | undefined {
     const w = this.paddedWidth();
@@ -1860,6 +2127,9 @@ export class Collection<
    * The full drawn height including the border.
    *
    * @returns the outer height, or undefined when empty or removed
+   *
+   * @example
+   * console.log(eles.outerHeight()); // 30
    */
   outerHeight(): number | undefined {
     const h = this.paddedHeight();
@@ -1882,6 +2152,9 @@ export class Collection<
    * @throws on an unknown option key — a typo must not silently change fit
    * semantics
    * @see Collection#labelBoundingBox for the label box alone
+   *
+   * @example
+   * console.log(cy.nodes().boundingBox().w); // 130
    */
   boundingBox(options?: { includeLabels?: boolean }): {
     x1: number;
@@ -1900,6 +2173,9 @@ export class Collection<
    * mid-labels at the drawn midpoint, end labels conservatively about their
    * endpoint. Empty (zero) when nothing is labelled. Headless dims are
    * estimates (recorded).
+   *
+   * @example
+   * console.log(cy.nodes().labelBoundingBox().w); // 0
    */
   labelBoundingBox(): {
     x1: number;
@@ -1918,6 +2194,10 @@ export class Collection<
    * @param options — as `boundingBox()`: `{ includeLabels }`, default
    *   true; an unknown key throws
    * @returns the rendered-space box
+   *
+   * @example
+   * cy.zoom(1); cy.pan({ x: 0, y: 0 });
+   * console.log(cy.nodes().renderedBoundingBox().w); // 130
    */
   renderedBoundingBox(options?: { includeLabels?: boolean }): {
     x1: number;
@@ -1936,6 +2216,10 @@ export class Collection<
    * `width()` scaled by the current zoom — the on-screen width in CSS px.
    *
    * @returns the rendered width, or undefined when empty or removed
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.getElementById('a').renderedWidth()); // 60
    */
   renderedWidth(): number | undefined {
     return this._rendered(this.width());
@@ -1945,6 +2229,10 @@ export class Collection<
    * `height()` scaled by the current zoom.
    *
    * @returns the rendered height, or undefined when empty or removed
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.getElementById('a').renderedHeight()); // 60
    */
   renderedHeight(): number | undefined {
     return this._rendered(this.height());
@@ -1955,6 +2243,10 @@ export class Collection<
    *
    * @returns the rendered outer width, or undefined when empty or
    *   removed
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.getElementById('a').renderedOuterWidth()); // 60
    */
   renderedOuterWidth(): number | undefined {
     return this._rendered(this.outerWidth());
@@ -1965,6 +2257,10 @@ export class Collection<
    *
    * @returns the rendered outer height, or undefined when empty or
    *   removed
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.getElementById('a').renderedOuterHeight()); // 60
    */
   renderedOuterHeight(): number | undefined {
     return this._rendered(this.outerHeight());
@@ -1983,6 +2279,10 @@ export class Collection<
    * @returns the point a mid-label and a mid-arrow anchor at, in model
    *   space; undefined for non-edges.  Mid-tween it inherits the position
    *   lease's staleness, like the endpoints it derives from
+   *
+   * @example
+   * const point = cy.getElementById('ab').midpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   midpoint(): Position | undefined {
     return edgeGeometryImpl.midpoint(this);
@@ -1992,6 +2292,10 @@ export class Collection<
    * `midpoint()` in rendered (CSS px) space.
    *
    * @returns the rendered midpoint, or undefined for non-edges
+   *
+   * @example
+   * const point = cy.getElementById('ab').renderedMidpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   renderedMidpoint(): Position | undefined {
     return edgeGeometryImpl._toRenderedPoint(this, this.midpoint());
@@ -2007,6 +2311,10 @@ export class Collection<
    * geometry. Returns undefined when the first element is not an edge.
    *
    * @returns the endpoint, or undefined for non-edges
+   *
+   * @example
+   * const point = cy.getElementById('ab').sourceEndpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   sourceEndpoint(): Position | undefined {
     return edgeGeometryImpl._endpointPoint(this, 0);
@@ -2022,6 +2330,10 @@ export class Collection<
    * geometry. Returns undefined when the first element is not an edge.
    *
    * @returns the endpoint, or undefined for non-edges
+   *
+   * @example
+   * const point = cy.getElementById('ab').targetEndpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   targetEndpoint(): Position | undefined {
     return edgeGeometryImpl._endpointPoint(this, 1);
@@ -2031,6 +2343,10 @@ export class Collection<
    * `sourceEndpoint()` in rendered (CSS px) space.
    *
    * @returns the rendered endpoint, or undefined for non-edges
+   *
+   * @example
+   * const point = cy.getElementById('ab').renderedSourceEndpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   renderedSourceEndpoint(): Position | undefined {
     return edgeGeometryImpl._toRenderedPoint(this, this.sourceEndpoint());
@@ -2040,6 +2356,10 @@ export class Collection<
    * `targetEndpoint()` in rendered (CSS px) space.
    *
    * @returns the rendered endpoint, or undefined for non-edges
+   *
+   * @example
+   * const point = cy.getElementById('ab').renderedTargetEndpoint();
+   * console.log(Number.isFinite(point.x)); // true
    */
   renderedTargetEndpoint(): Position | undefined {
     return edgeGeometryImpl._toRenderedPoint(this, this.targetEndpoint());
@@ -2068,6 +2388,10 @@ export class Collection<
    *   edge has none — which covers straight edges, segments/taxi routes,
    *   and a straight edge carrying manual endpoints (the 12c `n = 0`
    *   chord)
+   *
+   * @example
+   * // Straight edges have no intermediate control points.
+   * console.log(cy.getElementById('ab').controlPoints()); // undefined
    */
   controlPoints(): Position[] | undefined {
     return edgeGeometryImpl.controlPoints(this);
@@ -2078,6 +2402,10 @@ export class Collection<
    *
    * @returns the rendered control points, or undefined when the edge has
    *   none
+   *
+   * @example
+   * // Straight edges have no intermediate control points.
+   * console.log(cy.getElementById('ab').renderedControlPoints()); // undefined
    */
   renderedControlPoints(): Position[] | undefined {
     const pts = this.controlPoints();
@@ -2098,6 +2426,10 @@ export class Collection<
    * @returns the interior route points in model space — *derived* ones
    *   for taxi, which computes rather than declares them — or undefined
    *   for every other family
+   *
+   * @example
+   * // Straight edges have no intermediate segment points.
+   * console.log(cy.getElementById('ab').segmentPoints()); // undefined
    */
   segmentPoints(): Position[] | undefined {
     return edgeGeometryImpl.segmentPoints(this);
@@ -2108,6 +2440,10 @@ export class Collection<
    *
    * @returns the rendered segment points, or undefined when the edge has
    *   none
+   *
+   * @example
+   * // Straight edges have no intermediate segment points.
+   * console.log(cy.getElementById('ab').renderedSegmentPoints()); // undefined
    */
   renderedSegmentPoints(): Position[] | undefined {
     const pts = this.segmentPoints();
@@ -2127,6 +2463,9 @@ export class Collection<
    * Whether the first element is selected.
    *
    * @returns true when selected
+   *
+   * @example
+   * console.log(eles.selected()); // false
    */
   selected(): boolean {
     const ref = this._first();
@@ -2143,6 +2482,9 @@ export class Collection<
    * graph-wide `cy.autounselectify()` overrides this for user gestures.
    *
    * @returns true when selectable
+   *
+   * @example
+   * console.log(eles.selectable()); // true
    */
   selectable(): boolean {
     const ref = this._first();
@@ -2159,6 +2501,10 @@ export class Collection<
    * changed.  Unselectable elements are skipped.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.select();
+   * console.log(node.selected()); // true
    */
   select(): this {
     return stateImpl._setSelected(this, true) as this;
@@ -2169,6 +2515,10 @@ export class Collection<
    * changed.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.unselect();
+   * console.log(node.selected()); // false
    */
   unselect(): this {
     return stateImpl._setSelected(this, false) as this;
@@ -2180,6 +2530,10 @@ export class Collection<
    * Make these elements selectable.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.selectify();
+   * console.log(node.selectable()); // true
    */
   selectify(): this {
     return stateImpl._setBit(this, FLAG_SELECTABLE, true) as this;
@@ -2190,6 +2544,10 @@ export class Collection<
    * `unselect()` for that.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.unselectify();
+   * console.log(node.selectable()); // false
    */
   unselectify(): this {
     return stateImpl._setBit(this, FLAG_SELECTABLE, false) as this;
@@ -2204,6 +2562,9 @@ export class Collection<
    * @returns whether a drag gesture would move this element — the
    *   *effective* answer, so a grabbable-but-pannable element reads false
    *   here while `json()` reports the raw field
+   *
+   * @example
+   * console.log(eles.grabbable()); // true
    */
   grabbable(): boolean {
     return this._hasBit(FLAG_GRABBABLE) && !this._hasBit(FLAG_PANNABLE);
@@ -2213,6 +2574,9 @@ export class Collection<
    * Whether the first element is currently held by a drag gesture.
    *
    * @returns true while grabbed
+   *
+   * @example
+   * console.log(eles.grabbed()); // false
    */
   grabbed(): boolean {
     return this._hasBit(FLAG_GRABBED);
@@ -2222,6 +2586,10 @@ export class Collection<
    * Make these elements grabbable.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.grabify();
+   * console.log(node.grabbable()); // true
    */
   grabify(): this {
     return stateImpl._setBit(this, FLAG_GRABBABLE, true) as this;
@@ -2232,6 +2600,10 @@ export class Collection<
    * while programmatic position writes still apply.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.ungrabify();
+   * console.log(node.grabbable()); // false
    */
   ungrabify(): this {
     return stateImpl._setBit(this, FLAG_GRABBABLE, false) as this;
@@ -2251,6 +2623,9 @@ export class Collection<
    * @returns whether the element draws and picks; false for a removed
    * element, for an edge either of whose endpoints is hidden, and for a node
    * under a hidden or invisible ancestor
+   *
+   * @example
+   * console.log(eles.visible()); // true
    */
   visible(): boolean {
     const ref = this._first();
@@ -2264,6 +2639,9 @@ export class Collection<
    * The complement of `visible()`.
    *
    * @returns true when the first element does not draw
+   *
+   * @example
+   * console.log(eles.hidden()); // false
    */
   hidden(): boolean {
     return !this.visible();
@@ -2280,6 +2658,10 @@ export class Collection<
    *
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.show();
+   * console.log(node.visible()); // true
    */
   show(): this {
     return stateImpl._setVisibility(this, true) as this;
@@ -2293,6 +2675,10 @@ export class Collection<
    *
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.hide();
+   * console.log(node.hidden()); // true
    */
   hide(): this {
     return stateImpl._setVisibility(this, false) as this;
@@ -2310,6 +2696,9 @@ export class Collection<
    * read.
    *
    * @returns true when locked
+   *
+   * @example
+   * console.log(eles.locked()); // false
    */
   locked(): boolean {
     return this._cy.autolock() === true || this._hasBit(FLAG_LOCKED);
@@ -2322,6 +2711,10 @@ export class Collection<
    * runs on, and unlocking does not resume it.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.lock();
+   * console.log(node.locked()); // true
    */
   lock(): this {
     stateImpl._setBit(this, FLAG_LOCKED, true);
@@ -2334,6 +2727,10 @@ export class Collection<
    * Unlock these elements.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.unlock();
+   * console.log(node.locked()); // false
    */
   unlock(): this {
     return stateImpl._setBit(this, FLAG_LOCKED, false) as this;
@@ -2346,6 +2743,9 @@ export class Collection<
    *
    * @returns the pressed flag the pointer layer sets while a press is
    *   held — transient interaction state, not a persisted property
+   *
+   * @example
+   * console.log(eles.active()); // false
    */
   active(): boolean {
     return this._hasBit(FLAG_ACTIVE);
@@ -2394,6 +2794,9 @@ export class Collection<
    *
    * @returns the raw pannable flag; because pannable overrides grabbable,
    *   a true here forces `grabbable()` false
+   *
+   * @example
+   * console.log(eles.pannable()); // false
    */
   pannable(): boolean {
     return this._hasBit(FLAG_PANNABLE);
@@ -2404,6 +2807,10 @@ export class Collection<
    * them.  Pannable overrides grabbable, as in v3.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.panify();
+   * console.log(node.pannable()); // true
    */
   panify(): this {
     return stateImpl._setBit(this, FLAG_PANNABLE, true) as this;
@@ -2414,6 +2821,10 @@ export class Collection<
    * grabbable one becomes draggable again.
    *
    * @returns this collection, for chaining
+   * @example
+   * const node = cy.getElementById('a');
+   * node.unpanify();
+   * console.log(node.pannable()); // false
    */
   unpanify(): this {
     return stateImpl._setBit(this, FLAG_PANNABLE, false) as this;
@@ -2433,6 +2844,9 @@ export class Collection<
    * @returns the element's emphasized flag; false for a removed element and
    * while no emphasis is set. An element outside a set emphasis is the one
    * the renderer dims — derived, so there is no `dimmed()`
+   *
+   * @example
+   * console.log(eles.emphasized()); // false
    */
   emphasized(): boolean {
     return this._hasBit(FLAG_EMPHASIZED);
@@ -2450,6 +2864,10 @@ export class Collection<
    *   descendants, and removing a node brings its incident edges.  The
    *   returned refs are dead by construction (v4 removals are terminal),
    *   so only their cached `id()`/`group()` still read
+   * @example
+   * const removed = cy.getElementById('c').remove();
+   * console.log(removed.removed()); // true
+   * console.log(cy.hasElementWithId('c')); // false
    */
   remove(): Collection<NodeData, EdgeData, Data> {
     return manipulationImpl.remove(this);
@@ -2468,6 +2886,10 @@ export class Collection<
    * @param opts — `{ parent }` to re-parent nodes (null orphans them), or `{
    * source, target }` to re-point edges; `parent` wins if both are given
    * @returns this collection, for chaining
+   *
+   * @example
+   * cy.getElementById('ab').move({ target: 'c' });
+   * console.log(cy.getElementById('ab').target().id()); // 'c'
    */
   move(opts: {
     source?: string;
@@ -2483,6 +2905,9 @@ export class Collection<
    * The source node of the first edge.
    *
    * @returns the source node, or an empty collection for a non-edge
+   *
+   * @example
+   * console.log(cy.getElementById('ab').source().id()); // 'a'
    */
   source(): Collection<NodeData, EdgeData, NodeData> {
     return traversalImpl._endpoint(this, 0);
@@ -2492,6 +2917,9 @@ export class Collection<
    * The target node of the first edge.
    *
    * @returns the target node, or an empty collection for a non-edge
+   *
+   * @example
+   * console.log(cy.getElementById('ab').target().id()); // 'b'
    */
   target(): Collection<NodeData, EdgeData, NodeData> {
     return traversalImpl._endpoint(this, 1);
@@ -2501,6 +2929,9 @@ export class Collection<
    * The source nodes of every edge in the collection, deduped.
    *
    * @returns the source nodes
+   *
+   * @example
+   * console.log(eles.sources().map(ele => ele.id())); // ["a","b"]
    */
   sources(): Collection<NodeData, EdgeData, NodeData> {
     return traversalImpl._endpoints(this, 0);
@@ -2510,6 +2941,9 @@ export class Collection<
    * The target nodes of every edge in the collection, deduped.
    *
    * @returns the target nodes
+   *
+   * @example
+   * console.log(eles.targets().map(ele => ele.id())); // ["b","c"]
    */
   targets(): Collection<NodeData, EdgeData, NodeData> {
     return traversalImpl._endpoints(this, 1);
@@ -2523,6 +2957,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the incident edges
+   *
+   * @example
+   * console.log(eles.connectedEdges().map(ele => ele.id())); // ["ab","bc"]
    */
   connectedEdges(
     criterion?: FilterLike<NodeData, EdgeData, EdgeData, NodeData | EdgeData>,
@@ -2536,6 +2973,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the endpoint nodes
+   *
+   * @example
+   * console.log(eles.connectedNodes().map(ele => ele.id())); // ["a","b","c"]
    */
   connectedNodes(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2551,6 +2991,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the outgoing edges and their target nodes
+   *
+   * @example
+   * console.log(eles.outgoers().map(ele => ele.id())); // ["ab","b","bc","c"]
    */
   outgoers(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2566,6 +3009,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the incoming edges and their source nodes
+   *
+   * @example
+   * console.log(eles.incomers().map(ele => ele.id())); // ["ab","a","bc","b"]
    */
   incomers(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2582,6 +3028,9 @@ export class Collection<
    *   the result
    * @returns the neighbouring edges and nodes
    * @see Collection#closedNeighborhood to include these nodes
+   *
+   * @example
+   * console.log(eles.neighborhood().map(ele => ele.id())); // []
    */
   neighborhood(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2597,6 +3046,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the closed neighbourhood
+   *
+   * @example
+   * console.log(eles.closedNeighborhood().map(ele => ele.id())); // ["a","b","c"]
    */
   closedNeighborhood(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2614,6 +3066,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the immediate parents
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('a').parent().map(node => node.id()).sort()); // ["parent"]
    */
   parent(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2627,6 +3085,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the ancestors, nearest first
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('a').parents().map(node => node.id()).sort()); // ["parent"]
    */
   parents(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2641,6 +3105,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the children
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('parent').children().map(node => node.id()).sort()); // ["a","b"]
    */
   children(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2654,6 +3124,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the descendants
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('parent').descendants().map(node => node.id()).sort()); // ["a","b"]
    */
   descendants(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2669,6 +3145,11 @@ export class Collection<
    *
    * @param timing — optional animation duration and easing
    * @returns this collection, for chaining
+   * @example
+   * const parent = cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * parent.collapse();
+   * console.log(parent.collapsed()); // true
    */
   collapse(timing?: Pick<AnimateOptions, 'duration' | 'easing'>): this {
     return hierarchyImpl.setCollapsed(this, true, timing) as this;
@@ -2682,6 +3163,12 @@ export class Collection<
    *
    * @param timing — optional animation duration and easing
    * @returns this collection, for chaining
+   * @example
+   * const parent = cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * parent.collapse();
+   * parent.expand();
+   * console.log(parent.collapsed()); // false
    */
   expand(timing?: Pick<AnimateOptions, 'duration' | 'easing'>): this {
     return hierarchyImpl.setCollapsed(this, false, timing) as this;
@@ -2693,6 +3180,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the siblings
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('a').siblings().map(node => node.id()).sort()); // ["b"]
    */
   siblings(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2707,6 +3200,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parentless nodes
+   *
+   * @example
+   * console.log(eles.orphans().map(ele => ele.id())); // ["a","b","c"]
    */
   orphans(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2719,6 +3215,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the parented nodes
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('a').nonorphans().map(node => node.id()).sort()); // ["a"]
    */
   nonorphans(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2732,6 +3234,12 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the shared ancestors, closest first
+   *
+   * @example
+   * cy.add({ data: { id: 'parent' } });
+   * cy.getElementById('a').move({ parent: 'parent' });
+   * cy.getElementById('b').move({ parent: 'parent' });
+   * console.log(cy.getElementById('a').commonAncestors().map(node => node.id()).sort()); // ["parent"]
    */
   commonAncestors(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2744,6 +3252,9 @@ export class Collection<
    *
    * @returns v3's `:parent` as a predicate; false for edges and for
    *   removed elements, which are nodes of no hierarchy
+   *
+   * @example
+   * console.log(eles.isParent()); // false
    */
   isParent(): boolean {
     // FLAG_PARENT is store-managed (set while a node has >= 1 child), so
@@ -2760,6 +3271,9 @@ export class Collection<
    *
    * @returns v3's `:childless`; false for edges, so it is not the plain
    *   negation of `isParent()`
+   *
+   * @example
+   * console.log(eles.isChildless()); // true
    */
   isChildless(): boolean {
     const ref = hierarchyImpl._liveNodeRef(this);
@@ -2773,6 +3287,9 @@ export class Collection<
    * Whether the first element is a node with a parent.
    *
    * @returns v3's `:child`; false for edges and removed elements
+   *
+   * @example
+   * console.log(eles.isChild()); // false
    */
   isChild(): boolean {
     const ref = hierarchyImpl._liveNodeRef(this);
@@ -2786,6 +3303,9 @@ export class Collection<
    *
    * @returns true from collapse start until expansion completes; false
    *   for leaves, edges and removed elements
+   *
+   * @example
+   * console.log(eles.collapsed()); // false
    */
   collapsed(): boolean {
     const ref = hierarchyImpl._liveNodeRef(this);
@@ -2800,6 +3320,9 @@ export class Collection<
    * The collapsed parent itself answers false.
    *
    * @returns true when the node is a descendant of a collapsed parent
+   *
+   * @example
+   * console.log(eles.insideCollapsed()); // false
    */
   insideCollapsed(): boolean {
     const ref = hierarchyImpl._liveNodeRef(this);
@@ -2812,6 +3335,9 @@ export class Collection<
    *
    * @returns v3's `:orphan`; false for edges, so it is not the plain
    *   negation of `isChild()`
+   *
+   * @example
+   * console.log(eles.isOrphan()); // true
    */
   isOrphan(): boolean {
     const ref = hierarchyImpl._liveNodeRef(this);
@@ -2829,6 +3355,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the source nodes
+   *
+   * @example
+   * console.log(eles.roots().map(ele => ele.id())); // ["a"]
    */
   roots(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2841,6 +3370,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate applied to
    *   the result, exactly as `filter()` takes it
    * @returns the sink nodes
+   *
+   * @example
+   * console.log(eles.leaves().map(ele => ele.id())); // ["c"]
    */
   leaves(
     criterion?: FilterLike<NodeData, EdgeData, NodeData, NodeData | EdgeData>,
@@ -2856,6 +3388,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the reachable edges and nodes
+   *
+   * @example
+   * console.log(eles.successors().map(ele => ele.id())); // ["ab","b","bc","c"]
    */
   successors(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2870,6 +3405,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the edges and nodes of the backward closure
+   *
+   * @example
+   * console.log(eles.predecessors().map(ele => ele.id())); // ["ab","a","bc","b"]
    */
   predecessors(
     criterion?: FilterLike<NodeData, EdgeData>,
@@ -2886,6 +3424,10 @@ export class Collection<
    * @param others — the nodes on the far side (a collection, never a
    *   selector string)
    * @returns the connecting edges
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').edgesWith(other).map(ele => ele.id())); // ["ab"]
    */
   edgesWith(others: Collection): Collection<NodeData, EdgeData, EdgeData> {
     assertCollection(others, 'edgesWith', this._cy);
@@ -2899,6 +3441,10 @@ export class Collection<
    *
    * @param others — the target-side nodes
    * @returns the directed connecting edges
+   *
+   * @example
+   * const other = cy.getElementById('b');
+   * console.log(cy.getElementById('a').edgesTo(other).map(ele => ele.id())); // ["ab"]
    */
   edgesTo(others: Collection): Collection<NodeData, EdgeData, EdgeData> {
     assertCollection(others, 'edgesTo', this._cy);
@@ -2914,6 +3460,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the parallel edges
+   *
+   * @example
+   * console.log(eles.parallelEdges().map(ele => ele.id())); // ["ab","bc"]
    */
   parallelEdges(
     criterion?: FilterLike<NodeData, EdgeData, EdgeData, NodeData | EdgeData>,
@@ -2928,6 +3477,9 @@ export class Collection<
    * @param criterion — an optional query object or predicate to filter
    *   the result
    * @returns the codirected edges
+   *
+   * @example
+   * console.log(eles.codirectedEdges().map(ele => ele.id())); // ["ab","bc"]
    */
   codirectedEdges(
     criterion?: FilterLike<NodeData, EdgeData, EdgeData, NodeData | EdgeData>,
@@ -2944,6 +3496,9 @@ export class Collection<
    *
    * @param root — restricts the seed nodes; omit to seed from every node
    * @returns one collection per component
+   *
+   * @example
+   * console.log(eles.components().length); // 1
    */
   components(root?: Collection | null): Collection<NodeData, EdgeData>[] {
     return traversalImpl.components(this, root);
@@ -2957,6 +3512,9 @@ export class Collection<
    * @returns the component as nodes *and* their connecting edges, computed
    *   over the whole graph rather than within this collection; an empty
    *   collection when this one is empty
+   *
+   * @example
+   * console.log(eles.component().map(ele => ele.id())); // ["a","b","c","ab","bc"]
    */
   component(): Collection<NodeData, EdgeData> {
     if (this._first() == null) {
@@ -3003,6 +3561,9 @@ export class Collection<
    * @param options — `{ nodeDimensionsIncludeLabels: true }` to include
    *   the label box
    * @returns the first element's `{ w, h }`
+   *
+   * @example
+   * console.log(cy.nodes().first().layoutDimensions()); // { w: 30, h: 30 }
    */
   layoutDimensions(options: { nodeDimensionsIncludeLabels?: boolean } = {}): {
     w: number;
@@ -3026,6 +3587,12 @@ export class Collection<
    * @param fn — `( node, i) => position`, evaluated once per positioned node;
    * parents are excluded (auto-bounds derive them)
    * @returns this collection, for chaining
+   *
+   * @example
+   * cy.layout({ impl: { run(ctx) {
+   *   ctx.eles.layoutPositions({}, { fit: false }, (node, i) => ({ x: i * 40, y: 0 }));
+   * } } }).run();
+   * console.log(cy.getElementById('b').position('x')); // 40
    */
   layoutPositions(
     layout: object,
@@ -3041,6 +3608,11 @@ export class Collection<
    * @param options — the layout options, as `cy.layout()`; `eles` is set
    *   to this collection
    * @returns the layout instance; nothing runs until `run()`
+   *
+   * @example
+   * const handle = cy.nodes().layout({ name: 'grid', fit: false });
+   * handle.run();
+   * console.log(cy.nodes().length); // 3
    */
   layout(options: LayoutOptions): ReturnType<Core['layout']> {
     return this._cy.layout({ ...options, eles: this });
@@ -3072,6 +3644,10 @@ export class Collection<
    *   callback stops early. `found` is the matched node or an empty
    *   collection when no callback returned true.
    * @throws if a root is given as a selector string
+   *
+   * @example
+   * const result = eles.breadthFirstSearch({ root: cy.getElementById('a'), directed: true });
+   * console.log(result.path.nodes().map(node => node.id())); // ['a', 'b', 'c']
    */
   breadthFirstSearch(...args: SearchArgs): SearchResult {
     return searchImpl(this, true, args);
@@ -3091,6 +3667,10 @@ export class Collection<
    * @returns `{ path, found }`; `path` contains visited nodes and their
    *   discovery edges in depth-first callback order
    * @throws if a root is given as a selector string
+   *
+   * @example
+   * const result = eles.depthFirstSearch({ root: cy.getElementById('a'), directed: true });
+   * console.log(result.path.nodes().length); // 3
    */
   depthFirstSearch(...args: SearchArgs): SearchResult {
     return searchImpl(this, false, args);
@@ -3112,6 +3692,10 @@ export class Collection<
    *   distance and its `pathTo()` collection contains that node alone. A
    *   node outside this subgraph has undefined distance and an empty path.
    * @throws if root is missing or is not a node in this collection
+   *
+   * @example
+   * const result = eles.dijkstra({ root: cy.getElementById('a'), directed: true, weight: edge => edge.data('weight') });
+   * console.log(result.distanceTo(cy.getElementById('c'))); // 5
    */
   dijkstra(...args: DijkstraArgs): DijkstraResult {
     return dijkstraImpl(this, args);
@@ -3131,6 +3715,10 @@ export class Collection<
    * @returns `{ found, distance, path, steps }`; when no path exists,
    *   `found` is false and `distance` and `path` are undefined
    * @throws if root or goal is missing or outside this collection
+   *
+   * @example
+   * const result = eles.aStar({ root: cy.getElementById('a'), goal: cy.getElementById('c'), weight: edge => edge.data('weight') });
+   * console.log(result.distance); // 5
    */
   aStar(options?: AStarOptions): AStarResult {
     return aStarImpl(this, options);
@@ -3153,6 +3741,10 @@ export class Collection<
    *   `negativeWeightCycles` (collections describing detected cycles);
    *   unreachable nodes have infinite distance and an empty path
    * @throws if root is missing or does not contain a node
+   *
+   * @example
+   * const result = eles.bellmanFord({ root: cy.getElementById('a'), weight: edge => edge.data('weight') });
+   * console.log(result.distanceTo(cy.getElementById('c'))); // 5
    */
   bellmanFord(options?: BellmanFordOptions): BellmanFordResult {
     return bellmanFordImpl(this, options);
@@ -3171,6 +3763,10 @@ export class Collection<
    * run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment
+   * @example
+   * const run = eles.floydWarshall({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.distance(cy.getElementById('a'), cy.getElementById('c'))); // 2
    */
   floydWarshall(options?: FloydWarshallOptions): AlgoRun<FloydWarshallResult> {
     return this._cy._trackRun(floydWarshallImpl(this, options));
@@ -3184,6 +3780,10 @@ export class Collection<
    * @param weight — `(edge) => number`; defaults to unit weights
    * @returns a collection containing all input nodes and the accepted forest
    *   edges, in acceptance order
+   *
+   * @example
+   * const forest = eles.kruskal(edge => edge.data('weight'));
+   * console.log(forest.edges().length); // 2
    */
   kruskal(weight?: WeightFn): Collection<NodeData, EdgeData> {
     return kruskalImpl(this, weight);
@@ -3197,6 +3797,9 @@ export class Collection<
    *
    * @returns `{ components, cut }`: each component collection contains its
    *   nodes and internal edges; `cut` contains edges between components
+   *
+   * @example
+   * console.log(eles.tarjanStronglyConnected().components.length); // 3
    */
   tarjanStronglyConnected(): TarjanStronglyConnectedResult {
     return tarjanImpl(this);
@@ -3216,6 +3819,9 @@ export class Collection<
    *   nodes and edges, and `cut` contains articulation-point nodes. Each
    *   component also absorbs subgraph edges incident to its non-cut nodes,
    *   as this implementation defines its component sets.
+   *
+   * @example
+   * console.log(eles.hopcroftTarjanBiconnected().cut.map(node => node.id())); // ['b']
    */
   hopcroftTarjanBiconnected(): HopcroftTarjanBiconnectedResult {
     return hopcroftTarjanImpl(this);
@@ -3235,6 +3841,10 @@ export class Collection<
    *   Collections are sets, so a node visited more than once appears only
    *   once in the trail collection.
    * @throws if a supplied root is a selector string
+   *
+   * @example
+   * const result = eles.hierholzer({ root: cy.getElementById('a'), directed: false });
+   * console.log(result.found); // true
    */
   hierholzer(...args: HierholzerArgs): HierholzerResult {
     return hierholzerImpl(this, args);
@@ -3250,6 +3860,10 @@ export class Collection<
    *   crossing edges and the two partitions contain the corresponding nodes
    * @throws if fewer than two nodes are present or a contraction reaches a
    *   graph with no edges
+   *
+   * @example
+   * // The exact cut can vary; this path graph's minimum cut has one edge.
+   * console.log(eles.kargerStein().cut.edges().length); // 1
    */
   kargerStein(): KargerSteinResult {
     return kargerSteinImpl(this);
@@ -3271,6 +3885,10 @@ export class Collection<
    * already completed
    * @throws if `executor` or `dampingFactor` is invalid; rejects if
    * `executor: 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.pageRank({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.rank(cy.getElementById('c')) > 0); // true
    */
   pageRank(options?: PageRankOptions): AlgoRun<PageRankResult> {
     return this._cy._trackRun(pageRankImpl(this, options));
@@ -3287,6 +3905,10 @@ export class Collection<
    *   defaults to false
    * @returns `{ degree }`, or `{ indegree, outdegree }` when directed
    * @throws if root is missing or does not contain a node
+   *
+   * @example
+   * const result = eles.degreeCentrality({ root: cy.getElementById('b') });
+   * console.log(result.degree); // 2
    */
   degreeCentrality(options?: DegreeCentralityOptions): DegreeCentralityResult {
     return degreeCentralityImpl(this, options);
@@ -3312,6 +3934,10 @@ export class Collection<
    * weights and alpha produce nonnegative finite degrees. These numeric
    * constraints are not validated.
    * @throws if `normalization` is neither 'max' nor 'size'
+   *
+   * @example
+   * const result = eles.degreeCentralityNormalized();
+   * console.log(result.degree(cy.getElementById('b'))); // 1
    */
   degreeCentralityNormalized(
     options?: DegreeCentralityOptions,
@@ -3336,6 +3962,9 @@ export class Collection<
    * @returns the closeness score
    * @throws if `root` is not a node of the collection, or `direction` is
    * neither 'out' nor 'in'
+   *
+   * @example
+   * console.log(eles.closenessCentrality({ root: cy.getElementById('b') })); // 2
    */
   closenessCentrality(options?: ClosenessCentralityOptions): number {
     return closenessCentralityImpl(this, options);
@@ -3370,6 +3999,10 @@ export class Collection<
    * @throws if `executor`, `direction` or `normalization` is invalid; rejects
    * if `executor: 'gpu'` or `'workers'` is unavailable in this environment,
    * or `'workers'` is asked of a weighted run
+   * @example
+   * const run = eles.closenessCentralityNormalized({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.closeness(cy.getElementById('b')) > 0); // true
    */
   closenessCentralityNormalized(
     options?: ClosenessCentralityOptions,
@@ -3405,6 +4038,10 @@ export class Collection<
    * `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` or `normalization` is invalid; rejects if
    * `executor: 'gpu'` is unavailable or the run is weighted
+   * @example
+   * const run = eles.betweennessCentrality({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.betweenness(cy.getElementById('b')) > 0); // true
    */
   betweennessCentrality(
     options?: BetweennessCentralityOptions,
@@ -3432,6 +4069,10 @@ export class Collection<
    * run has already completed
    * @throws if `executor`, `alpha`, `beta` or `normalization` is invalid;
    * rejects if `executor: 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.katzCentrality({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.katz(cy.getElementById('a')) > 0); // true
    */
   katzCentrality(
     options?: KatzCentralityOptions,
@@ -3455,6 +4096,10 @@ export class Collection<
    * rejects with `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment
+   * @example
+   * const run = eles.triangleCount({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.totalTriangles); // 0
    */
   triangleCount(options?: TriangleCountOptions): AlgoRun<TriangleCountResult> {
     return this._cy._trackRun(triangleCountImpl(this, options));
@@ -3476,6 +4121,10 @@ export class Collection<
    * already completed
    * @throws if `executor` or `metric` is invalid; rejects if `executor:
    * 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.neighborhoodSimilarity({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.similarity(cy.getElementById('a'), cy.getElementById('a'))); // 1
    */
   neighborhoodSimilarity(
     options?: NeighborhoodSimilarityOptions,
@@ -3500,6 +4149,10 @@ export class Collection<
    * already completed
    * @throws if `executor` or `dampingFactor` is invalid; rejects if
    * `executor: 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.simRank({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.similarity(cy.getElementById('a'), cy.getElementById('a'))); // 1
    */
   simRank(options?: SimRankOptions): AlgoRun<SimRankResult> {
     return this._cy._trackRun(simRankImpl(this, options));
@@ -3524,6 +4177,10 @@ export class Collection<
    * completed
    * @throws if `executor`, `restartProbability` or `dangling` is invalid, or
    * if `seeds` holds no node of the collection
+   * @example
+   * const run = eles.randomWalkWithRestart({ seeds: cy.getElementById('a'), executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.score(cy.getElementById('a')) > 0); // true
    */
   randomWalkWithRestart(
     options?: RandomWalkWithRestartOptions,
@@ -3549,6 +4206,10 @@ export class Collection<
    * already completed
    * @throws if `executor`, `restartProbability` or `dangling` is invalid;
    * rejects if `executor: 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.randomWalkWithRestartProximity({ seeds: cy.getElementById('a'), executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.proximity(cy.getElementById('a'), cy.getElementById('a')) > 0); // true
    */
   randomWalkWithRestartProximity(
     options?: RandomWalkWithRestartOptions,
@@ -3573,6 +4234,10 @@ export class Collection<
    * completed
    * @throws if `executor`, `time` or `laplacian` is invalid, if `seeds` holds
    * no node of the collection, or if an edge weight is not positive
+   * @example
+   * const run = eles.heatDiffusion({ seeds: cy.getElementById('a'), executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.score(cy.getElementById('a')) > 0); // true
    */
   heatDiffusion(options?: HeatDiffusionOptions): AlgoRun<HeatDiffusionResult> {
     return this._cy._trackRun(heatDiffusionImpl(this, options));
@@ -3595,6 +4260,10 @@ export class Collection<
    * completed
    * @throws if `executor`, `time` or `laplacian` is invalid, or if an edge
    * weight is not positive
+   * @example
+   * const run = eles.heatKernel({ seeds: cy.getElementById('a'), executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.heat(cy.getElementById('a'), cy.getElementById('a')) > 0); // true
    */
   heatKernel(options?: HeatDiffusionOptions): AlgoRun<HeatKernelResult> {
     return this._cy._trackRun(heatKernelImpl(this, options));
@@ -3618,6 +4287,10 @@ export class Collection<
    * run has already completed
    * @throws if `executor` or `weightAs` is invalid; rejects if an edge weight
    * is not positive or `executor: 'gpu'` is unavailable
+   * @example
+   * const run = eles.effectiveResistance({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.resistance(cy.getElementById('a'), cy.getElementById('c')) > 0); // true
    */
   effectiveResistance(
     options?: EffectiveResistanceOptions,
@@ -3641,6 +4314,10 @@ export class Collection<
    * rejects with `CancelledError`, a `'cpu'` run has already completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment
+   * @example
+   * const run = eles.motifCensus({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.counts['021C']); // 1
    */
   motifCensus(options?: MotifCensusOptions): AlgoRun<MotifCensusResult> {
     return this._cy._trackRun(motifCensusImpl(this, options));
@@ -3666,6 +4343,10 @@ export class Collection<
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment, or `executor: 'workers'` is given a
    * custom `distance` function
+   * @example
+   * const run = eles.kMeans({ k: 2, attributes: [node => node.data('score')], executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   kMeans(
     options?: KClusteringOptions,
@@ -3685,6 +4366,10 @@ export class Collection<
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable, if `executor: 'workers'` is given a custom `distance`
    * function, or if `k` exceeds the node count
+   * @example
+   * const run = eles.kMedoids({ k: 2, attributes: [node => node.data('score')], executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   kMedoids(
     options?: KClusteringOptions,
@@ -3704,6 +4389,10 @@ export class Collection<
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment, or `executor: 'workers'` is given a
    * custom `distance` function
+   * @example
+   * const run = eles.fuzzyCMeans({ k: 2, attributes: [node => node.data('score')], executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.clusters.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   fuzzyCMeans(options?: KClusteringOptions): AlgoRun<FuzzyCMeansResult> {
     return this._cy._trackRun(fuzzyCMeansImpl(this, options));
@@ -3731,6 +4420,10 @@ export class Collection<
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable in this environment, or `executor: 'workers'` is given a
    * custom `distance` function or a per-pair linkage
+   * @example
+   * const run = eles.hierarchicalClustering({ attributes: [node => node.data('score')], executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   hierarchicalClustering(
     options?: HierarchicalClusteringOptions,
@@ -3759,6 +4452,10 @@ export class Collection<
    * completed
    * @throws if `executor` or `pruneThreshold` is invalid; rejects if
    * `executor: 'gpu'` is unavailable in this environment
+   * @example
+   * const run = eles.markovClustering({ executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   markovClustering(
     options?: MarkovClusteringOptions,
@@ -3783,6 +4480,10 @@ export class Collection<
    * completed
    * @throws if `executor` is invalid; rejects if `executor: 'gpu'` is
    * unavailable, or if `damping`/`preference` are invalid
+   * @example
+   * const run = cy.nodes().affinityPropagation({ damping: 0.5, preference: 0, attributes: [node => node.data('score')], executor: 'cpu' });
+   * const result = await run;
+   * console.log(result.reduce((sum, cluster) => sum + cluster.length, 0)); // 3
    */
   affinityPropagation(
     options?: AffinityPropagationOptions,
@@ -3808,6 +4509,9 @@ export class Collection<
    * @param includeLoops — whether self-loops count (each contributes 2)
    * @returns the degree, or undefined when the first element is not a
    *   live node
+   *
+   * @example
+   * console.log(eles.degree()); // 1
    */
   degree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degree(
@@ -3822,6 +4526,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the out-degree, or undefined when not a live node
+   *
+   * @example
+   * console.log(eles.outdegree()); // 1
    */
   outdegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degree(
@@ -3837,6 +4544,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the in-degree, or undefined when not a live node
+   *
+   * @example
+   * console.log(eles.indegree()); // 0
    */
   indegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degree(
@@ -3852,6 +4562,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the minimum degree, or undefined when there are no nodes
+   *
+   * @example
+   * console.log(eles.minDegree()); // 1
    */
   minDegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'degree', includeLoops, -1);
@@ -3862,6 +4575,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the maximum degree, or undefined when there are no nodes
+   *
+   * @example
+   * console.log(eles.maxDegree()); // 2
    */
   maxDegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'degree', includeLoops, 1);
@@ -3872,6 +4588,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the minimum in-degree, or undefined when there are no nodes
+   *
+   * @example
+   * console.log(eles.minIndegree()); // 0
    */
   minIndegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'indegree', includeLoops, -1);
@@ -3882,6 +4601,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the maximum in-degree, or undefined when there are no nodes
+   *
+   * @example
+   * console.log(eles.maxIndegree()); // 1
    */
   maxIndegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'indegree', includeLoops, 1);
@@ -3893,6 +4615,9 @@ export class Collection<
    * @param includeLoops — whether self-loops count
    * @returns the minimum out-degree, or undefined when there are no
    *   nodes
+   *
+   * @example
+   * console.log(eles.minOutdegree()); // 0
    */
   minOutdegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'outdegree', includeLoops, -1);
@@ -3904,6 +4629,9 @@ export class Collection<
    * @param includeLoops — whether self-loops count
    * @returns the maximum out-degree, or undefined when there are no
    *   nodes
+   *
+   * @example
+   * console.log(eles.maxOutdegree()); // 1
    */
   maxOutdegree(includeLoops: boolean = true): number | undefined {
     return degreeImpl._degreeBound(this, 'outdegree', includeLoops, 1);
@@ -3915,6 +4643,9 @@ export class Collection<
    *
    * @param includeLoops — whether self-loops count
    * @returns the total degree (0 when there are no nodes)
+   *
+   * @example
+   * console.log(eles.totalDegree()); // 4
    */
   totalDegree(includeLoops: boolean = true): number {
     return degreeImpl.totalDegree(this, includeLoops);
@@ -3940,6 +4671,14 @@ export class Collection<
    * @param events — one or more space-separated event names
    * @param callback — the handler
    * @returns this collection, for chaining
+   *
+   * @example
+   * const seen = [];
+   * const handler = event => seen.push(event.type);
+   * cy.getElementById('a').on('example', handler);
+   * cy.getElementById('a').emit('example');
+   * cy.getElementById('a').off('example', handler);
+   * console.log(seen); // ['example']
    */
   on(events: string, callback?: EventHandler<NodeData, EdgeData>): this {
     for (const ref of this._refs) {
@@ -3957,6 +4696,13 @@ export class Collection<
    * @param events — one or more space-separated event names
    * @param callback — the handler
    * @returns this collection, for chaining
+   *
+   * @example
+   * let count = 0;
+   * cy.getElementById('a').one('example', () => count++);
+   * cy.getElementById('a').emit('example');
+   * cy.getElementById('a').emit('example');
+   * console.log(count); // 1
    */
   one(events: string, callback?: EventHandler<NodeData, EdgeData>): this {
     for (const ref of this._refs) {
@@ -3975,6 +4721,14 @@ export class Collection<
    * @param callback — the handler to remove; omit to remove every
    *   handler these elements have for `events`
    * @returns this collection, for chaining
+   *
+   * @example
+   * let count = 0;
+   * const handler = () => count++;
+   * cy.getElementById('a').on('example', handler);
+   * cy.getElementById('a').off('example', handler);
+   * cy.getElementById('a').emit('example');
+   * console.log(count); // 0
    */
   off(events: string, callback?: EventHandler<NodeData, EdgeData>): this {
     for (const ref of this._refs) {
@@ -3994,6 +4748,10 @@ export class Collection<
    * @param extraParams — extra arguments passed to each handler after
    *   the event object
    * @returns this collection, for chaining
+   *
+   * @example
+   * cy.getElementById('a').one('example', event => console.log(event.type)); // "example"
+   * cy.getElementById('a').emit('example'); // logs 'example'
    */
   emit(events: string, extraParams?: unknown[]): this {
     // v4 does not support event namespaces; types are emitted verbatim
@@ -4016,6 +4774,11 @@ export class Collection<
    *
    * @param events — one or more space-separated event names
    * @returns a promise for the event object
+   *
+   * @example
+   * const next = cy.getElementById('a').promiseOn('example');
+   * cy.getElementById('a').emit('example');
+   * console.log((await next).type); // 'example'
    */
   promiseOn(events: string): Promise<Event<NodeData, EdgeData>> {
     return new Promise((resolve) => {

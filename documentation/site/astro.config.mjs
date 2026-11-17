@@ -12,7 +12,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Cytoscape.js',
-      plugins: [starlightBlack({ docs: { showMarkdownActions: false } })],
+      plugins: [starlightBlack({ sidebar: { useDropdowns: true }, docs: { showMarkdownActions: false } })],
       // Keep Starlight's native popover menu: Black's custom mobile menu
       // omits standalone sidebar links and targets a different panel.
       components: {

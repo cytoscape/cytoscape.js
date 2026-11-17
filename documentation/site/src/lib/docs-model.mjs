@@ -26,6 +26,7 @@ const PAGE_IDS = [
   'getting-started',
   'environments',
   'notation',
+  'recipes',
   'core',
   'collection',
   'loading',
@@ -134,6 +135,7 @@ function narrativePage(id, root, sha) {
 
 function apiDocument(model, root, sha) {
   const rendered = apiPage(model, {
+    typeNames: new Set(['Core', 'Collection', ...model.types.map((type) => type.name)]),
     root,
     sha,
     pageFor: (href) => linkFor(href, 'documentation/md/core.md', sha),
@@ -224,6 +226,18 @@ export function getDocsModel() {
   const sha = sourceRevision(root);
   const narrative = PAGE_IDS.map((id) => narrativePage(id, root, sha));
   const model = generate();
+  const glossary = narrative.find((page) => page.id === 'notation');
+  const entries = [{ name: 'Core', descr: 'One graph instance, including its viewport and lifecycle.' }, { name: 'Collection', descr: 'An ordered set of element handles owned by one core.' }, ...model.types.filter((type) => !['Core', 'Collection'].includes(type.name))];
+  glossary.html += `<dl class="type-glossary">${entries.sort((a, b) => a.name.localeCompare(b.name)).map((type) => `<dt id="type-${esc(type.name)}"><code>${esc(type.name)}</code> <a href="#type-${esc(type.name)}" aria-label="Permalink to type ${esc(type.name)}">#</a></dt><dd>${esc(type.descr?.split('\n\n')[0] || 'Public type used by the API; see the linked function contract for its fields and behavior.')}</dd>`).join('')}</dl>`;
+  const recipeMembers = {
+    'add-and-style-a-neighbourhood': ['cy.add', 'cy.batch', 'eles.data', 'cy.style'],
+    'trace-a-weighted-route': ['eles.dijkstra', 'cy.getElementById', 'eles.map'],
+    'attach-and-remove-a-delegated-listener': ['cy.on', 'cy.off', 'eles.emit', 'event.target'],
+    'save-graph-data-and-recreate-a-core': ['cy.serialize', 'cytoscape', 'cy.data'],
+  };
+  for (const ns of model.sections) for (const group of ns.sections) for (const fn of group.fns) {
+    fn.recipes = Object.entries(recipeMembers).filter(([, members]) => members.includes(fn.name)).map(([id]) => ({ title: id.replaceAll('-', ' '), url: `/docs/recipes/#recipes/${id}` }));
+  }
   const api = apiDocument(model, root, sha);
   const legacyHashMap = {};
   for (const page of narrative) {

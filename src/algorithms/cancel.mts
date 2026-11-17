@@ -23,6 +23,10 @@ pool standing.
  * `layout.cancel()`, or either when `cy.destroy()` ran while the run
  * was in flight.  `error.name` is `'CancelledError'`, so a `.catch`
  * can tell a cancellation from a defect without importing the class.
+ *
+ * @example
+ * const error = new cytoscape.CancelledError();
+ * console.log(error instanceof cytoscape.CancelledError); // true
  */
 export class CancelledError extends Error {
   /**

@@ -107,12 +107,10 @@ describe('the documentation site model', () => {
 
       expect(signatures, `${member.name} lost its parameter signatures`).to.eql(
         member.formats.map((format) =>
-          format.args.length
-            ? `${member.name}(${format.args.map((arg) => arg.name).join(',')})`.replace(
-                /\s+/g,
-                '',
-              )
-            : member.name,
+          `${member.name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${format.args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}:${arg.type}`).join(',')})` : ''}:${format.returnType}`.replace(
+            /\s+/g,
+            '',
+          ),
         ),
       );
 
@@ -355,7 +353,7 @@ describe('the documentation site model', () => {
         (article) => ids(article)[0] === member.name,
       );
       expect(textContent(article), member.name).to.equal(
-        textContent(member.html).replace(/^#/, '').trim(),
+        textContent(member.html),
       );
       expect(
         guide.headings.some(

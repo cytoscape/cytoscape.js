@@ -186,6 +186,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Resolves once the render pipeline is usable (immediately when headless) —
    * and, under an initial `cy.load()`, once its **first chunk is drawn**
    * (headless, once it is in the model). Rejects when no adapter can be had.
+   *
+   * @example
+   * await cy.ready;
+   * console.log(cy.isReady()); // true
    */
   ready: Promise<Core<NodeData, EdgeData>>;
 
@@ -497,6 +501,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *   setting, so calls chain)
    * @throws if the sheet references an unknown property or an invalid
    *   value
+   *
+   * @example
+   * cy.style({ nodes: { 'background-color': '#369', width: 40 } });
+   * console.log(cy.nodes().first().numericStyle('width')); // 40
    */
   style(sheet?: Stylesheet<NodeData, EdgeData>): StyleEngine {
     if (sheet != null) {
@@ -525,6 +533,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * committed snapshot changes, before `batchend` for a batch.
    *
    * @returns detached legend entries in stylesheet definition/property order
+   *
+   * @example
+   * console.log(cy.legend().entries.length); // 0
    */
   legend(): Legend {
     if (this._legendJSON == null) {
@@ -592,6 +603,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Compaction normally happens automatically. Call this method to choose
    * when its work occurs, for example after a bulk removal. It throws during
    * a batch and defers with a warning while a GPU force layout is running.
+   * @example
+   * cy.remove(cy.getElementById('c'));
+   * cy.compact();
+   * console.log(cy.nodes().map(node => node.id())); // ['a', 'b']
    */
   compact(): this {
     this._compact();
@@ -648,6 +663,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * transaction. A nested open fires nothing.
    *
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.startBatch();
+   * try { cy.getElementById('a').data('score', 5); }
+   * finally { cy.endBatch(); }
+   * console.log(cy.getElementById('a').data('score')); // 5
    */
   startBatch(): this {
     return batchingImpl.startBatch(this) as this;
@@ -663,6 +684,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * and `batchend` to collect the changes.
    *
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.startBatch();
+   * cy.getElementById('a').data('score', 5);
+   * cy.endBatch();
+   * console.log(cy.getElementById('a').data('score')); // 5
    */
   endBatch(): this {
     return batchingImpl.endBatch(this) as this;
@@ -677,7 +704,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param fn — the mutations to batch; its return value is discarded
    * @returns this core, for chaining
-   * @example cy.batch(() => { cy.nodes().unselect(); cy.getElementById('a').select(); });
+   * @example
+   * cy.batch(() => { cy.nodes().unselect(); cy.getElementById('a').select(); });
+   * console.log(cy.getElementById('a').selected()); // true
    */
   batch(fn: () => void): this {
     this.startBatch();
@@ -716,6 +745,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns the layout instance, unstarted
    * @throws if neither a known `name` nor an `impl` is given
    * @see Collection#layout to lay out a subset
+   *
+   * @example
+   * const handle = cy.layout({ name: 'grid', fit: false });
+   * handle.run();
+   * console.log(cy.nodes().length); // 3
    */
   layout(options: LayoutOptions): Layout {
     return lifecycleImpl.layout(this, options);
@@ -758,6 +792,13 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @throws if `input` is a collection: v4 does not restore removed elements
    * (MIGRATING.md, "Removed elements are terminally dead") — add the
    * definitions you kept, e.g. from `eles.jsons()` taken before the removal
+   *
+   * @example
+   * const added = cy.add([
+   *   { data: { id: 'd' } },
+   *   { data: { id: 'cd', source: 'c', target: 'd' } },
+   * ]);
+   * console.log(added.length); // 2
    */
   add(
     input:
@@ -797,6 +838,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param eles — the elements to remove
    * @returns the removed elements
+   *
+   * @example
+   * cy.remove(cy.getElementById('c'));
+   * console.log(cy.hasElementWithId('c')); // false
    */
   remove<Data>(
     eles: Collection<NodeData, EdgeData, Data>,
@@ -858,6 +903,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * an edge lacks a source or target or names one that is not a node (in the
    * payload, or — merge mode — in the graph), if a column does not fit the
    * payload's counts, or on an unknown option or mode
+   *
+   * @example
+   * cy.patch([{ data: { id: 'a', score: 10 } }]);
+   * console.log(cy.getElementById('a').data('score')); // 10
    */
   patch(
     input: ElementsInput<NodeData, EdgeData>,
@@ -919,6 +968,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * (a single payload is refused — pass `[ payload ]`), on an unknown option,
    * while another load is running on this instance, or on a destroyed
    * instance
+   * @example
+   * await cy.load([[{ data: { id: 'd' } }]]);
+   * console.log(cy.hasElementWithId('d')); // true
    */
   load(
     source:
@@ -987,6 +1039,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns a collection of zero elements
    * @throws if called with any argument — v3's building forms are not ported;
    * the message names the replacements
+   *
+   * @example
+   * console.log(cy.collection().map(ele => ele.id())); // []
    */
   collection(): Collection<NodeData, EdgeData> {
     if (arguments.length > 0) {
@@ -1006,7 +1061,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param id — the element id
    * @returns a collection of one element, or an empty collection when no element has that id
-   * @example const node = cy.getElementById('a');
+   * @example
+   * console.log(cy.getElementById('a').id()); // 'a'
    */
   getElementById(id: string): Collection<NodeData, EdgeData> {
     // the packed-code lookup (round 62.3): no IdEntry, no Ref — the
@@ -1034,6 +1090,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param query — a query object or an `( ele) => boolean` predicate; omit
    * for everything
    * @returns the matching elements
+   *
+   * @example
+   * console.log(cy.elements().map(ele => ele.id())); // ["a","b","c","ab","bc"]
    */
   elements(
     query?: FilterLike<NodeData, EdgeData>,
@@ -1050,6 +1109,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching nodes
+   *
+   * @example
+   * console.log(cy.nodes().map(ele => ele.id())); // ["a","b","c"]
    */
   nodes(
     query?: FilterLike<NodeData, EdgeData, NodeData>,
@@ -1066,6 +1128,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching edges
+   *
+   * @example
+   * console.log(cy.edges().map(ele => ele.id())); // ["ab","bc"]
    */
   edges(
     query?: FilterLike<NodeData, EdgeData, EdgeData>,
@@ -1081,6 +1146,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param query — a query object or an `( ele) => boolean` predicate
    * @returns the matching elements
+   *
+   * @example
+   * console.log(cy.filter(ele => ele.isNode()).length); // 3
    */
   filter(
     query: FilterLike<NodeData, EdgeData>,
@@ -1154,6 +1222,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param x2 — the opposite corner's model x
    * @param y2 — that corner's model y
    * @returns the contained elements
+   *
+   * @example
+   * console.log(cy.elementsInBox(-50, -50, 50, 50).length); // 2
    */
   elementsInBox(
     x1: number,
@@ -1199,7 +1270,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns this core, for chaining
    * @throws when `eles` is not a collection, or is one from another instance
    *
-   * @example cy.emphasize(cy.getElementById('a').closedNeighborhood());
+   * @example
+   * cy.emphasize(cy.getElementById('a').closedNeighborhood());
+   * console.log(cy.getElementById('b').emphasized()); // true
    */
   emphasize(eles: Collection): this {
     emphasisImpl.emphasize(this, eles);
@@ -1212,6 +1285,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * no-op when no emphasis is set.
    *
    * @returns this core, for chaining
+   * @example
+   * cy.emphasize(cy.getElementById('a'));
+   * cy.unemphasize();
+   * console.log(cy.getElementById('a').emphasized()); // false
    */
   unemphasize(): this {
     emphasisImpl.unemphasize(this);
@@ -1231,6 +1308,14 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param callback — the event handler
    * @returns this core, for chaining
    * @see Core#off — remove listeners using the same function objects
+   *
+   * @example
+   * const seen = [];
+   * const handler = event => seen.push(event.type);
+   * cy.on('example', handler);
+   * cy.emit('example');
+   * cy.off('example', handler);
+   * console.log(seen); // ['example']
    */
   on(events: string, callback: EventHandler<NodeData, EdgeData>): this;
   /**
@@ -1276,6 +1361,13 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *   given, otherwise the handler itself
    * @param callback — the handler, when delegating
    * @returns this core, for chaining
+   *
+   * @example
+   * let count = 0;
+   * cy.one('example', () => count++);
+   * cy.emit('example');
+   * cy.emit('example');
+   * console.log(count); // 1
    */
   one(events: string, callback: EventHandler<NodeData, EdgeData>): this;
   /**
@@ -1313,6 +1405,14 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `events`
    * @param callback — the handler, when delegating
    * @returns this core, for chaining
+   *
+   * @example
+   * let count = 0;
+   * const handler = () => count++;
+   * cy.on('example', handler);
+   * cy.off('example', handler);
+   * cy.emit('example');
+   * console.log(count); // 0
    */
   off(events: string, callback?: EventHandler<NodeData, EdgeData>): this;
   /**
@@ -1345,6 +1445,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * delegated ones.
    *
    * @returns this core, for chaining
+   * @example
+   * let calls = 0;
+   * cy.on('example', () => calls++);
+   * cy.removeAllListeners();
+   * cy.emit('example');
+   * console.log(calls); // 0
    */
   removeAllListeners(): this {
     this._emitter.removeAllListeners();
@@ -1365,6 +1471,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param extraParams — extra arguments passed to each handler after the
    * event object
    * @returns this core, for chaining
+   *
+   * @example
+   * let observed;
+   * cy.one('example', event => { observed = event.type; });
+   * cy.emit('example');
+   * console.log(observed); // 'example'
    */
   emit(events: string | EventProps, extraParams?: unknown[]): this {
     this._emitter.emit(events, extraParams);
@@ -1381,6 +1493,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param events — one or more space-separated event names
    * @param predicate — an optional delegation predicate over the target
    * @returns a promise for the event object
+   *
+   * @example
+   * const next = cy.promiseOn('example');
+   * cy.emit('example');
+   * console.log((await next).type); // 'example'
    */
   promiseOn(
     events: string,
@@ -1407,6 +1524,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param zoom — the new level, or `{ level, position | renderedPosition }`
    *   to zoom about a fixed point; omit to read
    * @returns the current zoom when reading, this core when setting
+   *
+   * @example
+   * cy.zoom(2);
+   * console.log(cy.zoom()); // 2
    */
   zoom(zoom?: number | ZoomOptions): number | this {
     if (zoom === undefined) {
@@ -1421,12 +1542,34 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
+   * Read the current pan offset in rendered CSS pixels.
+   * @returns the rendered-space offset
+   * @example
+   * cy.pan({ x: 40, y: 20 });
+   * console.log(cy.pan()); // { x: 40, y: 20 }
+   */
+  pan(): Position;
+  /**
+   * Set the pan offset. A no-op while panningEnabled() is false.
+   * @param pan — the new rendered-space offset
+   * @returns this core, for chaining
+   * @example
+   * const result = cy.pan({ x: 40, y: 20 });
+   * console.log(result === cy); // true
+   */
+  pan(pan: Position): this;
+  /**
    * Get the pan offset, or set it.  Setting is a no-op while
    * `panningEnabled()` is false.
    *
    * @param pan — the new rendered-space offset; omit to read
    * @returns the current pan when reading, this core when setting
+   *
+   * @example
+   * cy.pan({ x: 40, y: 20 });
+   * console.log(cy.pan()); // { x: 40, y: 20 }
    */
+  pan(pan: Position | undefined): Position | this;
   pan(pan?: Position): Position | this {
     if (pan === undefined) {
       return this._viewport._pan;
@@ -1444,6 +1587,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param delta — the rendered-space offset to add
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.pan({ x: 0, y: 0 });
+   * cy.panBy({ x: 10, y: 5 });
+   * console.log(cy.pan()); // { x: 10, y: 5 }
    */
   panBy(delta: Position): this {
     if (this._panningEnabled && this._viewport.panBy(delta)) {
@@ -1463,6 +1611,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param eles — the elements to fit; omit for the whole graph
    * @param padding — rendered-space padding around the box
    * @returns this core, for chaining
+   * @example
+   * cy.fit(cy.nodes(), 20);
+   * console.log(cy.zoom() > 0); // true
    */
   fit(eles?: Collection, padding: number = 0): this {
     return viewportImpl.fit(this, eles, padding) as this;
@@ -1474,6 +1625,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param eles — the elements to centre on; omit for the whole graph
    * @returns this core, for chaining
+   * @example
+   * cy.center(cy.nodes());
+   * console.log(Number.isFinite(cy.pan().x)); // true
    */
   center(eles?: Collection): this {
     return viewportImpl.center(this, eles) as this;
@@ -1493,6 +1647,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *   `center`) plus `duration`, `easing` and `complete`; `fit` beats
    *   `center` beats `panBy` beats `pan`, and `panBy` with `pan` throws
    * @returns this core, for chaining
+   * @example
+   * cy.animate({ pan: { x: 20, y: 10 }, duration: 100 });
+   * cy.stop(true);
+   * console.log(cy.pan().x); // 20
    */
   animate(opts: AnimateOptions): this {
     return viewportImpl.animate(this, opts) as this;
@@ -1505,6 +1663,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param opts — as {@link animate}; the animation does not start until
    *   `play()`
    * @returns the handle
+   *
+   * @example
+   * const handle = cy.animation({ pan: { x: 20, y: 10 }, duration: 1 });
+   * await handle.play();
+   * console.log(handle.progress()); // 1
    */
   animation(opts: AnimateOptions): AnimationHandle {
     return viewportImpl.animation(this, opts);
@@ -1516,6 +1679,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns whether a *viewport* animation (pan/zoom/fit/center) is
    *   running; element animations do not count here — those are
    *   `eles.animated()`
+   *
+   * @example
+   * console.log(cy.animated()); // false
    */
   animated(): boolean {
     return this._animations.isViewportAnimating();
@@ -1528,6 +1694,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param jumpToEnd — apply each animation's final values instead of
    * freezing the viewport where the tween reached
    * @returns this core, for chaining
+   * @example
+   * cy.animate({ pan: { x: 20, y: 10 }, duration: 100 });
+   * cy.stop(true);
+   * console.log(cy.animated()); // false
    */
   stop(jumpToEnd: boolean = false): this {
     this._animations.stopViewport(jumpToEnd);
@@ -1542,6 +1712,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @returns the visible extent in model coordinates
    * @see Core#renderedExtent for the same box in rendered coordinates
+   *
+   * @example
+   * cy.zoom(1); cy.pan({ x: 0, y: 0 });
+   * console.log(cy.extent().w); // 800
    */
   extent(): Extent {
     return this._viewport.extent();
@@ -1554,12 +1728,20 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *   the rendered-space counterpart of `extent()`, which is the same box
    *   projected into model coordinates
    * @see Core#extent for the model-coordinate form
+   *
+   * @example
+   * console.log(cy.renderedExtent().w); // 800
    */
   renderedExtent(): Extent {
     return this._viewport.renderedExtent();
   }
 
-  /** Rendered dimensions as { width, height }. */
+  /**
+   * Rendered dimensions as { width, height }.
+   *
+   * @example
+   * console.log(cy.size()); // { width: 800, height: 600 }
+   */
   size(): { width: number; height: number } {
     return { width: this.width(), height: this.height() };
   }
@@ -1569,6 +1751,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param zoom — the new minimum; omit to read
    * @returns the current minimum when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.minZoom()); // 1e-50
    */
   minZoom(zoom?: number): number | this {
     if (zoom === undefined) {
@@ -1587,6 +1772,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param zoom — the new maximum; omit to read
    * @returns the current maximum when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.maxZoom()); // 1e+50
    */
   maxZoom(zoom?: number): number | this {
     if (zoom === undefined) {
@@ -1607,6 +1795,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param min — the minimum zoom, or an object carrying both bounds
    * @param max — the maximum zoom, when `min` is a number
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.zoomRange(0.5, 4);
+   * console.log([cy.minZoom(), cy.maxZoom()]); // [0.5, 4]
    */
   zoomRange(min: number | { min?: number; max?: number }, max?: number): this {
     return viewportImpl.zoomRange(this, min, max) as this;
@@ -1618,12 +1810,23 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param opts — the `zoom` and/or `pan` to apply; omitted keys are left
    *   as they are
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.viewport({ zoom: 2, pan: { x: 40, y: 20 } });
+   * console.log(cy.zoom()); // 2
    */
   viewport(opts: { zoom?: number; pan?: Position }): this {
     return viewportImpl.viewport(this, opts) as this;
   }
 
-  /** Reset the viewport to zoom 1, pan (0, 0). */
+  /**
+   * Reset the viewport to zoom 1, pan (0, 0).
+   * @example
+   * cy.pan({ x: 40, y: 20 });
+   * cy.zoom(2);
+   * cy.reset();
+   * console.log(cy.zoom()); // 1
+   */
   reset(): this {
     return this.viewport({ zoom: 1, pan: { x: 0, y: 0 } });
   }
@@ -1682,6 +1885,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param x — rendered (CSS px) x, relative to the container
    * @param y — rendered (CSS px) y
    * @returns the element under the point, or null
+   *
+   * @example
+   * // Exact GPU picking returns null on a headless core.
+   * console.log(await cy.pick(100, 100)); // null
    */
   async pick(
     x: number,
@@ -1706,6 +1913,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns the node under the point, or null (background, an edge only, or
    * a destroyed instance)
    * @see Core#pick for edges and the full draw-order answer
+   *
+   * @example
+   * cy.zoom(1); cy.pan({ x: 0, y: 0 });
+   * console.log(cy.nodeAt(0, 0)?.id()); // 'a'
    */
   nodeAt(
     x: number,
@@ -1727,6 +1938,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * whether they are large enough to draw.
    *
    * @returns `{ nodes, edges }` for the next frame drawn, or null
+   *
+   * @example
+   * // A headless core has no rendered frame to count.
+   * console.log(await cy.viewportCounts()); // null
    */
   viewportCounts(): Promise<ViewportCounts | null> {
     return this._renderer?.viewportCounts() ?? Promise.resolve(null);
@@ -1770,6 +1985,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @returns a {@link RendererStats} snapshot, or null on a headless
    *   instance
+   *
+   * @example
+   * console.log(cy.stats()); // null
    */
   stats(): RendererStats | null {
     return this._renderer?.stats() ?? null;
@@ -1786,6 +2004,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * no observer exists or none can see the change.
    *
    * @returns this core
+   * @example
+   * // After the graph container changes size, refresh viewport dimensions.
+   * cy.resize();
+   * console.log(cy.width() > 0); // true
    */
   resize(): this {
     this._renderer?.resize();
@@ -1809,6 +2031,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param options — the v3 export options named above
    * @returns the encoded image in the requested output form
+   *
+   * @example
+   * // Use a mounted, renderer-ready core.
+   * await cy.ready;
+   * const image = await cy.png({ output: 'blob' });
+   * console.log(image.type); // image/png
    */
   png(options: ExportOptions = {}): Promise<string | Blob> {
     return exportImpl._exportImage(this, 'image/png', options);
@@ -1820,6 +2048,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param options — as {@link png}, plus `quality`
    * @returns the encoded image in the requested output form
+   *
+   * @example
+   * // Use a mounted, renderer-ready core.
+   * await cy.ready;
+   * const image = await cy.jpg({ output: 'blob' });
+   * console.log(image.type); // image/jpeg
    */
   jpg(options: ExportOptions = {}): Promise<string | Blob> {
     return exportImpl._exportImage(this, 'image/jpeg', {
@@ -1844,6 +2078,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param args — `()` for the whole object, `( key)` to read one, `( key,
    * value)` or `( patchObject)` to write
    * @returns the data object or value when reading, this core when writing
+   *
+   * @example
+   * cy.data('title', 'Example graph');
+   * console.log(cy.data('title')); // 'Example graph'
    */
   data(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
@@ -1857,6 +2095,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param names — space-separated key names; omit to clear everything
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.data('temporary', 1);
+   * cy.removeData('temporary');
+   * console.log(cy.data('temporary')); // undefined
    */
   removeData(names?: string): this {
     return graphDataImpl._objectRemove(
@@ -1878,6 +2121,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param args — `()` for the whole object, `( key)` to read one, `( key,
    * value)` or `( patchObject)` to write
    * @returns the scratch object or value when reading, this core when writing
+   *
+   * @example
+   * cy.scratch('selection', { lastId: 'a' });
+   * console.log(cy.scratch('selection').lastId); // 'a'
    */
   scratch(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
@@ -1890,6 +2137,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param names — space-separated key names; omit to clear everything
    * @returns this core, for chaining
+   *
+   * @example
+   * cy.scratch('temporary', 1);
+   * cy.removeScratch('temporary');
+   * console.log(cy.scratch('temporary')); // undefined
    */
   removeScratch(names?: string): this {
     return graphDataImpl._objectRemove(
@@ -1910,6 +2162,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.autolock()); // false
    */
   autolock(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -1932,6 +2187,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.autoungrabify()); // false
    */
   autoungrabify(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -1949,6 +2207,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.autounselectify()); // false
    */
   autounselectify(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -1969,6 +2230,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.panningEnabled()); // true
    */
   panningEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -1986,6 +2250,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.userPanningEnabled()); // true
    */
   userPanningEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -2003,6 +2270,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.zoomingEnabled()); // true
    */
   zoomingEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -2020,6 +2290,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.userZoomingEnabled()); // true
    */
   userZoomingEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -2040,6 +2313,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the setting to apply; omit to read it
    * @returns the setting, or this when setting
+   *
+   * @example
+   * console.log(cy.boxSelectionIncludesLabels()); // false
    */
   boxSelectionIncludesLabels(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -2068,6 +2344,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param mode — the mode to set; omit to read the current one
    * @returns the mode, or this when setting
    * @throws if `mode` is neither 'contain' nor 'overlap'
+   *
+   * @example
+   * console.log(cy.boxSelectionMode()); // "contain"
    */
   boxSelectionMode(mode?: BoxSelectionMode): BoxSelectionMode | this {
     if (mode === undefined) {
@@ -2090,6 +2369,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
+   *
+   * @example
+   * console.log(cy.boxSelectionEnabled()); // true
    */
   boxSelectionEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
@@ -2121,6 +2403,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param cursors — the setting to apply; omit to read the current one
    * @returns the setting, or this core when setting
+   *
+   * @example
+   * console.log(cy.pointerCursors()); // true
    */
   pointerCursors(
     cursors?: boolean | Partial<CursorMap>,
@@ -2145,6 +2430,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param type — the mode to set; omit to read the current one
    * @returns the mode, or this when setting
    * @throws if `type` is neither 'single' nor 'additive'
+   *
+   * @example
+   * console.log(cy.selectionType()); // "single"
    */
   selectionType(type?: 'single' | 'additive'): ('single' | 'additive') | this {
     if (type === undefined) {
@@ -2168,6 +2456,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param ms — the window to set; omit to read it
    * @returns the window, or this when setting
    * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.multiClickDebounceTime()); // 250
    */
   multiClickDebounceTime(ms?: number): number | this {
     if (ms === undefined) {
@@ -2195,6 +2486,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns the multiplier, or this when setting
    * @throws if `mult` is not a finite positive number (0 would freeze the
    *   zoom, so the bound is strict where the threshold setters allow 0)
+   *
+   * @example
+   * console.log(cy.wheelSensitivity()); // 1
    */
   wheelSensitivity(mult?: number): number | this {
     if (mult === undefined) {
@@ -2233,6 +2527,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param mode — the behaviour to set; omit to read it
    * @returns the behaviour, or this when setting
    * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
+   *
+   * @example
+   * console.log(cy.wheelBehavior()); // "zoom"
    */
   wheelBehavior(mode?: WheelBehavior): WheelBehavior | this {
     if (mode === undefined) {
@@ -2257,6 +2554,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
    * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.desktopTapThreshold()); // 4
    */
   desktopTapThreshold(px?: number): number | this {
     if (px === undefined) {
@@ -2281,6 +2581,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
    * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.touchTapThreshold()); // 8
    */
   touchTapThreshold(px?: number): number | this {
     if (px === undefined) {
@@ -2305,6 +2608,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param ms — the duration to set; omit to read it
    * @returns the duration, or this when setting
    * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.tapholdDuration()); // 500
    */
   tapholdDuration(ms?: number): number | this {
     if (ms === undefined) {
@@ -2343,6 +2649,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    *
    * @returns true once rendering can proceed
+   *
+   * @example
+   * console.log(cy.isReady()); // true
    */
   isReady(): boolean {
     return this._readyResolved;
@@ -2355,6 +2664,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    *
    * @returns true when running headless
+   *
+   * @example
+   * console.log(cy.headless()); // true
    */
   headless(): boolean {
     return this._container == null;
@@ -2367,6 +2679,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    *
    * @returns true
+   *
+   * @example
+   * console.log(cy.styleEnabled()); // true
    */
   styleEnabled(): boolean {
     return true;
@@ -2379,6 +2694,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    *
    * @returns true when the graph has at least one parent/child relation
+   *
+   * @example
+   * console.log(cy.hasCompoundNodes()); // false
    */
   hasCompoundNodes(): boolean {
     return this._store.hasCompounds();
@@ -2391,6 +2709,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param id — the element id
    * @returns true when the graph holds that element
+   *
+   * @example
+   * console.log(cy.hasElementWithId('a')); // true
    */
   hasElementWithId(id: string): boolean {
     return this._store.lookupCode(id) >= 0;
@@ -2407,6 +2728,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    *
    * @returns the global window, or null outside a browser
+   *
+   * @example
+   * console.log(cy.window()); // null
    */
   window(): (Window & typeof globalThis) | null {
     return GLOBAL_WINDOW;
@@ -2419,6 +2743,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns the caller's own options object, held by reference — not a copy
    * and not a defaults-resolved view, so an option the caller omitted reads
    * back absent rather than as the default in force
+   * @example
+   * console.log(cy.options().headless); // true
    */
   options(): CytoscapeOptions<NodeData, EdgeData> {
     return this._options;
@@ -2438,6 +2764,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * endpoint indexes a node in the same payload) and directly loadable —
    * derived geometry is flushed first, so parent boxes are the current ones
    * rather than whatever was last materialized
+   *
+   * @example
+   * const buffer = cy.serialize();
+   * const restored = cytoscape({ headless: true, elements: buffer });
+   * console.log(restored.nodes().length); // 3
+   * restored.destroy();
    */
   serialize(): ArrayBuffer {
     return serializeImpl.serialize(this);
@@ -2457,6 +2789,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @returns the exported graph
    * @throws if given anything but a boolean — the guard that catches an
    * attempted `json( obj)` import
+   *
+   * @example
+   * console.log(cy.json().elements.nodes.length); // 3
    */
   json(flat?: boolean): Record<string, unknown> {
     return serializeImpl.json(this, flat);
@@ -2501,6 +2836,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @throws if `options` carries `elements` (a clone's elements are this
    * instance's), on a malformed `follow`, and wherever construction throws —
    * a `container` in a build with no renderer, or without WebGPU
+   * @example
+   * const copy = cy.clone();
+   * copy.getElementById('a').data('score', 99);
+   * console.log(cy.getElementById('a').data('score')); // 1
+   * copy.destroy();
    */
   clone(options?: CloneOptions<NodeData, EdgeData>): Core<NodeData, EdgeData> {
     return cloneImpl.clone(this, options);
@@ -2509,6 +2849,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Detach the renderer: the instance becomes headless (the model is
    * CPU-canonical, so nothing is lost).  No-op when already headless.
+   * @example
+   * // Detach a rendered core without removing its graph data.
+   * cy.unmount();
+   * console.log(cy.nodes().length); // 3
    */
   unmount(): this {
     return lifecycleImpl.unmount(this) as this;
@@ -2527,6 +2871,11 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `cytoscape/headless-gpu` (a build with no renderer), or if WebGPU is
    * unavailable — mounting is the one way a headless instance can demand a
    * GPU after construction
+   *
+   * @example
+   * // container is an existing, sized HTML element.
+   * cy.mount(document.getElementById('graph'));
+   * await cy.ready;
    */
   mount(container: HTMLElement): this {
     return lifecycleImpl.mount(this, container) as this;
@@ -2549,6 +2898,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * unmounted.
    *
    * @returns the container element, or null
+   *
+   * @example
+   * console.log(cy.container()); // null
    */
   container(): HTMLElement | null {
     return this._container;
@@ -2560,6 +2912,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * without a DOM.
    *
    * @returns the viewport width in CSS px
+   *
+   * @example
+   * console.log(cy.width()); // 800
    */
   width(): number {
     return this._container != null
@@ -2572,6 +2927,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * configured `headlessHeight` (default 600).
    *
    * @returns the viewport height in CSS px
+   *
+   * @example
+   * console.log(cy.height()); // 600
    */
   height(): number {
     return this._container != null
@@ -2586,6 +2944,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * must not be used afterwards.
    *
    * @returns this core
+   * @example
+   * cy.destroy();
+   * console.log(cy.destroyed()); // true
    */
   destroy(): this {
     return lifecycleImpl.destroy(this) as this;
@@ -2595,6 +2956,10 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Whether `destroy()` has run.
    *
    * @returns true once destroyed
+   * @example
+   * console.log(cy.destroyed()); // false
+   * cy.destroy();
+   * console.log(cy.destroyed()); // true
    */
   destroyed(): boolean {
     return this._destroyed;

@@ -102,6 +102,11 @@ const FULL: CoreCaps = {
  * @returns the new core, usable synchronously — reads and writes do not wait
  * on the device, and a rendered instance additionally resolves `cy.ready`
  * @throws when `container` is given and `navigator.gpu` is missing
+ *
+ * @example
+ * const graph = cytoscape({ headless: true, elements: [{ data: { id: 'start' } }] });
+ * console.log(graph.nodes().length); // 1
+ * graph.destroy();
  */
 export default function cytoscape<
   NodeData = Untyped,

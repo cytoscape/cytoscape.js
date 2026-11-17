@@ -93,6 +93,11 @@ export interface AlgoGpu {
  *
  * Test `error instanceof cytoscape.GpuUnfitError`, or check
  * `error.name === 'GpuUnfitError'`, to distinguish this failure.
+ *
+ * @example
+ * // Catch an algorithm or layout error before choosing a CPU fallback.
+ * const isDeviceLimit = error => error instanceof cytoscape.GpuUnfitError;
+ * console.log(isDeviceLimit(new Error('application error'))); // false
  */
 export class GpuUnfitError extends Error {
   /**

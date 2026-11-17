@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 
 import {
+  generate,
   parseDoc,
   sectionTitle,
   factoryStatics,
@@ -180,5 +181,73 @@ describe('docs generator: factoryStatics', () => {
     // the worker bootstrap's __runRenderWorker__ hangs off the factory
     // too (round 86.3); underscore hooks are machinery and never publish
     expect(statics.has('__runRenderWorker__')).to.equal(false);
+  });
+});
+
+describe('typed documentation contracts', () => {
+  it('preserves multiline executable examples', () => {
+    expect(
+      parseDoc(
+        block([
+          'Summary.',
+          '@example',
+          'const value = {',
+          '  x: 1,',
+          '};',
+          'console.log(value.x); // 1',
+          '@returns the value',
+        ]),
+      ).examples,
+    ).to.deep.equal([
+      'const value = {\n  x: 1,\n};\nconsole.log(value.x); // 1',
+    ]);
+  });
+
+  it('publishes types and options for the complete canonical census', () => {
+    const members = generate().sections.flatMap((ns) =>
+      ns.sections.flatMap((group) => group.fns),
+    );
+    if (process.env.DOCS_CONTRACT_CONTROL === 'missing-type')
+      delete members[0].formats[0].args[0].type;
+    expect(members).to.have.lengthOf(352);
+    for (const member of members)
+      for (const format of member.formats) {
+        expect(format.returnType, member.name)
+          .to.be.a('string')
+          .and.not.equal('');
+        expect(format.callable, member.name).to.be.a('boolean');
+        for (const arg of format.args) {
+          expect(arg.type, `${member.name}.${arg.name}`)
+            .to.be.a('string')
+            .and.not.equal('');
+          expect(arg.optional).to.be.a('boolean');
+        }
+      }
+    const on = members.find((member) => member.name === 'cy.on');
+    expect(on.formats.map((format) => format.args.length)).to.deep.equal([
+      2, 3,
+    ]);
+    expect(on.formats.map((format) => format.returnType)).to.deep.equal([
+      'this',
+      'this',
+    ]);
+    const pan = members.find((member) => member.name === 'cy.pan');
+    expect(pan.formats.map((format) => format.returnType)).to.deep.equal([
+      'Position',
+      'this',
+      'Position | this',
+    ]);
+    expect(
+      pan.formats[1].args[0].fields.map((field) => field.name),
+    ).to.deep.equal(['x', 'y']);
+    const factory = members.find((member) => member.name === 'cytoscape');
+    expect(
+      factory.formats[0].args[0].fields.map((field) => field.name),
+    ).to.include('elements');
+    expect(
+      members
+        .find((member) => member.name === 'cy.zoom')
+        .formats[0].args[0].fields.map((field) => field.name),
+    ).to.include('level');
   });
 });

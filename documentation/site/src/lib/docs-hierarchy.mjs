@@ -184,10 +184,7 @@ export function buildHierarchy(narrative, memberPages, api) {
                 return page ? `href="/docs/${page}/#${anchor}"` : whole;
               },
             );
-            html = html.replace(
-              /<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g,
-              '',
-            );
+
             const level = ['core', 'collection'].includes(id.split('/')[0])
               ? 2
               : Math.min(4, topic.path.length + 1);
@@ -212,7 +209,7 @@ export function buildHierarchy(narrative, memberPages, api) {
     ].map((match) => ({
       depth: Number(match[1]),
       slug: encodeURIComponent(match[2]),
-      text: match[3].replace(/<[^>]+>/g, ''),
+      text: match[3].replace(/<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, ''),
     }));
     return {
       id,
@@ -251,6 +248,7 @@ export function buildHierarchy(narrative, memberPages, api) {
       return ['core', 'collection'].includes(id)
         ? {
             label: root.title,
+            collapsed: false,
             items: [
               { label: 'Overview', link: root.url },
               ...root.children.map((child) => ({

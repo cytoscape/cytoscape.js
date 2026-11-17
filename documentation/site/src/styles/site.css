@@ -301,3 +301,6 @@ code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', mon
   .graph-edges { stroke: #a1a1aa; }
   .graph-halo { stroke: #18181b; }
 }
+
+.official-logo { width: 160px; height: 48px; object-fit: contain; }
+@media (max-width: 620px) { .official-logo { width: 125px; height: 40px; } }

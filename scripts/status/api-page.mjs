@@ -69,28 +69,40 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
       : `${prefix}.${fn.name}`;
 
   const formats = (fn.formats ?? [])
-    .map((format) => {
+    .map((format, index) => {
       const args = format.args ?? [];
-      // The model records argument names, but not types, optionality or
-      // whether an argument-free member is callable (e.g. cy.ready is a
-      // property). Show the emitted parameter shape without inventing those
-      // contracts or adding parentheses to every property read.
       const name = format.name ?? sig;
       const signature =
-        args.length > 0
-          ? `${name}(${args.map((arg) => arg.name).join(', ')})`
-          : name;
-      const argList =
-        args.length > 0
-          ? `<dl class="args">${args
-              .map(
-                (a) =>
-                  `<dt><code>${esc(a.name)}</code></dt><dd>${prose(a.descr, ctx)}</dd>`,
-              )
-              .join('')}</dl>`
-          : '';
-
-      return `<div class="format"><p class="signature"><code>${esc(signature)}</code></p>${prose(format.descr, ctx)}${argList}</div>`;
+        format.callable === undefined
+          ? args.length
+            ? `${name}(${args.map((arg) => arg.name).join(', ')})`
+            : name
+          : `${name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`;
+      const type = (value) =>
+        `<code>${esc(value ?? '').replace(/\b[A-Za-z_$][\w$]*\b/g, (name) => (ctx.typeNames?.has(name) ? `<a href="/docs/notation/#type-${esc(name)}">${name}</a>` : name))}</code>`;
+      const rows = (items) =>
+        items
+          .map(
+            (arg) =>
+              `<tr><th scope="row"><code>${esc(arg.name)}</code></th><td>${type(arg.type)}</td><td>${arg.optional ? 'Optional' : 'Required'}${arg.default !== undefined ? `<br>Default: ${type(arg.default)}` : ''}</td><td>${prose(arg.descr, ctx)}</td></tr>`,
+          )
+          .join('');
+      const argList = args.length
+        ? `<div class="contract-table"><table><caption>Parameters</caption><thead><tr><th>Name</th><th>Type</th><th>Presence</th><th>Description</th></tr></thead><tbody>${rows(args)}</tbody></table></div>${args
+            .filter((arg) => arg.fields?.length)
+            .map(
+              (arg) =>
+                `<details class="option-fields"><summary>Fields of <code>${esc(arg.name)}</code></summary><div class="contract-table"><table><thead><tr><th>Field</th><th>Type</th><th>Presence</th><th>Description</th></tr></thead><tbody>${rows(arg.fields)}</tbody></table></div></details>`,
+            )
+            .join('')}`
+        : '';
+      const examples = (format.examples ?? [])
+        .map(
+          (example) =>
+            `<div class="contract-example"><p class="tag-label">Example</p>${prose(example.startsWith('```') ? example : `\`\`\`js\n${example}\n\`\`\``, ctx)}</div>`,
+        )
+        .join('');
+      return `<div class="format">${fn.formats.length > 1 ? `<p class="overload-label">${fn.formats.some((form) => !form.args?.length && form.returnType !== 'this') && fn.formats.some((form) => form.args?.length && form.returnType === 'this') && !args.length ? 'Getter' : fn.formats.some((form) => !form.args?.length && form.returnType !== 'this') && format.returnType === 'this' ? 'Setter' : `Overload ${index + 1}`}</p>` : ''}<p class="signature"><code>${esc(signature)}</code></p>${prose(format.descr, ctx)}${argList}${format.returnType ? `<div class="contract-return"><strong>Returns</strong> ${type(format.returnType)}${prose(format.returns, ctx)}</div>` : ''}${examples}</div>`;
     })
     .join('');
 
@@ -108,12 +120,14 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
       : '';
 
   return `<article class="member" id="${esc(slug)}">
-    <h3><a class="anchor" href="#${esc(slug)}" aria-hidden="true" tabindex="-1">#</a><code>${esc(sig)}</code></h3>
+    <h3><a class="anchor" href="#${esc(slug)}" aria-label="Permalink to ${esc(sig)}">#</a><code>${esc(sig)}</code></h3>
+    ${ctx.typeNames ? '<p class="example-fixture"><a href="/docs/recipes/#recipes/example-graph">Example graph and handle setup</a></p>' : ''}
     ${formats}
     ${aliases}
-    ${tag('Returns', fn.returns)}
+    ${fn.formats?.some((format) => format.returnType) ? '' : tag('Returns', fn.returns)}
     ${tag('Throws', fn.throws)}
     ${tag('See', fn.see)}
+    ${(fn.recipes ?? []).length ? `<p class="related-recipes">Task recipes: ${fn.recipes.map((recipe) => `<a href="${esc(recipe.url)}">${esc(recipe.title)}</a>`).join(', ')}</p>` : ''}
   </article>`;
 }
 

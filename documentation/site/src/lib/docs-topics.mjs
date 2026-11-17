@@ -20,7 +20,7 @@ topic(
 );
 topic(
   'notation',
-  'Notation',
+  'Notation & glossary',
   'Understand graph elements, coordinates and the data forms used throughout the API.',
 );
 children('notation', [
@@ -82,6 +82,7 @@ children('getting-started', [
     'Handle cancellation and unavailable GPU execution using the documented error types.',
   ],
 ]);
+topic('recipes', 'Task recipes', 'Combine reference methods into common application tasks.');
 topic(
   'core',
   'Core',
@@ -811,6 +812,8 @@ export const proseHomes = {
   'environments/what-the-rows-mean-in-practice': 'getting-started/environments',
   'environments/keeping-this-page-true': 'getting-started/environments',
   notation: 'notation',
+  'notation/graph-theory-basics': 'notation/elements',
+  'notation/public-type-glossary': 'notation/types-and-schemas',
   'notation/nodes-edges-and-compounds': 'notation/elements',
   'notation/model-and-rendered-coordinates': 'notation/coordinates',
   'notation/three-element-input-forms': 'notation/input-forms',
@@ -818,6 +821,12 @@ export const proseHomes = {
   'notation/what-each-form-carries': 'notation/input-forms',
   'notation/where-typing-stops': 'notation/types-and-schemas',
   'notation/json-schemas': 'notation/types-and-schemas',
+  recipes: 'recipes',
+  'recipes/example-graph': 'recipes',
+  'recipes/add-and-style-a-neighbourhood': 'recipes',
+  'recipes/trace-a-weighted-route': 'recipes',
+  'recipes/attach-and-remove-a-delegated-listener': 'recipes',
+  'recipes/save-graph-data-and-recreate-a-core': 'recipes',
   core: 'core',
   'core/construction-and-readiness': 'core/lifecycle',
   'core/loading-mutation-and-batching': 'core/graph-manipulation/mutation',

@@ -1,4 +1,28 @@
-# Notation and graph data
+# Notation & glossary
+
+## Graph theory basics
+
+A **graph** is a set of **nodes** (vertices) and **edges** connecting pairs of
+nodes. A **directed** edge runs from its source to its target; an undirected
+algorithm treats either direction as traversable. A **loop** joins a node to
+itself. **Parallel edges** share the same endpoints; a **simple graph** has
+neither loops nor parallel edges.
+
+A **neighbourhood** contains the nodes adjacent to a node. Its **degree** counts
+incident edges; in-degree and out-degree count incoming and outgoing edges.
+A **path** follows consecutive edges. A **cycle** returns to its starting node.
+A directed acyclic graph (**DAG**) has no directed cycle. A **connected component**
+is a maximal set joined by paths when direction is ignored; a **strongly
+connected component** allows directed paths in both directions between every
+pair. A **tree** is connected and has no cycles; a **forest** is a set of trees.
+
+An edge **weight** is an application-defined cost or strength. Algorithms state
+whether they read weights and what restrictions apply; the fewest-edge path
+and the least-weight path can differ. Compound parenthood is a separate
+containment relation, rather than an extra graph edge. Use
+[traversal](collection.md#traversal-layouts-and-algorithms) to inspect
+topology and the [algorithm reference](/docs/collection/algorithms/) to choose
+an operation.
 
 ## Nodes, edges and compounds
 
@@ -132,3 +156,23 @@ element definitions, mapper objects, layout options and factory options. They
 are closed where it throws: the sheet's keys, a group's property names and a
 bypass entry. Where the runtime coerces a form the declaration does not name,
 the declaration is the contract and the schema follows it.
+
+## Public type glossary
+
+Types in signatures come directly from the TypeScript source. `?` marks an
+optional argument or field; `A | B` accepts either type; `T[]` is an array;
+`Promise<T>` resolves asynchronously to `T`; `this` returns the receiver for
+chaining. A rest parameter (`...args`) accepts the tuple or list shown in its
+type. `unknown` requires narrowing before use; it is not a promise of a
+particular object shape.
+
+`Core` is one graph instance. `Collection` is an ordered set of element handles
+owned by a core, including singleton node and edge handles. `Position` is an
+`{ x, y }` coordinate pair. `BoundingBoxInput` supplies a layout rectangle; extent readers return an axis-aligned rectangle.
+`NodeData` and `EdgeData` are application-supplied data types; `Data` is the
+current collection's data view. Generic declarations preserve these types
+without changing runtime data validation.
+
+The following public option and result types are generated from the same
+source as the function contracts. Fields are shown beside the functions that
+accept options; this index gives each named type a stable link.

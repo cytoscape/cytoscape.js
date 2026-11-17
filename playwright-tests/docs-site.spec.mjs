@@ -108,6 +108,107 @@ test('Starlight search discovers individual API pages', async ({ page }) => {
   await page.screenshot({ path: '/tmp/docs-member.png' });
 });
 
+test('typed contracts have working permalinks, expanded groups and narrow tables', async ({
+  browser,
+}) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({
+      javaScriptEnabled,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto('http://127.0.0.1:3336/docs/core/viewport/');
+      const pan = page.locator('article[id="cy.pan"]');
+      await expect(pan.locator('.overload-label').first()).toHaveText('Getter');
+      await expect(pan.locator('.overload-label').nth(1)).toHaveText('Setter');
+      const permalink = pan.getByRole('link', {
+        name: 'Permalink to cy.pan',
+        exact: true,
+      });
+      await permalink.click();
+      await expect(page).toHaveURL(/#cy\.pan$/);
+      await expect(pan.locator('table').first()).toContainText('Position');
+      await expect(
+        pan.getByRole('link', { name: 'Position', exact: true }).first(),
+      ).toHaveAttribute('href', '/docs/notation/#type-Position');
+      expect(
+        await page.locator('body').evaluate((element) => element.scrollWidth),
+      ).toBeLessThanOrEqual(390);
+      await page.screenshot({
+        path: `/tmp/reference-mobile-${javaScriptEnabled ? 'js' : 'nojs'}.png`,
+      });
+      await page.goto('http://127.0.0.1:3336/docs/style/');
+      const grouped = page.locator('td').filter({ has: page.locator('br') });
+      expect(await grouped.count()).toBeGreaterThan(10);
+      await expect(grouped.first().locator('code').first()).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('native Core and Collection groups are expanded and keyboard collapsible', async ({
+  page,
+}) => {
+  await page.goto('/docs/core/viewport/');
+  for (const title of ['Core', 'Collection']) {
+    const details = page
+      .locator('nav.sidebar details')
+      .filter({ has: page.locator('summary', { hasText: title }) })
+      .first();
+    await expect(details).toHaveAttribute('open', '');
+    await details.locator('summary').press('Enter');
+    await expect(details).not.toHaveAttribute('open', '');
+    await details.locator('summary').press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+  }
+});
+
+test('browser-only source examples mount and export real images', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.addScriptTag({ path: join(ROOT, 'build/cytoscape.umd.js') });
+  const members = current.apiModel.sections.flatMap((ns) =>
+    ns.sections.flatMap((group) => group.fns),
+  );
+  const snippets = Object.fromEntries(
+    ['cy.mount', 'cy.png', 'cy.jpg'].map((name) => [
+      name,
+      members.find((member) => member.name === name).formats[0].examples[0],
+    ]),
+  );
+  const result = await page.evaluate(async (snippets) => {
+    const container = document.createElement('div');
+    container.id = 'graph';
+    container.style.cssText = 'width:400px;height:300px';
+    document.body.append(container);
+    const cy = window.cytoscape({
+      headless: true,
+      elements: [{ data: { id: 'a' } }],
+    });
+    const outputs = [];
+    const AsyncFunction = Object.getPrototypeOf(
+      async function () {},
+    ).constructor;
+    try {
+      for (const name of ['cy.mount', 'cy.png', 'cy.jpg'])
+        await new AsyncFunction('cy', 'console', snippets[name])(cy, {
+          log: (value) => outputs.push(value),
+        });
+      return { mounted: cy.container() === container, outputs };
+    } finally {
+      cy.destroy();
+      container.remove();
+    }
+  }, snippets);
+  expect(result).toEqual({
+    mounted: true,
+    outputs: ['image/png', 'image/jpeg'],
+  });
+});
+
 test('mobile static navigation works without JavaScript', async ({
   browser,
 }) => {
@@ -129,8 +230,18 @@ test('mobile static navigation works without JavaScript', async ({
     ).toBeVisible();
     expect(await page.locator('body').innerText()).toContain('Dijkstra');
     await page.screenshot({ path: '/tmp/docs-mobile-nojs.png' });
+    const overflow = await page.evaluate(() =>
+      [...document.querySelectorAll('body *')]
+        .filter((element) => element.getBoundingClientRect().right > 391)
+        .slice(-8)
+        .map(
+          (element) =>
+            `${element.tagName}.${element.className}: ${element.getBoundingClientRect().width}`,
+        ),
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
+      overflow.join('\n'),
     ).toBeLessThanOrEqual(390);
   } finally {
     await context.close();
@@ -310,7 +421,7 @@ test('native mobile navigation and heading links work with JavaScript', async ({
   await expect(sidebar).toBeVisible();
   await sidebar.locator('a[href="/docs/notation/"]').click();
   await expect(
-    page.getByRole('heading', { name: 'Notation', exact: true }),
+    page.getByRole('heading', { name: 'Notation & glossary', exact: true }),
   ).toBeVisible();
   await page.screenshot({ path: '/tmp/docs-correction-mobile.png' });
   expect(
@@ -320,12 +431,26 @@ test('native mobile navigation and heading links work with JavaScript', async ({
 
 test('every individual API page carries its complete current contract', async ({
   request,
+  page,
 }) => {
   for (const member of current.memberPages) {
     const response = await request.get(`/docs/api/${member.slug}/`);
     expect(response.ok(), member.name).toBe(true);
     const html = await response.text();
-    expect(html, member.name).toContain(member.html);
+    const comparison = await page.evaluate(
+      ({ html, expected }) => {
+        const text = (source) => {
+          const doc = new DOMParser().parseFromString(source, 'text/html');
+          const article = doc.querySelector('article.member');
+          for (const node of article.querySelectorAll('button, script, style'))
+            node.remove();
+          return article.textContent.replace(/\s+/g, ' ').trim();
+        };
+        return { actual: text(html), expected: text(expected) };
+      },
+      { html, expected: member.html },
+    );
+    expect(comparison.actual, member.name).toEqual(comparison.expected);
     expect(html).toContain(`<title>${memberTitle(member.name)}`);
     expect(html).toContain('name="description"');
   }
@@ -466,5 +591,20 @@ test('old Core and Collection guide hashes lead to current contracts', async ({
     ).toBeVisible();
   } finally {
     await context.close();
+  }
+});
+
+test('search finds a spelling alias and a task concept', async ({ page }) => {
+  for (const [query, href] of [
+    ['centre', '/docs/api/cy.center/'],
+    ['weighted route', '/docs/recipes/'],
+  ]) {
+    await page.goto('/docs/introduction/');
+    await page.getByRole('button', { name: /search/i }).click();
+    await page.getByRole('textbox').fill(query);
+    await expect(
+      page.locator(`.pagefind-ui__result-link[href="${href}"]`),
+    ).toBeVisible();
+    await page.getByRole('textbox').press('Escape');
   }
 });

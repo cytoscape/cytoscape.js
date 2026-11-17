@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
-// Docs are a static artifact with their own URL root. They need neither a
-// renderer bundle, v3 installation, nor a GPU-enabled browser fixture.
+// Docs use a static artifact with their own URL root. The three renderer-only
+// source examples also exercise the current bundle; no v3 installation is needed.
 export default defineConfig({
   testDir: '.',
   testMatch: 'docs-site.spec.mjs',
@@ -17,13 +17,24 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     channel: 'chromium',
     baseURL: 'http://127.0.0.1:3336',
+    launchOptions: {
+      args: [
+        '--enable-unsafe-webgpu',
+        '--enable-unsafe-swiftshader',
+        '--use-webgpu-adapter=swiftshader',
+        ...(process.platform === 'linux'
+          ? ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan']
+          : []),
+      ],
+    },
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run -s docs:build && npm run -s docs:serve -- -a 127.0.0.1',
+    command:
+      'npm run -s build:quiet && npm run -s docs:build && npm run -s docs:serve -- -a 127.0.0.1',
     cwd: ROOT,
     url: 'http://127.0.0.1:3336',
-    reuseExistingServer: false,
+    reuseExistingServer: process.env.DOCS_REUSE_SERVER === '1',
     timeout: 120_000,
   },
 });

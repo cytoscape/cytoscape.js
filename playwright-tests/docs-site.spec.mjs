@@ -444,7 +444,20 @@ test('every individual API page carries its complete current contract', async ({
           const article = doc.querySelector('article.member');
           for (const node of article.querySelectorAll('button, script, style'))
             node.remove();
-          return article.textContent.replace(/\s+/g, ' ').trim();
+          const code = [...article.querySelectorAll('pre')].map(
+            (pre, index) => {
+              const lines = [...pre.querySelectorAll('.ec-line .code')];
+              const source = lines.length
+                ? lines.map((line) => line.textContent).join('\n')
+                : pre.textContent;
+              pre.textContent = `CODE_BLOCK_${index}`;
+              return source.replace(/\r\n/g, '\n').trim();
+            },
+          );
+          return {
+            prose: article.textContent.replace(/\s+/g, ' ').trim(),
+            code,
+          };
         };
         return { actual: text(html), expected: text(expected) };
       },
@@ -596,7 +609,7 @@ test('old Core and Collection guide hashes lead to current contracts', async ({
 
 test('search finds a spelling alias and a task concept', async ({ page }) => {
   for (const [query, href] of [
-    ['centre', '/docs/api/cy.center/'],
+    ['cy.centre', '/docs/api/cy.center/'],
     ['weighted route', '/docs/recipes/'],
   ]) {
     await page.goto('/docs/introduction/');

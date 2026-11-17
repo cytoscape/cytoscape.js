@@ -44,11 +44,20 @@ test('the built reference contains every current API contract', async ({
 }) => {
   await page.goto('/docs/');
   const actual = await page.locator('article.member').evaluateAll((articles) =>
-    articles.map((article) => ({
-      id: article.id,
-      text: article.textContent.replace(/\s+/g, ' ').trim(),
-      formats: article.querySelectorAll('.format').length,
-    })),
+    articles.map((article) => {
+      const copy = article.cloneNode(true);
+      copy
+        .querySelectorAll('button, script, style')
+        .forEach((node) => node.remove());
+      copy
+        .querySelectorAll('.ec-line .code')
+        .forEach((line) => line.append('\n'));
+      return {
+        id: article.id,
+        text: copy.textContent.replace(/\s+/g, ' ').trim(),
+        formats: article.querySelectorAll('.format').length,
+      };
+    }),
   );
   const expected = await page.evaluate((html) => {
     const document = new DOMParser().parseFromString(html, 'text/html');
@@ -620,4 +629,178 @@ test('search finds a spelling alias and a task concept', async ({ page }) => {
     ).toBeVisible();
     await page.getByRole('textbox').press('Escape');
   }
+});
+
+test('root groups match top-level links and only children are indented', async ({
+  browser,
+}) => {
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto('http://127.0.0.1:3336/docs/introduction/');
+      if (width < 800)
+        await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      if (process.env.DOCS_SITE_BROWSER_CONTROL === 'sidebar-group-inset')
+        await page.addStyleTag({
+          content:
+            'nav.sidebar .top-level > li > details { padding: 8px !important; } nav.sidebar summary.entry-title { font-size: .75rem !important; color: #888 !important; }',
+        });
+      const measured = await page
+        .locator('nav.sidebar .top-level')
+        .evaluate((ul) => {
+          const keys = [
+            'fontFamily',
+            'fontSize',
+            'fontWeight',
+            'lineHeight',
+            'color',
+            'paddingTop',
+            'paddingRight',
+            'paddingBottom',
+            'paddingLeft',
+            'marginTop',
+            'marginRight',
+            'marginBottom',
+            'marginLeft',
+            'height',
+          ];
+          const sample = (el) => ({
+            styles: Object.fromEntries(
+              keys.map((key) => [key, getComputedStyle(el)[key]]),
+            ),
+            x: el.getBoundingClientRect().x,
+            y: el.getBoundingClientRect().y,
+          });
+          const normal = ul.querySelector(
+            ':scope > li > a[href="/docs/getting-started/"]',
+          );
+          const normalGap =
+            normal.parentElement.getBoundingClientRect().top -
+            normal.parentElement.previousElementSibling.getBoundingClientRect()
+              .bottom;
+          return {
+            normal: sample(normal),
+            normalGap,
+            groups: [...ul.querySelectorAll(':scope > li > details')].map(
+              (details) => {
+                const summary = details.querySelector('summary');
+                const li = details.parentElement;
+                return {
+                  ...sample(summary),
+                  open: details.open,
+                  label: summary.textContent.trim(),
+                  childX: details.querySelector('a').getBoundingClientRect().x,
+                  gap:
+                    li.getBoundingClientRect().top -
+                    li.previousElementSibling.getBoundingClientRect().bottom,
+                  summaryInset:
+                    summary.getBoundingClientRect().top -
+                    li.getBoundingClientRect().top,
+                };
+              },
+            ),
+          };
+        });
+      expect(measured.groups.map((group) => group.label)).toEqual([
+        'Core',
+        'Collection',
+      ]);
+      for (const group of measured.groups) {
+        expect(group.styles, `${width}px ${group.label}`).toEqual(
+          measured.normal.styles,
+        );
+        expect(group.x).toBe(measured.normal.x);
+        expect(group.gap).toBe(measured.normalGap);
+        expect(group.summaryInset).toBe(0);
+        expect(group.childX - group.x).toBe(16);
+        expect(group.open).toBe(true);
+      }
+      await expect(
+        page
+          .locator('header')
+          .getByRole('link', { name: 'GitHub', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.locator('header').getByRole('link', { name: 'npm', exact: true }),
+      ).toBeVisible();
+      await expect(
+        page
+          .locator('header')
+          .getByRole('link', { name: 'GitHub', exact: true }),
+      ).toHaveAttribute('href', 'https://github.com/cytoscape/cytoscape.js');
+      await expect(
+        page.locator('header').getByRole('link', { name: 'npm', exact: true }),
+      ).toHaveAttribute('href', 'https://www.npmjs.com/package/cytoscape');
+      await page.screenshot({
+        path: `/tmp/review-sidebar-${width === 390 ? 'mobile' : 'desktop'}.png`,
+      });
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('introduction has project context and consistent public headings across formats', async ({
+  page,
+}) => {
+  await page.goto('/docs/introduction/');
+  for (const title of [
+    'Factsheet',
+    'Who uses Cytoscape.js',
+    'About',
+    'Packages',
+    'Releases',
+    'Citation',
+    'Publications',
+    'Funding',
+    'Cytoscape Consortium',
+    'License',
+  ]) {
+    await expect(
+      page.locator('main').getByRole('heading', { name: title, exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      page.locator('starlight-toc a').filter({ hasText: title }).first(),
+    ).toHaveAttribute('href', /^#/);
+  }
+  await expect(
+    page.locator('main a[href="https://cytoscapeconsortium.org/"]'),
+  ).toHaveCount(1);
+  await expect(page.locator('main a[href="/v3/"]')).toHaveCount(1);
+  await expect(
+    page.locator('main a[href="https://pubmed.ncbi.nlm.nih.gov/26415722/"]'),
+  ).toHaveCount(3);
+  await expect(
+    page.locator('main a[href="https://pubmed.ncbi.nlm.nih.gov/36645249/"]'),
+  ).toHaveCount(1);
+  for (const [member, title] of [
+    ['ctx.cy', 'ctx.cy'],
+    ['ctx.nodes', 'ctx.nodes'],
+    ['layout.options', 'layout.options'],
+    ['cy.pan', 'cy.pan()'],
+    ['event.isDefaultPrevented', 'event.isDefaultPrevented()'],
+  ]) {
+    await page.goto(`/docs/api/${member}/`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.locator('article.member .expressive-code'),
+    ).not.toHaveCount(0);
+  }
+  await page.goto('/docs/');
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Cytoscape.js documentation',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('article.member')).toHaveCount(352);
+  expect(
+    await page.locator('article.member .expressive-code').count(),
+  ).toBeGreaterThanOrEqual(352);
 });

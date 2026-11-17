@@ -12,7 +12,12 @@ import {
 import { esc } from '../../../../scripts/theme.mjs';
 import { buildHierarchy } from './docs-hierarchy.mjs';
 
-export function memberTitle(name) {
+export function memberTitle(name, callable) {
+  if (callable === undefined) {
+    const member = cached?.apiModel?.sections.flatMap(ns => ns.sections.flatMap(group => group.fns)).find(member => member.name === name);
+    callable = member?.formats[0]?.callable;
+  }
+  if (callable !== undefined) return callable ? `${name}()` : name;
   return /^(?:event\.(?!preventDefault$|isDefaultPrevented$|stopPropagation$|isPropagationStopped$)|cy\.ready$|eles\.length$|cytoscape\.(?:CancelledError|GpuUnfitError)$)/.test(
     name,
   )
@@ -58,6 +63,7 @@ function sourceRevision(root) {
 /** Map authored source links into the continuous document or repository. */
 function linkFor(href, source, sha) {
   if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) return null;
+  if (href.startsWith('/')) return href;
 
   const [path, fragment] = href.split('#', 2);
   const target =
@@ -159,7 +165,7 @@ function apiDocument(model, root, sha) {
       toc.push({ depth: 3, text: group.name, slug: groupId });
       for (const fn of group.fns) {
         memberIds.set(slugify(`${ns.prefix}-${fn.name}`, slugs), fn.name);
-        const title = memberTitle(fn.name);
+        const title = memberTitle(fn.name, fn.formats[0]?.callable);
         toc.push({ depth: 4, text: title, slug: fn.name });
         const unique = [];
         for (const alias of fn.pureAliases ?? []) {
@@ -194,7 +200,7 @@ function apiDocument(model, root, sha) {
         /class="format"/g,
         () => `class="format" id="${esc(id)}-format-${++format}"`,
       );
-      const display = memberTitle(id);
+      const display = memberTitle(id, model.sections.flatMap(ns => ns.sections.flatMap(group => group.fns)).find(fn => fn.name === id)?.formats[0]?.callable);
       const titled = contract.replace(
         /(<h3[^>]*>)([\s\S]*?)(<\/h3>)/,
         (_, open, text, close) =>

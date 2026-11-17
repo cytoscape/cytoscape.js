@@ -43,3 +43,32 @@ nav.sidebar { display: block; }
 
 .sl-markdown-content pre { max-width: 100%; overflow-x: auto; }
 .sl-markdown-content :is(.member, .format, .expressive-code) { min-width: 0; max-width: 100%; }
+
+/* Top-level groups use the same row as links. Only their caret and child
+   disclosure differ; all indentation belongs to the child container. */
+nav.sidebar .top-level > li > details.container-sidebar-entry {
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+nav.sidebar .top-level > li > a.entry-link,
+nav.sidebar .top-level > li > details > summary.entry-title {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  padding: calc(var(--spacing) * 2);
+  color: var(--foreground);
+  font-size: .8rem;
+  font-weight: 500;
+  line-height: 1.5;
+  border-radius: calc(var(--radius) * .8);
+}
+nav.sidebar .top-level > li > details > summary.entry-title {
+  justify-content: space-between;
+}
+nav.sidebar .top-level > li > details > .accordion-content {
+  padding-inline-start: 1rem;
+}

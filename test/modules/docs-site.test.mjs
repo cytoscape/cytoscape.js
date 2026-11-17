@@ -444,3 +444,42 @@ describe('the documentation site model', () => {
     }
   });
 });
+
+describe('reviewed introduction and complete reference presentation', () => {
+  it('keeps project context in one introduction with sourced links', () => {
+    const intro = site.guides.find((guide) => guide.id === 'introduction');
+    for (const id of [
+      'factsheet',
+      'who-uses-cytoscapejs',
+      'about',
+      'packages',
+      'releases',
+      'citation',
+      'publications',
+      'funding',
+      'cytoscape-consortium',
+      'license',
+    ])
+      expect(ids(intro.html)).to.include(`intro/${id}`);
+    expect(links(intro.html)).to.include('/v3/');
+    expect(links(intro.html)).to.include('https://cytoscapeconsortium.org/');
+    expect(links(intro.html)).to.include(
+      'https://pubmed.ncbi.nlm.nih.gov/26415722/',
+    );
+    expect(links(intro.html)).to.include(
+      'https://pubmed.ncbi.nlm.nih.gov/36645249/',
+    );
+    expect(intro.html).to.contain('historical');
+  });
+  it('uses actual callability for every member heading', () => {
+    for (const member of members) {
+      const page = site.memberPages.find((page) => page.name === member.name);
+      const title = member.formats[0].callable
+        ? `${member.name}()`
+        : member.name;
+      expect(page.html, member.name).to.contain(`<code>${title}</code>`);
+    }
+    const recipes = site.guides.find((guide) => guide.id === 'recipes');
+    expect(links(recipes.html)).to.include('/docs/api/cy.add/');
+  });
+});

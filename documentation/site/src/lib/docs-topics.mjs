@@ -803,6 +803,17 @@ export function validateExplicitMembers(names) {
 // fragments fail the build, so new prose cannot silently disappear.
 export const proseHomes = {
   intro: 'introduction',
+  'intro/factsheet': 'introduction',
+  'intro/who-uses-cytoscapejs': 'introduction',
+  'intro/about': 'introduction',
+  'intro/packages': 'introduction',
+  'intro/releases': 'introduction',
+  'intro/citation': 'introduction',
+  'intro/publications': 'introduction',
+  'intro/funding': 'introduction',
+  'intro/cytoscape-consortium': 'introduction',
+  'intro/license': 'introduction',
+
   'getting-started': 'getting-started',
   'getting-started/package-and-runtime': 'getting-started/package',
   'getting-started/first-graph-and-readiness': 'getting-started/first-graph',

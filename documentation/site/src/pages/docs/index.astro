@@ -7,7 +7,7 @@ const { topics, api } = getDocsModel();
 const articles = new Map([...api.html.matchAll(/<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g)].map(([html, name]) => [name, html]));
 const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth: 2, slug: topic.anchor, text: topic.title }));
 ---
-<StarlightPage frontmatter={{ title: 'Cytoscape.js v4 documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js v4.' }} headings={headings}>
+<StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js v4.' }} headings={headings}>
   <p>v4 preview · Continuous reference. This reference follows the current implementation. Provisional directions are marked. For v3, use the <a href="/v3/">archive</a>.</p>
   <DocsBrowse continuous />
   <p><a href="/docs/introduction/">Browse focused topic pages</a> · <a href="/docs/api/">Alphabetical API index</a></p>
@@ -22,7 +22,7 @@ const headings = topics.filter((topic) => !topic.parent).map((topic) => ({ depth
       {topic.parent && <p class="topic-location">{topic.path.map((part) => part.title).join(' › ')}</p>}
       <p>{topic.overview}</p>
       {topic.fragments.map((fragment) => <DocsContent html={fragment.html} />)}
-      {topic.members.map((name) => <div set:html={articles.get(name)} />)}
+      {topic.members.map((name) => <DocsContent html={articles.get(name)} />)}
     </section>;
   })}
   </div>

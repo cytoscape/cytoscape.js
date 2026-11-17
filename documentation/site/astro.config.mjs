@@ -26,6 +26,10 @@ export default defineConfig({
         src: '../../v3/documentation/img/cytoscape-logo.svg',
         alt: 'Cytoscape.js',
       },
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/cytoscape/cytoscape.js' },
+        { icon: 'npm', label: 'npm', href: 'https://www.npmjs.com/package/cytoscape' },
+      ],
       sidebar: getDocsModel().sidebar,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 4 },
     }),

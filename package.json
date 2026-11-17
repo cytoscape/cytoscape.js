@@ -189,7 +189,7 @@
     "test:runtimes:workerd:run:quiet": "node scripts/quiet-run.mjs node test/runtimes/workerd.mjs",
     "docs:api": "node scripts/docs-generate.mjs --out build/docs/api.json",
     "docs:build": "node scripts/docs-build.mjs",
-    "docs:serve": "http-server site -p 3336 -s -c -1",
+    "docs:serve": "http-server site -a 0.0.0.0 -p 3336 -s -c -1",
     "test:docs": "playwright test --config=playwright-tests/docs.config.mjs",
     "test:docs:quiet": "playwright test --config=playwright-tests/docs.config.mjs --reporter=./playwright-tests/quiet-reporter.mjs",
     "test:modules:debug": "node --import tsx --import ./test/node-test-setup.mjs --inspect-brk --test --test-concurrency=1 \"test/modules/*.test.mjs\"",

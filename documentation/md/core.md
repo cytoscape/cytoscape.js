@@ -104,8 +104,7 @@ binary wire representation.
 Rendered `png()` and `jpg()` exports are
 asynchronous GPU readbacks and reject on a headless core. [Image export](exports.md)
 describes output encodings, viewport versus full-graph bounds, scaling and
-format-specific backgrounds. Planned SVG export is documented separately as
-provisional and is not a current method.
+format-specific backgrounds. SVG export is unavailable.
 
 ## Independent views
 
@@ -116,7 +115,7 @@ interaction state. Selection and hover do not become linked automatically;
 an application that needs linked brushing should connect the two cores'
 events. Scratch and active animations/layouts are not copied.
 
-See the generated API reference for exact overloads and errors. The
+See the API reference for parameters, return values and errors. The
 [notation](notation.md) page distinguishes JSON, columnar and wire forms; the
 [getting-started](getting-started.md) page distinguishes rendered and headless
 entries.

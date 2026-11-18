@@ -16,7 +16,7 @@ function children(parent, entries) {
 topic(
   'introduction',
   'Introduction',
-  'Learn what the current preview provides and where its supported contracts end.',
+  'Explore graph modelling, analysis and interactive visualisation.',
 );
 topic(
   'notation',
@@ -47,7 +47,7 @@ children('notation', [
   [
     'types-and-schemas',
     'Type boundaries and JSON schemas',
-    'Use type declarations and schemas within their documented boundaries.',
+    'Type your graph data and validate saved configurations.',
   ],
 ]);
 topic(
@@ -74,7 +74,7 @@ children('getting-started', [
   [
     'environments',
     'Supported environments',
-    'Check measured runtime support and its practical limits.',
+    'Choose a supported runtime for rendering or headless analysis.',
   ],
   [
     'errors',
@@ -464,7 +464,7 @@ children('events/object', [
   [
     'propagation',
     'Propagation and browser defaults',
-    'Control bubbling and browser defaults; gesture gates control graph interactions.',
+    'Control bubbling and browser defaults; gesture options control graph interactions.',
   ],
 ]);
 topic(
@@ -609,7 +609,7 @@ children('performance', [
   [
     'scale',
     'Scale limits',
-    'Check measured limits rather than inferring unlimited scale.',
+    'Plan graph sizes around rendering and device limits.',
   ],
   [
     'diagnostics',
@@ -619,34 +619,34 @@ children('performance', [
 ]);
 topic(
   'provisional',
-  'Provisional directions',
-  'These are design directions, outside the supported callable API.',
+  'Feature availability',
+  'Check which features are available and find alternatives for unsupported operations.',
 );
 children('provisional', [
   [
     'membership',
     'Overlapping membership',
-    'Proposed overlapping membership; not a callable contract.',
+    'Use compound parents for single-parent containment.',
   ],
   [
     'annotations',
     'Annotations and editing',
-    'Proposed editing and annotation directions.',
+    'Use labels and compound nodes, with application-owned editing controls.',
   ],
   [
     'rendering',
-    'Rendering and style proposals',
-    'Proposed rendering and style directions.',
+    'Rendering and styles',
+    'Find supported styles and edge routes.',
   ],
   [
     'export',
     'Layout assessment and export',
-    'Proposed layout assessment and export directions, including SVG.',
+    'Wait for layouts and export images as PNG or JPEG.',
   ],
   [
     'runtime',
     'Runtime scope',
-    'Proposed runtime scope and unresolved details.',
+    'Find supported runtimes and package installation instructions.',
   ],
 ]);
 topic(
@@ -821,8 +821,7 @@ export const proseHomes = {
   'getting-started/layout-and-size': 'getting-started/layout-size',
   environments: 'getting-started/environments',
   'environments/requirements-and-support': 'getting-started/environments',
-  'environments/what-the-rows-mean-in-practice': 'getting-started/environments',
-  'environments/keeping-this-page-true': 'getting-started/environments',
+  'environments/choosing-a-runtime': 'getting-started/environments',
   notation: 'notation',
   'notation/graph-theory-basics': 'notation/elements',
   'notation/public-type-glossary': 'notation/types-and-schemas',
@@ -933,7 +932,7 @@ export const proseHomes = {
   provisional: 'provisional',
   'provisional/overlapping-membership': 'provisional/membership',
   'provisional/annotations-and-editing': 'provisional/annotations',
-  'provisional/rendering-and-style-proposals': 'provisional/rendering',
+  'provisional/rendering-and-styles': 'provisional/rendering',
   'provisional/layout-assessment-and-export': 'provisional/export',
   'provisional/runtime-scope': 'provisional/runtime',
 };

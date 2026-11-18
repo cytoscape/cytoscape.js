@@ -327,8 +327,9 @@ export function getDocsModel() {
   for (const page of narrative) {
     legacyHashMap[page.id] = `/docs/#${page.id}`;
     if (page.id === 'intro') legacyHashMap.introduction = '/docs/#intro';
-    for (const heading of page.headings)
-      legacyHashMap[heading.id] = `/docs/#${heading.id}`;
+    // Include retained anchors when a heading has been renamed or removed.
+    for (const [, id] of page.html.matchAll(/\bid="([^"]+)"/g))
+      legacyHashMap[id] = `/docs/#${id}`;
   }
   for (const entry of api.toc)
     legacyHashMap[entry.slug] = `/docs/#${entry.slug}`;

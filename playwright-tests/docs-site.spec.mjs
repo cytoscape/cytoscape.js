@@ -91,7 +91,7 @@ test('the complete reference remains readable without JavaScript', async ({
     await page.locator('[id="cy.on"]').scrollIntoViewIfNeeded();
     await expect(page.locator('[id="cy.on"]')).toBeVisible();
     expect(await page.locator('body').innerText()).toContain(
-      'TODO_PROVISIONAL',
+      'SVG export and export resource-warning reports are not available',
     );
     expect(await page.locator('[id="cy.addListener"]').count()).toBe(1);
   } finally {

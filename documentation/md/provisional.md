@@ -1,50 +1,49 @@
-# Provisional directions and open contracts
+# Feature availability
 
-The features below are being considered for future versions. They are not
-available APIs. Use the current method reference when building an application;
-these proposals do not add methods or options to existing APIs.
+Use this page to check features that differ from other graph libraries or
+are not available in this version. Use the API reference for supported
+methods and options.
 
 ## Overlapping membership
 
-**TODO_PROVISIONAL — Not implemented.** A node currently has at most one
-compound parent. Overlapping membership would allow a separate relation
-between an element and multiple groups. Its data model, numeric rules,
-query methods and persistence format are still open.
+A node can have at most one compound parent. To represent membership in
+multiple groups, store group identifiers in application data or model the
+memberships as edges. They do not create additional compound parents.
 
 ## Annotations and editing
 
-**TODO_PROVISIONAL — Not implemented.** Labels and compound nodes are
-available today, but there is no separate annotation collection or general
-editing API. Proposed annotations include leaders, background regions,
-dividers and composite legends. Ownership, placement and import/export
-contracts have not been defined.
+Use node labels and compound nodes to describe parts of a graph. There is no
+separate annotation collection for leaders, background regions, dividers or
+legends. Build editing controls and legends in your application.
 
-## Rendering and style proposals
+<span id="rendering-and-style-proposals"></span>
 
-**TODO_PROVISIONAL — Not implemented.** Additional label corner styling,
-font registration and CJK line breaking are under consideration. Use the
-[style property reference](style-properties.md) for accepted property names,
-values and limits.
+## Rendering and styles
 
-**TODO_PROVISIONAL — Not implemented.** Persistent edge bundles require
-further design. Current edge routing options remain available independently
-of this proposal.
+Use the [style property reference](style-properties.md) for supported label,
+font and line-breaking options. Additional label corner styling and CJK line
+breaking are not available.
+
+Load page fonts with CSS `@font-face` and select the family with the stylesheet
+`font-family` property. When using `renderer: { worker: true }`, supply font
+faces through `renderer.fonts`; the worker does not inherit the page's font
+registrations.
+
+Persistent edge bundles are not supported. Choose from the available
+[edge routes](style-properties.md#edge-routes-and-endpoints) to draw edges.
 
 ## Layout assessment and export
 
-**TODO_PROVISIONAL — Not implemented.** Layout assessment would report
-constraint violations and distinguish unsupported or unassessed constraints.
-Current layouts expose completion through `promise()` and `layoutstop`;
-completion alone does not supply an assessment report.
+Await a layout's `promise()` or listen for `layoutstop` to know when it has
+finished. Completion does not include a constraint assessment report.
 
-**TODO_PROVISIONAL — Not implemented.** SVG export and resource warnings
-are proposed. Current image export supports PNG and JPEG only. Proposed SVG
-options, output envelopes and font callbacks are not accepted by `png()` or
-`jpg()`.
+Image export supports PNG and JPEG. SVG export and export resource-warning
+reports are not available. See [Image export](exports.md) for the supported
+options.
 
 ## Runtime scope
 
-Use [Supported environments](environments.md) for current runtime support.
-Bun supports headless graph work; this does not imply WebGPU or browser
-rendering support in Bun. Deno is outside the documented support scope. A public npm
-release is planned; no public preview package is available yet.
+See [Supported environments](environments.md) for runtime requirements.
+Bun supports headless graph work without WebGPU or browser rendering. Deno
+is not supported. To try this unreleased version, follow the local build
+instructions in [Getting started](getting-started.md).

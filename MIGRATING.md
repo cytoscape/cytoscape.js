@@ -1,14 +1,9 @@
 # Migrating from Cytoscape.js 3 to 4
 
-v4 is a deliberate break, not an incremental release. The model is columnar
-(typed-array columns, stable slots) and the renderer is WebGPU, and several
-v3 APIs were removed rather than reimplemented — because keeping them would
-have blocked the design, or because v4 has one name for the concept where v3
-had two.
-
-This guide is the porting reference: what changed, what it changed *to*, and
-what has no replacement. Every property and default named here was
-**measured against the running library** rather than transcribed.
+Cytoscape.js 4 changes how applications query, style and render graphs.
+Rendering requires WebGPU, selector strings become query objects or
+predicates, and some v3 APIs have no replacement. This guide shows how to
+update a v3 application and which behaviour to re-check after porting.
 
 > **v4 is not released yet.** For production use `cytoscape@3` and
 > [js.cytoscape.org](https://js.cytoscape.org).
@@ -37,20 +32,21 @@ synchronously when `navigator.gpu` is missing, and `cy.ready` rejects when no
 adapter can be acquired. There is no canvas fallback — v4's renderer is a
 WebGPU pipeline, not a mode of v3's.
 
-**Headless requires nothing.** Omit `container` and the whole model, style
-engine, layouts and algorithms run in Node. Every v4 API except image export
-works headless, which is also how the test suite runs.
+**Use headless mode for analysis without a canvas.** Omit `container` to use
+the graph model, styles, CPU layouts and algorithms in Node or another
+[supported runtime](documentation/md/environments.md). Rendering, image export
+and GPU execution have additional requirements.
 
-**Pick the entry for the job** (round 131). The package ships three builds;
-each is a single file with its own declaration, and each is exact — it
-carries nothing of the tiers above it:
+**Pick the entry for the job.** The package ships three builds;
+each has TypeScript declarations. Choose according to whether your application
+needs rendering, GPU compute or CPU-only analysis:
 
 ```js
 // everything: the WebGPU renderer, the pointer, the GPU executors (browsers)
 import cytoscape from 'cytoscape';
 
 // headless and CPU-only: CI, Node services, edge isolates (a Cloudflare
-// Worker) — no renderer, no WebGPU code; ~525 KB minified against ~893 KB
+// Worker) — no renderer or WebGPU code
 import cytoscape from 'cytoscape/headless';
 
 // headless with the GPU executors: compute-only hosts with WebGPU —
@@ -106,20 +102,18 @@ cy.on( 'tap', ele => ele.isNode(), handler );   // predicate delegation
 - **Predicates** are plain functions and cover everything richer. In `off()`
   they compare by identity, so removing a delegated handler takes the same
   `( events, predicate, handler )` triple that added it.
-- **`cy.$()` works — over the new forms** (round 64): it is a plain
+- **`cy.$()` works — over the new forms**: it is a plain
   alias of `cy.filter()`, so `cy.$( { selected: true } )` and
   `cy.$( ele => … )` do what you expect, while `cy.$( 'node' )` still
   throws with the replacement named.  `cy.$id()` /
   `cy.getElementById()` / `cy.byId()` is the id lookup.
 - **`cy.collection()` takes no arguments** and throws if given any —
-  v3's `collection( eles )` building form is not ported (it used to
-  return the empty collection *silently* in v4).  Build with
+  v3's `collection( eles )` building form is not supported. Build with
   `union()` over the empty accumulator, or query with `cy.$( query )`.
 
 Passing a selector string anywhere throws with the replacement named — at the
 query compiler, at the twelve collection methods that take another collection,
-and at event delegation. It is a loud failure by design; before round 29.3
-some of these were silent.
+and at event delegation. Replace selectors at each call site.
 
 ### 2. There are no classes
 
@@ -146,7 +140,7 @@ channels that depend on the written key.
 The commonest class in v3 apps — the hover highlight, a `.faded` class on
 everything outside the hovered neighbourhood — is not a class or a data write
 in v4 but one call, because writing every element on each hover does not
-scale (round 102 measured 2.9 s per hover change on a 484k-element graph):
+scale well on large graphs:
 
 ```js
 // v3
@@ -238,12 +232,10 @@ meaning has no v4 spelling), `:loop` / `:simple`, and `:visible` / `:hidden` /
 would be circular. `:animated`, `:backgrounding`, `:removed` and `:inside`
 have no styling form either.
 
-A style group written as a function **throws**, naming mappers as the
-replacement. That is worth knowing precisely, because before round 29.3 it
-was silently ignored: a v3 sheet ported wholesale produced an unstyled graph
-and no error at all.
+A style group written as a function **throws**. Replace it with a group
+object whose properties use constants or declarative mappers.
 
-The per-element bypass **works, spelled as in v3** (round 63):
+The per-element bypass **works, spelled as in v3**:
 `ele.style( name, value )`, the object form and `removeStyle( name? )`
 set and clear id-keyed constants that beat every sheet rule.  Two
 differences from v3 worth knowing while porting: the canonical form is
@@ -286,9 +278,8 @@ plus promises.
 `eles.animate()` is **one** animation over the elements, where v3 made one
 per element: `node.stop()` on one of them stops the whole animation, and so
 does an overlapping animation started on one of them.  An animated layout's
-tween is the exception (round 144): it is one animation too — one GPU
-registration for the whole layout — but its nodes stay individually
-addressable as v3's per-node tweens were.  `node.stop()`, a new position
+tween is the exception: its nodes stay individually addressable as v3's
+per-node tweens were.  `node.stop()`, a new position
 animation on the node, `lock()` and `remove()` detach that node alone and the
 rest of the tween runs on.  Two answers differ from v3: a node locked
 mid-tween holds where it got to and `unlock()` does not resume it (v3's step
@@ -369,9 +360,8 @@ v3 registers **291** property names (properties plus aliases). v4 accepts
 rejections, 96 are v3's numbered `pie-N-*` / `stripe-N-*` props, which became
 one `chart` family. The remaining 31 are the table below.
 
-*(Measured against both libraries, not transcribed. A rejected property name
-throws at `cy.style()` with "The style property 'x' is unsupported"; v4 never
-ignores one silently.)*
+A rejected property name throws at `cy.style()` with
+"The style property 'x' is unsupported".
 
 | v3 property | v4 |
 | --- | --- |
@@ -408,15 +398,14 @@ axes in the application.
 
 Also renamed or re-scoped without being rejected:
 
-- **Gradients port whole** (the requests in #2091, #3407 and #2207): v3's
+- **Gradients keep their property names**: v3's
   `background-fill` (`solid | linear-gradient | radial-gradient`) with
   `background-gradient-stop-colors`/`-stop-positions`/`-direction`, and
   `line-fill` with `line-gradient-stop-colors`/`-stop-positions`, keep
   their names and values.  What changes: at most **5 stops** an element,
   and stop lists are **constants-only** (the fill kind and direction take
-  mappers); stops interpolate in sRGB, as v3's canvas does.  A
-  whole-scene gradient costs ~1% of frame time on the GPU (round 76.1).
-- **`padding-left`/`-right`/`-top`/`-bottom` port** (round 85.4) — in the
+  mappers); stops interpolate in sRGB, as v3's canvas does.
+- **`padding-left`/`-right`/`-top`/`-bottom` port** — in the
   `parents` sheet group only, constants only, each a number of px or `'N%'`
   resolved per `padding-relative-to`; an unset side takes the uniform
   `padding`. Naming one in a `nodes` or `edges` block throws the group rule
@@ -469,9 +458,7 @@ against a list. Port event names **from the vocabulary**, not by trying them.
 
 **There are no namespaces.** A type is matched whole, so `'tap.ns'` is one
 literal name that `emit( 'tap' )` does not reach and `off( 'tap.ns' )`
-removes on its own. (v4 inherited v3's namespace semantics by accident until
-round 41 gave it its own emitter; if you tested against an older v4 build,
-re-check.)
+removes on its own. Register and remove each literal name separately.
 
 **`event.preventDefault()` is browser-level only, by design.** `originalEvent`
 is populated, so the call reaches the browser's default — but no v4 code reads
@@ -479,7 +466,7 @@ is populated, so the call reaches the browser's default — but no v4 code reads
 starting. Gesture defaults are controlled by the explicit toggles
 (`autounselectify`, `autoungrabify`, `boxSelectionEnabled`,
 `userPanningEnabled`, …, and per-element `ungrabify()`/`unselectify()`)
-instead; this is the decided contract, not a gap.
+instead.
 
 **Bubbling** works as in v3 for compounds: origin → ancestors → core, with
 `event.target` the originator and `stopPropagation()` (or returning `false`)
@@ -502,16 +489,16 @@ app trips on after everything else works.
 | Position precision | Float64 | **Float32** (~7 significant digits) |
 | `bezier` bundling | same | same — a *lone* edge under `curve-style: bezier` still renders straight; only parallel edges fan |
 | Colour animation | per-channel sRGB | **OKLab**, matching colour mappers |
-| Edge `overlay-padding` / `underlay-padding` | the band is `2 × padding` wide — a padding under half the line width draws a halo narrower than the line, i.e. hidden | **`width + 2 × padding`**, the edge's own extent plus the padding, as the node overlay reads it — so the halo always shows.  A deliberate deviation (, kept at the eleventh design sitting); to match a v3 sheet's band, set v4's padding to v3's minus half the edge width.  The ends, corners and reach are v3's since round 88: round caps, round joins that blend once, and an overlay that reaches over a hollow head |
+| Edge `overlay-padding` / `underlay-padding` | the band is `2 × padding` wide — a padding under half the line width draws a halo narrower than the line, i.e. hidden | **`width + 2 × padding`**, the edge's own extent plus the padding, as the node overlay reads it — so the halo always shows.  To match a v3 sheet's band, set v4's padding to v3's minus half the edge width.  The ends, corners and reach match v3: round caps, round joins that blend once, and an overlay that reaches over a hollow head |
 | `border-style: double` under an edge | erases to the page (destination-out) | the stripe shows whatever the scene drew beneath the node — an edge passing under the border shows through the gap where v3 punches to the background |
-| Label box (`text-background-*`, `text-border-*`) | the border strokes even with `text-background-opacity: 0`; a `round-rectangle` box has a 2 px corner; the box's width is the text's measured width rounded up | the box draws only when **`text-background-opacity` > 0** (give a border-only box an opaque-enough background, or match the page colour); the round box keeps v4's auto radius (min(w, h) / 4, at most 8 px); the width is not rounded, so a box can be up to 1 px narrower.  The border's placement, its dash patterns and `double` are v3's (round 76.3) |
+| Label box (`text-background-*`, `text-border-*`) | the border strokes even with `text-background-opacity: 0`; a `round-rectangle` box has a 2 px corner; the box's width is the text's measured width rounded up | the box draws only when **`text-background-opacity` > 0** (give a border-only box an opaque-enough background, or match the page colour); the round box keeps v4's auto radius (min(w, h) / 4, at most 8 px); the width is not rounded, so a box can be up to 1 px narrower.  The border's placement, its dash patterns and `double` are v3's |
 | `spring()` easing | `spring( tension, friction )` | **`spring( bounce )`** — one number; 0 is critically damped |
 | Custom easing functions | accepted | **throw.** A closure cannot cross to the GPU; `cubic-bezier()` and `linear()` cover any drawable curve |
 | Label bounding boxes | opt-in | **`boundingBox()` includes labels by default**; opt out with `{ includeLabels: false }` |
-| `breadthfirst` without a `boundingBox` | spread over `cy.extent()` in model coordinates, so the drawing scaled with the zoom at the moment it ran | **spread over the viewport in pixels** (round 125.4), as grid, circle, concentric and radial are; identical at zoom 1 |
-| Arrow sizing | `max( (13.37w)^0.9, 29 )` | the same formula, ported in round 27.3 — earlier v4 builds differed |
-| `triangle-cross` arrowhead | accepted as a separate edge-width bar | **throws as an unsupported arrow shape** since round 146; migrate to `triangle-tee`, whose bar uses `max(0.1 × arrowSize, edgeWidth)` and keeps its front at `-0.4 × arrowSize` |
-| Hollow `triangle-tee` / `circle-triangle` end arrows | component outlines | supported since round 146; their parts are outlined independently and coverage is combined once |
+| `breadthfirst` without a `boundingBox` | spread over `cy.extent()` in model coordinates, so the drawing scaled with the zoom at the moment it ran | **spread over the viewport in pixels**, as grid, circle, concentric and radial are; identical at zoom 1 |
+| Arrow sizing | `max( (13.37w)^0.9, 29 )` | the same formula |
+| `triangle-cross` arrowhead | accepted as a separate edge-width bar | **throws as an unsupported arrow shape**; migrate to `triangle-tee`, whose bar uses `max(0.1 × arrowSize, edgeWidth)` and keeps its front at `-0.4 × arrowSize` |
+| Hollow `triangle-tee` / `circle-triangle` end arrows | component outlines | supported; their parts are outlined independently and coverage is combined once |
 | `outerWidth()` with a border | includes the miter overshoot | plain border-inclusive `outerHalf`, so parent boxes can sit sub-pixel smaller |
 | Compound auto-sizing | can include labels | reads child **body** extents by default; `compound-sizing-wrt-labels: 'include'` adds their labels |
 | `:selected` / `:parent:selected` | default-sheet blocks any later block beats | the same rule, as a `{ when: { selected: true } }` condition in v4's default stylesheet — so naming `background-color` yourself still replaces it, exactly as in v3 |
@@ -519,25 +506,25 @@ app trips on after everything else works.
 | The expensive whole-graph algorithms | synchronous | **async** — `pageRank`, `floydWarshall`, `betweennessCentrality`, `closenessCentralityNormalized`, `markovClustering`, `affinityPropagation`, `kMeans`, `kMedoids`, `fuzzyCMeans` and `hierarchicalClustering` return promises; `await` the call, then use the result exactly as in v3 |
 | `pageRank`'s `dampingFactor` | d, applied to the teleport only — it behaved as α = 1/(2 − d); default 0.8 | **the textbook α**, as NetworkX's `alpha`; default **0.85**.  Ranks differ; pass `1 / (2 − d)` to reproduce a v3 run.  Outside (0, 1] throws |
 | `bellmanFord`, undirected, with a negative edge | no negative cycle — it never relaxed back over the edge that reached a node | **`hasNegativeWeightCycle: true`**: the edge walked both ways is a 2-node cycle, as in NetworkX.  Distances are then unbounded; positive-weight and directed runs are unchanged |
-| Undirected `betweennessCentrality` | counts each pair twice, so path a–b–c gives 2 for b | **counts each pair once** (round 150, #3543), as NetworkX and igraph do: a v3 score is twice v4's.  Directed scores and `betweennessNormalized` are unchanged |
-| `pageRank` on an undirected graph | always follows source → target, so ranks depend on how each edge is stored | **undirected by default** (round 150): each edge is walked both ways, as in NetworkX and igraph.  Ranks differ; pass `directed: true` to reproduce a v3 run |
-| Classic closeness (`harmonic: false`) | 1/Σd, and 0 for every node once any node is unreachable | **(n − 1)/Σd**, with the Wasserman–Faust correction on a disconnected graph (round 150), as NetworkX's default.  On a connected graph, divide by n − 1 to reproduce a v3 score.  The harmonic default is unchanged |
-| `hierarchicalClustering` `threshold` | merges while the closest pair is strictly under it | **merges at exactly `threshold` too** (round 150), as SciPy's `fcluster` and R's `cutree`.  Results differ only when a merge distance equals the threshold, which is common on integer attributes |
-| `markovClustering` `maxIterations` | default 20 | **default 100** (round 150), as Python `markov_clustering` and R `MCL`.  Runs that converged sooner are unchanged; pass `maxIterations: 20` for the old cap |
-| A graph larger than the GPU can hold | grows until the browser runs out of memory | **`cy.add()` throws `cytoscape.GpuUnfitError`** (round 138) when the mounted renderer's device could not bind or dispatch over the grown tables — before anything is added, so the graph is unchanged; `cy.load()` and `cy.patch()` refuse the same way, and `cy.ready` rejects with it for a graph built headless and mounted on a device too small for it.  A buffer the device refuses, or one the renderer declines, fires **`gpuerror`** and degrades — labels first, then charts and images, then gradients — rather than blanking the canvas |
-| Cancelling a whole-graph algorithm | not possible — the call blocks | the promise carries **`cancel()`** (round 128): a pending run rejects with `cytoscape.CancelledError` (`error.name === 'CancelledError'`) and answers `true` once; a run that has already completed — every `'cpu'` run has, inside the call — answers `false` and its result stands |
-| `layout.stop()` | ends the run where it is, keeping the positions | **unchanged** (the eight discrete built-ins lacked it until round 144; an `animate: true` tween stops where it stands and `layoutstop` fires on the spot, as in v3) — and **`layout.cancel()`** (round 128) is the other ending: the run is abandoned, a tween under way is dropped where it is, the nodes go back to where `run()` found them, the viewport is left alone, `layoutstop` still fires with `cancelled: true`, and `layout.promise()` rejects with `CancelledError`.  `cy.destroy()` cancels every run still open the same way |
-| Container resize | call `cy.resize()` after resizing the container | **automatic** (round 75.1): a `ResizeObserver` re-measures and emits `resize` once per change, so the call is only needed where no observer can see the change; an existing call is harmless (the observer finds the size applied and emits nothing more) |
-| A wheel over a canvas that will not zoom | the page scrolls (v3 prevents default only when panning and zooming are both enabled) | **the same since round 75.5** — v4 until then swallowed every wheel over the canvas, even with `userZoomingEnabled( false )`.  v4 prevents default only on a wheel it acts on, and `wheelBehavior` (`'zoom'`, `'pan'`, `'modifier-zoom'`) says which wheels those are: `'modifier-zoom'` is the embedded-map idiom — the page scrolls past the graph and ctrl/meta-wheel (or a trackpad pinch) zooms |
-| Gesture event details | an edge press emits `tapstart` on the edge; a right press can target an edge; a release emits `tap` and the selection events before `freeon`, `free`, `dragfreeon`, `dragfree`; `dbltap` fires on any second tap inside the debounce window; `tapend` goes to the element under the release point; a shift/ctrl/meta press on a node grabs it; a drag from a locked node does nothing; the first wheel ticks zoom slowly while v3 samples the device | an edge press starts on the core (`pointerdown`, `tapstart`) and the edge takes the release and the tap once the GPU pick answers; a right press targets a node or the core; a release frees first (`free`, `freeon`, `dragfree`, `dragfreeon`), then taps; `dbltap` needs the same target; `tapend` goes to the pressed element; a multiple-select-key press boxes and grabs nothing; a drag from a locked node **pans**; every wheel tick zooms by the same factor.  Measured by round 142's gesture traces, replayed on both libraries; the orders and the edge press are open calls |
+| Undirected `betweennessCentrality` | counts each pair twice, so path a–b–c gives 2 for b | **counts each pair once**, as NetworkX and igraph do: a v3 score is twice v4's.  Directed scores and `betweennessNormalized` are unchanged |
+| `pageRank` on an undirected graph | always follows source → target, so ranks depend on how each edge is stored | **undirected by default**: each edge is walked both ways, as in NetworkX and igraph.  Ranks differ; pass `directed: true` to reproduce a v3 run |
+| Classic closeness (`harmonic: false`) | 1/Σd, and 0 for every node once any node is unreachable | **(n − 1)/Σd**, with the Wasserman–Faust correction on a disconnected graph, as NetworkX's default.  On a connected graph, divide by n − 1 to reproduce a v3 score.  The harmonic default is unchanged |
+| `hierarchicalClustering` `threshold` | merges while the closest pair is strictly under it | **merges at exactly `threshold` too**, as SciPy's `fcluster` and R's `cutree`.  Results differ only when a merge distance equals the threshold, which is common on integer attributes |
+| `markovClustering` `maxIterations` | default 20 | **default 100**, as Python `markov_clustering` and R `MCL`.  Runs that converged sooner are unchanged; pass `maxIterations: 20` for the old cap |
+| A graph larger than the GPU can hold | grows until the browser runs out of memory | **`cy.add()` throws `cytoscape.GpuUnfitError`** when the mounted renderer's device could not bind or dispatch over the grown tables — before anything is added, so the graph is unchanged; `cy.load()` and `cy.patch()` refuse the same way, and `cy.ready` rejects with it for a graph built headless and mounted on a device too small for it.  A buffer the device refuses, or one the renderer declines, fires **`gpuerror`** and degrades — labels first, then charts and images, then gradients — rather than blanking the canvas |
+| Cancelling a whole-graph algorithm | not possible — the call blocks | the promise carries **`cancel()`**: a pending run rejects with `cytoscape.CancelledError` (`error.name === 'CancelledError'`) and answers `true` once; a run that has already completed — every `'cpu'` run has, inside the call — answers `false` and its result stands |
+| `layout.stop()` | ends the run where it is, keeping the positions | **unchanged**: an `animate: true` tween stops where it stands and `layoutstop` fires immediately — and **`layout.cancel()`** is the other ending: the run is abandoned, a tween under way is dropped where it is, the nodes go back to where `run()` found them, the viewport is left alone, `layoutstop` still fires with `cancelled: true`, and `layout.promise()` rejects with `CancelledError`.  `cy.destroy()` cancels every run still open the same way |
+| Container resize | call `cy.resize()` after resizing the container | **automatic**: a `ResizeObserver` re-measures and emits `resize` once per change, so the call is only needed where no observer can see the change; an existing call is harmless (the observer finds the size applied and emits nothing more) |
+| A wheel over a canvas that will not zoom | the page scrolls (v3 prevents default only when panning and zooming are both enabled) | **the same** — v4 prevents default only on a wheel it acts on, and `wheelBehavior` (`'zoom'`, `'pan'`, `'modifier-zoom'`) says which wheels those are: `'modifier-zoom'` is the embedded-map idiom — the page scrolls past the graph and ctrl/meta-wheel (or a trackpad pinch) zooms |
+| Gesture event details | an edge press emits `tapstart` on the edge; a right press can target an edge; a release emits `tap` and the selection events before `freeon`, `free`, `dragfreeon`, `dragfree`; `dbltap` fires on any second tap inside the debounce window; `tapend` goes to the element under the release point; a shift/ctrl/meta press on a node grabs it; a drag from a locked node does nothing; the first wheel ticks zoom slowly while v3 samples the device | an edge press starts on the core (`pointerdown`, `tapstart`) and the edge takes the release and the tap once the GPU pick answers; a right press targets a node or the core; a release frees first (`free`, `freeon`, `dragfree`, `dragfreeon`), then taps; `dbltap` needs the same target; `tapend` goes to the pressed element; a multiple-select-key press boxes and grabs nothing; a drag from a locked node **pans**; every wheel tick zooms by the same factor. |
 | Pointer cursors | none — v3 set no CSS cursor at all, and apps wrote `container.style.cursor` from `mouseover`/`mouseout` | **the canvas writes them** (`grab`/`grabbing`, `pointer`, `crosshair`).  Idle over background stays `''`, so the v3 recipe still shows through where v4 is silent; an app whose own cursor code now fights the defaults passes `pointerCursors: false` |
 | `force` with `animate: false` on a rendered flat graph | synchronous — positions readable on the next line | **async** — the run settles at `layoutstop` / `promise()`; executor choice is availability-driven (headless runs stay synchronous) |
-| `force` on a rendered compound or constrained graph, or a rendered page without a WebGPU adapter | synchronous | **async** since round 129.3 — the CPU simulation runs on a worker under the default `executor: 'auto'`, so the main thread stays free; read positions at `layoutstop` / `promise()`, or say `executor: 'cpu'` for the in-thread run (bit-identical positions either way) |
-| `cose` / `force` with `animate: true` | v3 cose: `'during'` streams the run, `'end'` tweens to the result | `animate: true` **tweens to the result** like every other layout (round 114.5); `animateLive: true` streams the run |
-| `cose` `nodeOverlap` / `nodeRepulsion` | multipliers on a point repulsion; overlap avoidance was a side effect of strength | `force` separates the node boxes exactly at the settle under `avoidOverlap` (default true, labels on request); `avoidOverlap: 'sim'` makes the sim itself keep them apart with a separation sweep after every tick (118.2; opt-in — the settle's pass is cheaper for a one-shot run), `'both'` does both |
-| `cose` / `force` with `boundingBox` | v3 cose stretched the node centres to fill the box, up or down, size-blind; bodies could overhang it | `force` **scales down only** so every body lies inside, then centres the drawing (116.2 — flow's rule); a pinned node or constraints hold it back, as they hold the component re-pack |
-| a locked node under `position()` / a layout | v3: held by both | v4 before round 114.3 moved it; since 114.3 held by writes, tweens and every layout, and an obstacle for overlap avoidance |
-| `nodeDimensionsIncludeLabels` | default `false` | default `false` again — round 114.1 flipped it to `true`, and round 115 flipped it back once the maintainer saw a graph of long labels spaced by them; `true` keeps labels apart in every built-in, and the spacing is exact per pair (115) rather than v3's largest-footprint-times-1.75 |
+| `force` on a rendered compound or constrained graph, or a rendered page without a WebGPU adapter | synchronous | **async** — the CPU simulation runs on a worker under the default `executor: 'auto'`, so the main thread stays free; read positions at `layoutstop` / `promise()`, or say `executor: 'cpu'` for the in-thread run (bit-identical positions either way) |
+| `cose` / `force` with `animate: true` | v3 cose: `'during'` streams the run, `'end'` tweens to the result | `animate: true` **tweens to the result** like every other layout; `animateLive: true` streams the run |
+| `cose` `nodeOverlap` / `nodeRepulsion` | multipliers on a point repulsion; overlap avoidance was a side effect of strength | `force` separates the node boxes exactly at the settle under `avoidOverlap` (default true, labels on request); `avoidOverlap: 'sim'` makes the sim itself keep them apart with a separation sweep after every tick (opt-in; the settle's pass is cheaper for a one-shot run), `'both'` does both |
+| `cose` / `force` with `boundingBox` | v3 cose stretched the node centres to fill the box, up or down, size-blind; bodies could overhang it | `force` **scales down only** so every body lies inside, then centres the drawing (as in `flow`); a pinned node or constraints hold it back, as they hold the component re-pack |
+| a locked node under `position()` / a layout | v3: held by both | held by writes, tweens and every layout, and treated as an obstacle for overlap avoidance |
+| `nodeDimensionsIncludeLabels` | default `false` | default `false`; set `true` to keep labels apart in every built-in. Spacing uses each pair's dimensions rather than v3's largest-footprint-times-1.75 |
 | `hierarchicalClustering` `mean` linkage | silently broken — an unset size field made the first mean merge write NaN distances, degenerating the clustering | **works**: sizes are tracked, so `mean` is the weighted-average linkage both libraries always documented |
 
 **The whole-graph tier is async, and `executor` picks where it runs.** The
@@ -548,7 +535,7 @@ reference implementation, and `'gpu'` forces the kernels (rejecting where
 WebGPU is unavailable, so a silent slow path cannot masquerade as a fast
 one). GPU results may differ from CPU results in float detail — WGSL is
 f32 — so a caller that needs run-to-run identical numbers says
-`executor: 'cpu'`.  **`'workers'`** (round 74) is the fourth value: the
+`executor: 'cpu'`.  **`'workers'`** is the fourth value: the
 per-source-parallel families — `betweennessCentrality` (weighted and
 not), unweighted `closenessCentralityNormalized`, `heatKernel` and
 `randomWalkWithRestartProximity` — run on a pool of plain workers (Node
@@ -562,8 +549,7 @@ the pool even where a GPU is present, since it measured faster there.  The pool'
 are bit-stable across runs and pool sizes, and bit-identical to `'cpu'`
 for closeness, heat and RWR; betweenness agrees with `'cpu'` to f64
 rounding but not to the bit, so a caller that compares betweenness
-scores bit-for-bit across versions says `executor: 'cpu'`.  **Since
-round 129.1 `'workers'` also runs the families the pool cannot
+scores bit-for-bit across versions says `executor: 'cpu'`.  **`'workers'` also runs the families the pool cannot
 partition — `pageRank`, `katzCentrality`, `floydWarshall`, weighted
 `closenessCentralityNormalized`, `triangleCount`,
 `neighborhoodSimilarity`, `motifCensus`, `simRank`,
@@ -572,7 +558,7 @@ on one worker**, and `'auto'` takes that lane wherever neither the GPU
 nor the pool runs, from a per-family size (32–32,768 nodes): the calling
 thread stays free for the run's whole length, and the answer is
 bit-identical to `'cpu'` (the same kernel function runs on both
-sides).  Since round 134 the same holds for `kMeans`, `kMedoids`,
+sides). The same holds for `kMeans`, `kMedoids`,
 `fuzzyCMeans` and `hierarchicalClustering` given a *named* `distance`
 (and, for hierarchical, a `'min'` / `'max'` / `'mean'` linkage);
 `'workers'` rejects a custom `distance` function or a per-pair linkage,
@@ -636,9 +622,9 @@ and the `renderer` block (`renderScaleMin`/`renderScaleMax`, `labelMinPx`,
 
 **Built in**: `grid`, `preset`, `circle`, `concentric`, `breadthfirst`,
 `random`, `radial` — a hierarchy-aware radial tree (each subtree takes a
-contiguous angular wedge sized by its weight; new in v4, #2493) —
+contiguous angular wedge sized by its weight; new in v4) —
 `pack` — a re-pack of the disconnected components where they stand,
-grouped and ordered (new in v4, round 123) —
+grouped and ordered (new in v4) —
 `force` — a GPU-native force-directed layout that animates live at 100k
 nodes — and `flow` — a Sugiyama-class layered layout (dagre's use case:
 network-simplex ranking, weighted crossing minimization, Brandes–Köpf
@@ -646,27 +632,26 @@ coordinates; new in v4).  `flow` replaces the dagre extension for most
 uses: it emits node positions only, designed to pair with `curve-style:
 taxi` so edges route themselves and stay routed when nodes are dragged.
 
-Which built-in answers which v3 layout extension (round 122's audit):
+Choose a built-in when replacing these v3 layout extensions:
 
 | v3 extension or app engine | v4 built-in |
 | --- | --- |
-| fcose, cose-bilkent, cola, euler, spread, d3-force, G6 gForce, Cosmos | `force` — fcose's `alignment` / `relativePlacement` / `fixed` constraints, `edgeLength` mapping, cola's `infinite`, and the GPU at every size (no "too big, use grid" threshold: 25k × 50k settles in 3 s) |
+| fcose, cose-bilkent, cola, euler, spread, d3-force, G6 gForce, Cosmos | `force` — alignment and relative-placement constraints, locked nodes, `edgeLength` mapping, live simulation with `infinite`, and GPU execution where supported |
 | dagre, elk (layered), klay, biological-flow | `flow` — `direction: 'rightward'` for a left-to-right flow |
 | G6 radial | `radial` |
 | layout-utilities `separateComponents` | the `pack` layout (the components re-packed where they stand, grouped and ordered), `packComponents: true` on `circle` / `concentric` / `grid` / `breadthfirst` / `radial` (one drawing per component, packed), `force`'s settle re-pack, or `ctx.packComponents` in an extension layout |
 
 **`cose` is not ported.** Its option surface and per-iteration structure are
-CPU-shaped; `force` is v4's answer, and it converges in about a second on
-graphs where cose exceeds a 60-second bail. `cy.layout({ name: 'cose' })`
-throws, listing the built-ins.  The cose behaviours a compound app relies
+different from `force`; use `force` and review its options when porting.
+`cy.layout({ name: 'cose' })` throws, listing the built-ins.  The cose behaviours a compound app relies
 on have `force` counterparts: compound members cohere about their parent
 (`gravityCompound`), edges crossing compound boundaries take elevated
 ideal lengths (`nestingFactor`, v3's rule and default), and disconnected
 components are packed into rows at the end (`componentSpacing`, v3's
 option name).  A fresh run also seeds from a spectral draft
 (`init: 'spectral'`, the default — fCoSE's approach), which is what
-untangles chains and separates clusters at scale.  Since round 85.2 `force`
-also carries fcose's constraint surface: `alignment` (`{ horizontal,
+untangles chains and separates clusters at scale. `force` also supports
+these fcose constraints: `alignment` (`{ horizontal,
 vertical }` id-array groups; a locked node pins its group) and
 `relativePlacement` (`[{ left, right, gap? } | { top, bottom, gap? }]`),
 with fixed nodes spelled `lock()`.  Constrained runs take the CPU
@@ -674,13 +659,19 @@ executor, so at fcose-typical sizes they behave like fcose; validation
 throws at start on unknown ids, placement cycles, and contradictory
 locked members.
 
-**`animate` means the same thing on `force` as everywhere else** (round
-114.5): the sim settles silently, then the nodes tween into place with
-the viewport fitting alongside — v3 cose's `animate: 'end'`.  The
+**`animate` means the same thing on `force` as everywhere else**: the sim
+settles silently, then the nodes tween into place with the viewport fitting alongside — v3 cose's `animate: 'end'`.  The
 streaming run v3 spelled `'during'` is **`animateLive: true`**.  Executor
 choice is availability-driven either way: a flat rendered graph with a
 device hands integration to the GPU, so `animate: false` no longer runs
 synchronously on the main thread — the run settles at `layoutstop` /
+`promise()`, and a caller reading positions on the next line must await
+one of those.  `animate: false` still shows nothing until convergence:
+the silent run integrates off-screen and lands the settle in one write.
+Headless instances remain the synchronous spelling.  The settle also
+separates overlapping node bodies (`avoidOverlap`, default true; include labels with
+`nodeDimensionsIncludeLabels: true`), which v3 cose never did.
+
 `breadthfirst` on a graph of several components draws its trees as
 blocks — each rank ordered tree-first, each tree a column band, the
 singletons a block of rows, the bands wrapped into shelves — where v3
@@ -688,26 +679,19 @@ interleaved the trees across the whole width; one component is v3's
 picture exactly.  `packComponents: true` on the five discrete layouts
 lays each component out on its own and packs the drawings.
 
-`promise()`, and a caller reading positions on the next line must await
-one of those.  `animate: false` still shows nothing until convergence:
-the silent run integrates off-screen and lands the settle in one write.
-Headless instances remain the synchronous spelling.  The settle also
-separates overlapping node bodies (`avoidOverlap`, default true, labels
-included), which v3 cose never did.
-
 **There is no extension registry.** No `cytoscape.use()`, no string
 registration, no global state. An extension layout is an import you pass in:
 
 ```js
-import Fcose from 'some-layout';
+import RowLayout from './row-layout.js';
 
-cy.layout( { impl: Fcose, ...options } ).run();
+cy.layout( { impl: RowLayout, ...options } ).run();
 ```
 
 The implementation is a class or object with `{ run( ctx ), stop?() }`, where
 `ctx` is a `LayoutContext` — columnar-first (`nodeSlots()`, live `positions()`
 views, O(1) `degreeOf`, bulk `setPositions`) with handles still reachable at
-`ctx.eles`.  `ctx.packComponents( spacing? )` (round 87.1) is v3
+`ctx.eles`. `ctx.packComponents( spacing? )` is v3
 layout-utilities' `separateComponents` in one call: it re-packs the laid-out
 disconnected components into non-overlapping rows, for any extension layout
 that positions components independently. `LayoutContext`, `LayoutImpl` and `CustomLayout` are exported
@@ -725,21 +709,21 @@ instances are not emitters.
   little-endian `ArrayBuffer` that `options.elements` and `cy.add()` accept
   directly. On a 19.6k-node / 465k-edge graph that is 9.2 MB and ~5 ms
   against 28.6 MB and a ~100 ms JSON parse.
-- **`cy.patch( payload )` for data refreshes** (round 107) — replaces the
+- **`cy.patch( payload )` for data refreshes** — replaces the
   hand-written remove / add / `data()` diff an app runs on every re-query,
   in any of the three input forms. At 100k elements and 90% id overlap it
   is several times cheaper than destroy-and-recreate (see
-  `documentation/md/performance.md` for the numbers and the overlap below
-  which recreating wins), and a
+  [Performance](documentation/md/performance.md) for the numbers and the
+  overlap below which recreating wins), and a
   payload equal to the state costs one scan and fires no element event.
 - **`cy.clone( { container, style, follow: true } )` for a second view**
-  (round 106) — a minimap, an overview, a side-by-side comparison. v3
+  — a minimap, an overview, a side-by-side comparison. v3
   apps drew a navigator from exported images or ran a second instance
   kept in sync by hand; a v4 clone is a full instance of its own (its own
   sheet, viewport, selection and events) that `follow` keeps current by a
   throttled id-keyed patch. Selection is deliberately not synced — link
   the two instances' events if the app wants linked brushing.
-- **Data-driven layout mappings** (round 85.3, #1514). The five layout
+- **Data-driven layout mappings.** The five layout
   params that take per-element values accept serializable objects beside
   v3's function forms: `{ data, scale?, range?, invert?, default? }` on
   `force.edgeLength` and `concentric.concentric` (the column's extent
@@ -748,20 +732,20 @@ instances are not emitters.
   on `grid.sort`, `circle.sort` and `breadthfirst.depthSort` (missing
   values last, ties on the id). Functions stay as escape hatches; the
   objects are the canonical spellings, resolved once at layout start.
-- **`taxi-turn: auto`** (round 124). Under `curve-style: taxi` every
+- **`taxi-turn: auto`.** Under `curve-style: taxi` every
   fan-out takes its own line in the rank gap, assigned from live
   positions, so a reader can follow an edge through the gap; `taxi-track`
   chooses the grouping (`source`, `target`, or `family` for a genealogy)
   and `taxi-track-spacing` the distance between lines.  Pair it with a
   background-coloured `line-outline-*` casing: v4 draws the casing per
   edge in v3's order, so a crossing reads as a gap.
-- **The JSON schemas** (round 79) — `cytoscape/schemas/*.json`, for a
+- **The JSON schemas** — `cytoscape/schemas/*.json`, for a
   stored sheet, layout configuration or graph document: point an editor
   or a CI step at them.  A v3 sheet fails `stylesheet.schema.json` on its
   first selector block, and a v3 property v4 dropped fails by name, so
   validating a store of saved sheets finds the ones still to port without
   loading any of them.
-- **Iteration** (round 75.3).  Collections are iterable — `for..of`,
+- **Iteration.**  Collections are iterable — `for..of`,
   spread and `Array.from( eles )` — and `cy.add()` takes any iterable of
   definitions, so a generator can feed it directly.  v3's collections
   were not iterable either; this is new surface, not a parity fix.
@@ -781,17 +765,17 @@ instances are not emitters.
   arrowheads for mouse/touch, 2/8 around nodes), so a press can land where
   `pick` answers null; the halo belongs to the gesture, not the API.
   When elements overlap it answers **leaf, then edge, then compound
-  parent** (round 97) — the reverse of v4's structural draw order, and
+  parent** — the reverse of v4's structural draw order, and
   contract.  v3 ordered the same three by `z-index`/`z-compound-depth`,
   neither of which v4 has, so an app that relied on a deeply nested v3
   parent out-ranking a shallower edge will now get the edge.
-- **`cy.viewportCounts()`** (round 75.6) — how many nodes and edges the
+- **`cy.viewportCounts()`** — how many nodes and edges the
   renderer actually draws in the next frame, after culling, `visibility`
   and level of detail; async (a GPU readback), null headless.  v3 had no
   equivalent (#2283); the geometric approximation apps used,
   `cy.elementsInBox()` over `cy.extent()`, still works and still ignores
   what is too small to draw.
-- **`cy.nodeAt( x, y )`** (alias `cy.pickNode`, round 75.4) — the node
+- **`cy.nodeAt( x, y )`** (alias `cy.pickNode`) — the node
   under a rendered point, answered synchronously on the CPU, where
   `cy.pick()` is async because an edge hit is a GPU question.  v3 never
   had a public form (#1209); apps reached into the renderer's
@@ -803,17 +787,17 @@ instances are not emitters.
 
 ## Not ported
 
-Deliberately, with no replacement planned:
+These v3 APIs are unavailable or have different replacements:
 
 - classes, selector strings, style functions
-- the round-90 API review's removals: `cy.forceRender()`,
+- Removed methods: `cy.forceRender()`,
   `cy.batchData()` (a plain `batch()` over `data()` writes),
   `cy.mutableElements()` (it was `elements()` by another name),
   `onRender`/`offRender` (use `cy.on( 'render', … )`), and the
   `bind`/`unbind`/`listen`/`unlisten` listener aliases — the event
   surface follows Node's `EventEmitter` spellings
   (`on`/`off`/`once`/`addListener`/`removeListener`), plus `pon`
-- also from round 90, demoted rather than removed: `cy.renderer()`,
+- Internal methods, excluded from the public TypeScript API: `cy.renderer()`,
   `instanceString()` and the `silentPosition(s)`/`silentShift` writes
   still work but left the typed surface (`@internal`); `cy.stats()` is
   the public frame-stats snapshot that replaces `cy.renderer().stats()`
@@ -825,11 +809,7 @@ Deliberately, with no replacement planned:
 - per-element `font-family`; viewport-fixed labels
 - the canvas-era performance options
 
-Not yet built, and tracked:
-
-- Core/collection/renderer extension points — demand-gated.
-
-Decided against, not pending:
+Also unavailable:
 
 - **`cytoscape.warnings()`** — v4 keeps its fail-loudly contract whole:
   errors throw, the few recoverable conditions warn on the console, and
@@ -840,5 +820,5 @@ Decided against, not pending:
 
 ---
 
-For the reasoning behind a decision here, see `documentation/` and
-`docs/agents/`. Both are in the repository, not in the published package.
+See the [v4 documentation](documentation/md/intro.md) for task guides and the
+complete API reference.

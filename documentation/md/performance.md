@@ -84,10 +84,8 @@ font atlas provides the glyph measurements used for exact label layout.
 
 Avoid benchmarking only constructor time or total graph throughput. A useful
 profile separates conversion, first visible chunk, settled layout, interaction,
-dirty style updates, export/readback, memory and allocations. The repository's
-benchmarks record those costs for concrete workloads; their reports are
-measurements of those machines and fixtures, not a performance guarantee or a
-public pass/fail budget.
+dirty style updates, export/readback, memory and allocations. Profile on your
+users' target devices with representative graph data and styles.
 
 ## Scale limits
 

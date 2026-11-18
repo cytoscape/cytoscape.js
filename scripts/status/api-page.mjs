@@ -235,10 +235,8 @@ export function apiPage(model, ctx) {
     .join('');
 
   const html = `<h1>API reference</h1>
-  <p class="lede"><strong>Preview.</strong> Generated from the JSDoc on <code>src/</code> by
-  <code>scripts/docs-generate.mjs</code> — the same model round 46 will build the real
-  documentation site from. This page exists so the authoring surface can be read as a
-  consumer reads it, not as a replacement for that site.</p>
+  <p class="lede">API reference for the v4 preview. Browse JavaScript calls,
+  parameters, return values and examples below.</p>
   <p class="lede">${members} documented members.</p>
   ${namespaces}`;
 

@@ -117,10 +117,9 @@ selected session state while giving the clone its own renderer, stylesheet,
 viewport and interactions. Scratch, active gestures, listeners and running
 layouts/animations are not shared.
 
-Overlapping membership and annotations are not part of the implemented graph
-model. A provisional design note records directions and open questions in
-[provisional behavior](provisional.md); it must not be read as an additional
-element kind or an API contract.
+Nodes and edges are the two element kinds. Each node has at most one compound
+parent. See [Feature availability](provisional.md) for alternatives to
+overlapping membership and annotations.
 
 ## What each form carries
 
@@ -159,7 +158,7 @@ the declaration is the contract and the schema follows it.
 
 ## Public type glossary
 
-Types in signatures come directly from the TypeScript source. `?` marks an
+The API reference shows JavaScript calls with TypeScript signatures. `?` marks an
 optional argument or field; `A | B` accepts either type; `T[]` is an array;
 `Promise<T>` resolves asynchronously to `T`; `this` returns the receiver for
 chaining. A rest parameter (`...args`) accepts the tuple or list shown in its
@@ -173,6 +172,6 @@ owned by a core, including singleton node and edge handles. `Position` is an
 current collection's data view. Generic declarations preserve these types
 without changing runtime data validation.
 
-The following public option and result types are generated from the same
-source as the function contracts. Fields are shown beside the functions that
+The following glossary describes public option and result types. Fields are
+shown beside the functions that
 accept options; this index gives each named type a stable link.

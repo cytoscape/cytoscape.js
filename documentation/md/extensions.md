@@ -58,10 +58,11 @@ This example uses only the documented layout context. It intentionally does
 not reach through private store fields or hold slot numbers after a run. A
 subset layout receives the requested collection as its scope. Custom knobs
 are available on `ctx.options`; keep them serializable when callers need to
-persist layout settings. The full option and lifecycle contracts are in the
-generated API reference and `src/layout/contract.mts`.
+persist layout settings. See the [layout context reference](/docs/extensions/#topic-extensions-context)
+for its methods and the [layout handle guide](/docs/layouts/#topic-layouts-handle) for completion
+and cancellation.
 
 ## Supported extension scope
 
-Core, collection and renderer extension points are not promised by this page.
-Only the direct layout contract described here is supported.
+Custom layouts use the direct layout interface described here. There are no
+core, collection or renderer extension points.

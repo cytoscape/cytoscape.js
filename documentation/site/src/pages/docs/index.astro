@@ -11,11 +11,11 @@ const headings = topics.flatMap((topic) => [
 ]);
 ---
 <StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js.' }} headings={headings}>
-  <p>Preview · Continuous reference. This reference follows the current implementation. Provisional directions are marked. See <a href="/docs/migration/">Migration</a> for earlier releases.</p>
+  <p>Read the guides and API reference for the v4 preview on one page. See <a href="/docs/migration/">Migration</a> to port a v3 application.</p>
   <DocsBrowse continuous />
   <p><a href="/docs/introduction/">Browse focused topic pages</a> · <a href="/docs/api/">Alphabetical API index</a></p>
   <p>Agent and tooling downloads: <a href="/docs/api.json">structured API JSON</a> · <a href="/docs/llms.txt">documentation index</a>.</p>
-  <p id="api-reference">{api.members} documented members, placed beside their related guides below.</p>
+  <p id="api-reference">{api.members} API members, grouped with their related guides below.</p>
   <div data-pagefind-ignore>
   {topics.map((topic) => {
     const Heading = `h${Math.min(5, topic.path.length + 1)}`;

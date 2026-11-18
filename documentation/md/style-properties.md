@@ -395,7 +395,7 @@ update starts. A first style application is immediate. See
 
 ## Mapper support
 
-This is the channel inventory in [src/style/mappable.mts](../../src/style/mappable.mts).
+The following channels accept scale and conditional mappers.
 Every accepted property outside it takes constants only, with the restricted
 label/chart-values passthroughs and chart-scale configuration form noted above.
 

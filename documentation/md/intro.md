@@ -25,7 +25,7 @@ collection, so the same methods work on one element or many. Begin with
 
 These pages describe the preview. Its package version is
 `4.0.0-unstable`; see [Releases](#releases) for published distributions and
-[Supported environments](environments.md) for measured runtime requirements.
+[Supported environments](environments.md) for runtime requirements.
 Graph reads and writes are synchronous; methods returning promises explain
 when to await completion.
 
@@ -65,8 +65,7 @@ The entries documented in this preview are:
 
 The entries share a graph API, with capabilities appropriate to each build.
 Check [Supported environments](environments.md) before choosing a renderer or
-GPU executor. The [package source](../../package.json) defines this preview's
-exports; published npm versions have their own versioned package metadata.
+GPU executor.
 
 ## Releases
 
@@ -74,7 +73,7 @@ Find published versions and release notes in
 [GitHub releases](https://github.com/cytoscape/cytoscape.js/releases), and
 package distribution tags on [npm](https://www.npmjs.com/package/cytoscape).
 Use documentation matching the version installed in your application.
-This checkout documents an unreleased preview. See [Migration](/docs/migration/) for changes from earlier releases and archived documentation.
+These pages document an unreleased preview. See [Migration](/docs/migration/) for changes from earlier releases and archived documentation.
 
 ## Citation
 

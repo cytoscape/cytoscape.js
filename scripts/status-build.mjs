@@ -60,7 +60,7 @@ export const DOCUMENTS = [
     nav: null,
     title: 'Migration guide',
     blurb:
-      'v3 to v4, with the property tables measured against both libraries.',
+      'Port a v3 application: queries, styles, events, layouts and API changes.',
   },
   {
     file: 'CHANGELOG.md',
@@ -271,7 +271,7 @@ export function buildPlan({
         title: 'API reference',
         href: '/api.html',
         blurb:
-          "Generated from the JSDoc on <code>src/</code>. A preview of round 46's site.",
+          'JavaScript calls, parameters, return values and examples for the v4 preview.',
         available: true,
         reason: null,
         badges: [`${members} members`],

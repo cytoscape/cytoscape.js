@@ -83,8 +83,8 @@ is not available. An `auto` executor can choose a supported CPU or worker lane
 according to that algorithm's documented policy.
 
 In a browser without a module bundler, the full package also builds UMD files.
-Once the alpha exists, an application can serve its local UMD bundle and use
-the global `cytoscape` factory:
+Serve the locally built UMD bundle from your application and use the global
+`cytoscape` factory:
 
 ```html
 <div id="graph"></div>

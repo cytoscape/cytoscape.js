@@ -239,7 +239,7 @@ describe('the documentation site model', () => {
     expect(site.roots).to.include('migration');
     expect(
       site.topics.find((topic) => topic.id === 'provisional').overview,
-    ).to.contain('outside the supported');
+    ).to.contain('unsupported operations');
   });
 
   it('fails closed when new prose or members have no complete assignment', () => {
@@ -388,29 +388,30 @@ describe('the documentation site model', () => {
     ).to.equal(true);
   });
 
-  it('renders every authored page and keeps provisional notices visible', () => {
+  it('renders every authored page and explains unavailable features', () => {
     const authored = readdirSync(join(ROOT, 'documentation/md')).filter(
       (name) => name.endsWith('.md'),
     );
 
     expect(authored.length).to.be.at.least(18);
     expect(site.narrative.length).to.equal(authored.length + 1);
-    const html = site.narrative.map((page) => page.html).join('\n');
-    const expectedNotices = authored.reduce(
-      (count, name) =>
-        count +
-        (
-          readFileSync(join(ROOT, 'documentation/md', name), 'utf8').match(
-            /TODO_PROVISIONAL/g,
-          ) ?? []
-        ).length,
-      0,
+    const availability = site.guides.find(
+      (guide) => guide.id === 'provisional',
     );
+    const text = textContent(availability.html);
 
-    expect(expectedNotices).to.be.greaterThan(5);
-    expect(
-      (textContent(html).match(/TODO_PROVISIONAL/g) ?? []).length,
-    ).to.equal(expectedNotices);
+    expect(availability.title).to.equal('Feature availability');
+    expect(text).to.contain('A node can have at most one compound parent');
+    expect(text).to.contain('There is no separate annotation collection');
+    expect(text).to.contain('Persistent edge bundles are not supported');
+    expect(text).to.contain(
+      'Completion does not include a constraint assessment report',
+    );
+    expect(text).to.contain(
+      'SVG export and export resource-warning reports are not available',
+    );
+    expect(text).to.contain('Deno is not supported');
+    expect(text).not.to.contain('TODO_PROVISIONAL');
   });
 
   it('uses unique anchors and resolves generated documentation links', () => {

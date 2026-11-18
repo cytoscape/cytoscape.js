@@ -99,7 +99,7 @@ on `breadthFirstSearch()` and `depthFirstSearch()`. Async whole-graph
 algorithms return a promise augmented with `cancel()`. Cancelling a pending
 run rejects that promise with `CancelledError`; a synchronous CPU run may
 already have settled before `cancel()` is called. Executor availability and
-failures are specific to each method. The generated API reference carries the
+failures are specific to each method. The API reference describes the
 full options, result shapes and errors.
 
 Call forms use `ele.` when reading the first element and `eles.` for

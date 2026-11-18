@@ -32,7 +32,7 @@ like streamed `add()`: it does not replace existing elements, re-fit the
 viewport or apply chunk graph-level data. `fit` controls the one initial fit;
 `padding` supplies its rendered-pixel padding. No later chunk changes the
 viewport. Read `cy.ready` after calling `load()`, since an initial load replaces
-the promise with the first-chunk gate.
+the promise with one that resolves after the first chunk is drawn.
 
 Each chunk emits `loadchunk` after ingestion. `loadstart` fires before the
 source is first read, `loadready` follows the first drawn chunk, and `loadstop`
@@ -64,9 +64,7 @@ chunk stream; wrap that payload in a one-item iterable such as
 | `LoadProgress` | Cumulative `{ chunks, nodes, edges }` counts. |
 | `LoadRun` | `Promise<LoadProgress>` augmented with `cancel(): boolean`; cancellation rejects while running, and `cancel()` returns false after settlement. |
 
-The method appears in the generated API reference. These named types are
-defined in [`src/core/load.mts`](../../src/core/load.mts); read them for the
-source-level TypeScript contract.
+See [`cy.load()`](/docs/api/cy.load/) for parameters, return values and errors.
 
 ## Sizing a load
 

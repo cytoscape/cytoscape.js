@@ -2398,7 +2398,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- interaction gating --
 
   /**
-   * Get or set whether every node is locked (immovable) regardless of its own
+   * Read whether every node is locked (immovable) regardless of its own
    * `locked` flag — the graph-wide override. Turned on mid-tween, every
    * running position tween holds where it got to, as a node locked mid-tween
    * does.
@@ -2410,7 +2410,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   autolock(): boolean;
   /**
-   * Get or set whether every node is locked (immovable) regardless of its own
+   * Set whether every node is locked (immovable) regardless of its own
    * `locked` flag — the graph-wide override. Turned on mid-tween, every
    * running position tween holds where it got to, as a node locked mid-tween
    * does.
@@ -2451,7 +2451,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether every node is ungrabbable regardless of its own
+   * Read whether every node is ungrabbable regardless of its own
    * `grabbable` flag.  Unlike `autolock()`, this blocks only user
    * dragging; programmatic position writes still apply.
    *
@@ -2462,7 +2462,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   autoungrabify(): boolean;
   /**
-   * Get or set whether every node is ungrabbable regardless of its own
+   * Set whether every node is ungrabbable regardless of its own
    * `grabbable` flag.  Unlike `autolock()`, this blocks only user
    * dragging; programmatic position writes still apply.
    *
@@ -2497,7 +2497,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether every element is unselectable regardless of its
+   * Read whether every element is unselectable regardless of its
    * own `selectable` flag.  Programmatic `select()` still applies.
    *
    * @returns the current autounselectify value
@@ -2507,7 +2507,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   autounselectify(): boolean;
   /**
-   * Get or set whether every element is unselectable regardless of its
+   * Set whether every element is unselectable regardless of its
    * own `selectable` flag.  Programmatic `select()` still applies.
    *
    * @param bool — the new setting
@@ -2543,7 +2543,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   declare autoungrabifyNodes: this['autoungrabify'];
 
   /**
-   * Get or set whether panning is allowed at all — programmatic `pan()`
+   * Read whether panning is allowed at all — programmatic `pan()`
    * included.  Use `userPanningEnabled()` to block only the gesture.
    *
    * @returns the current panningEnabled value
@@ -2553,7 +2553,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   panningEnabled(): boolean;
   /**
-   * Get or set whether panning is allowed at all — programmatic `pan()`
+   * Set whether panning is allowed at all — programmatic `pan()`
    * included.  Use `userPanningEnabled()` to block only the gesture.
    *
    * @param bool — the new setting
@@ -2586,7 +2586,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether the user may pan by dragging.  Programmatic
+   * Read whether the user may pan by dragging.  Programmatic
    * `pan()` is unaffected.
    *
    * @returns the current userPanningEnabled value
@@ -2596,7 +2596,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   userPanningEnabled(): boolean;
   /**
-   * Get or set whether the user may pan by dragging.  Programmatic
+   * Set whether the user may pan by dragging.  Programmatic
    * `pan()` is unaffected.
    *
    * @param bool — the new setting
@@ -2629,7 +2629,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether zooming is allowed at all — programmatic `zoom()`
+   * Read whether zooming is allowed at all — programmatic `zoom()`
    * included.  Use `userZoomingEnabled()` to block only the gesture.
    *
    * @returns the current zoomingEnabled value
@@ -2639,7 +2639,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   zoomingEnabled(): boolean;
   /**
-   * Get or set whether zooming is allowed at all — programmatic `zoom()`
+   * Set whether zooming is allowed at all — programmatic `zoom()`
    * included.  Use `userZoomingEnabled()` to block only the gesture.
    *
    * @param bool — the new setting
@@ -2672,7 +2672,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether the user may zoom by wheel or pinch.
+   * Read whether the user may zoom by wheel or pinch.
    * Programmatic `zoom()` is unaffected.
    *
    * @returns the current userZoomingEnabled value
@@ -2682,7 +2682,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   userZoomingEnabled(): boolean;
   /**
-   * Get or set whether the user may zoom by wheel or pinch.
+   * Set whether the user may zoom by wheel or pinch.
    * Programmatic `zoom()` is unaffected.
    *
    * @param bool — the new setting
@@ -2734,7 +2734,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * *also* be inside the band, under `'overlap'` a label that merely crosses
    * the band is *enough*.
    *
-   * @param bool — the setting to apply it
+   * @param bool — the setting to apply
    * @returns this core, for chaining
    *
    * @example
@@ -2870,7 +2870,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   }
 
   /**
-   * Get or set whether the box-selection gesture is available.
+   * Read whether the box-selection gesture is available.
    *
    * @returns the current boxSelectionEnabled value
    *
@@ -2879,7 +2879,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   boxSelectionEnabled(): boolean;
   /**
-   * Get or set whether the box-selection gesture is available.
+   * Set whether the box-selection gesture is available.
    *
    * @param bool — the new setting
    * @returns this core, for chaining
@@ -3047,7 +3047,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * The dbltap/onetap debounce window in ms (default 250).
    *
    *
-   * @param ms — the window to set it
+   * @param ms — the window to set
    * @returns this core, for chaining
    * @throws if `ms` is not a finite non-negative number
    *
@@ -3114,7 +3114,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * instance — a custom sensitivity tuned on one mouse/OS
    * zooms unnaturally on others.
    *
-   * @param mult — the multiplier to set it
+   * @param mult — the multiplier to set
    * @returns this core, for chaining
    * @throws if `mult` is not a finite positive number (0 would freeze the
    *   zoom, so the bound is strict where the threshold setters allow 0)
@@ -3204,7 +3204,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `userPanningEnabled` a pan), and a wheel the settings leave inert is
    * **not** `preventDefault()`ed, so the page scrolls in every mode.
    *
-   * @param mode — the behaviour to set it
+   * @param mode — the behaviour to set
    * @returns this core, for chaining
    * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
    *

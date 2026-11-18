@@ -62,7 +62,7 @@ export interface KatzCentralityOptions {
   directed?: boolean;
   weight?: WeightFn;
   /**
-   * how `katzNormalized` scales (round 150): `'max'` (default) divides
+   * how `katzNormalized` scales: `'max'` (default) divides
    * by the largest score, `'l2'` by the scores' Euclidean norm —
    * NetworkX's `katz_centrality(normalized=True)`
    */

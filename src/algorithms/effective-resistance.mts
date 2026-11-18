@@ -62,7 +62,7 @@ import { GROUP_EDGES } from '../contract.mjs';
 export interface EffectiveResistanceOptions {
   weight?: WeightFn;
   /**
-   * what `weight` measures (round 150): `'conductance'` (default, a
+   * what `weight` measures: `'conductance'` (default, a
    * heavier edge conducts more) or `'resistance'` (a heavier edge
    * resists more — NetworkX's `invert_weight=True` default)
    */

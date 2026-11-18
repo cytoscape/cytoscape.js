@@ -20,7 +20,7 @@ import type { DefaultEdgeData, Untyped } from '../data-typing.mjs';
 import type { Collection } from '../collection.mjs';
 import { patch as patchImpl } from './patch.mjs';
 
-/** How a following clone keeps up (round 106). */
+/** How a following clone synchronizes with its source. */
 export interface FollowOptions {
   /**
    * The least time, in ms, between two syncs (default 50).  A sync also
@@ -31,7 +31,7 @@ export interface FollowOptions {
   throttle?: number;
 }
 
-/** Options for `cy.clone()` (round 106). */
+/** Options for `cy.clone()`. */
 export interface CloneOptions<
   NodeData = Untyped,
   EdgeData = DefaultEdgeData<NodeData>,

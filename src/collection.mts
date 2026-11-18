@@ -2046,7 +2046,8 @@ export class Collection<
   }
 
   /**
-   * The node's resolved label text ('' when none); read-only in the prototype.
+   * The node's resolved label text ('' when none). To set the label, update
+   * the stylesheet or the data field it reads.
    *
    * @returns the resolved text of the first element's label — `''` when it
    *   has none (a labelled-but-empty label reads the same), and undefined

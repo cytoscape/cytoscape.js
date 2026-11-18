@@ -38,7 +38,7 @@ export interface PageRankOptions {
   weight?: WeightFn;
   /**
    * walk edges source → target only (default false: an undirected run
-   * walks each edge both ways, as NetworkX and igraph do — round 150)
+   * walks each edge both ways, as NetworkX and igraph do)
    */
   directed?: boolean;
   /** where the run executes; see `AlgoExecutor` (default 'auto') */

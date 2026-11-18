@@ -59,13 +59,13 @@ export interface MarkovClusteringOptions {
   expandFactor?: number;
   inflateFactor?: number;
   multFactor?: number;
-  /** the iteration cap (default 100 since round 150, as Python
+  /** the iteration cap (default 100, as Python
    * `markov_clustering` and R `MCL`) */
   maxIterations?: number;
   /**
    * after each inflation, drop entries under this to 0, keeping each
    * column's largest (default 0: no pruning) — Python
-   * `markov_clustering`'s `pruning_threshold` (round 150)
+   * `markov_clustering`'s `pruning_threshold`
    */
   pruneThreshold?: number;
   attributes?: MarkovAttributeFn[];

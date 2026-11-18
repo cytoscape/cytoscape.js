@@ -14,7 +14,7 @@ import type { Core } from '../core.mjs';
 import { _addColumnar, _emitBulkAdds } from './elements.mjs';
 import { _trackRun } from './lifecycle.mjs';
 
-/** Options for `cy.load()` (round 103). */
+/** Options for `cy.load()`. */
 export interface LoadOptions {
   /**
    * Fit the viewport **once**, to the first chunk, and then hold it —
@@ -41,7 +41,7 @@ export interface LoadProgress {
 /**
  * The promise `cy.load()` returns: it resolves with the final
  * {@link LoadProgress} once the source is exhausted and the last chunk is
- * in, and carries `cancel()` (the round-128 contract).
+ * ingested. Call `cancel()` to stop an unfinished load.
  */
 export type LoadRun = Promise<LoadProgress> & {
   /**

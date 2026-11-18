@@ -61,7 +61,7 @@ export interface HeatDiffusionOptions {
   /** which Laplacian drives the diffusion (default 'combinatorial',
    * L = D − A, heat-conserving); 'normalized' is I − D^{-½}AD^{-½},
    * whose spectrum is bounded by 2 so the scaling exponent depends on
-   * `time` alone — heat is then not conserved (round 72.4) */
+   * `time` alone — heat is then not conserved */
   laplacian?: HeatLaplacian;
   /** where the run executes; see `AlgoExecutor` (default 'auto').
    * The seed form has no GPU path; the kernel form takes the GPU from

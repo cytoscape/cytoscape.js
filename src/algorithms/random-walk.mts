@@ -59,10 +59,10 @@ export interface RandomWalkWithRestartOptions {
   directed?: boolean;
   weight?: WeightFn;
   /**
-   * where a walker at a node with no out-edges goes (round 150):
+   * where a walker at a node with no out-edges goes:
    * `'restart'` (default) back to the seeds, as NetworkX's personalised
    * PageRank does, so scores sum to 1; `'absorb'` nowhere — the walk
-   * ends there and its mass is lost, round 70's behaviour
+   * ends there and its mass is lost
    */
   dangling?: 'restart' | 'absorb';
   /** where the run executes; see `AlgoExecutor` (default 'auto').

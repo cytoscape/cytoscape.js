@@ -4688,7 +4688,7 @@ interface BetweennessCentralityOptions {
   weight?: WeightFn | null;
   directed?: boolean;
   /**
-   * how `betweennessNormalized` scales (round 150): `'max'` (default)
+   * how `betweennessNormalized` scales: `'max'` (default)
    * divides by the largest score, `'size'` by the number of pairs a
    * node can sit between — (n − 1)(n − 2)/2 undirected, (n − 1)(n − 2)
    * directed — as NetworkX's `normalized=True` and igraph's
@@ -4696,10 +4696,9 @@ interface BetweennessCentralityOptions {
    */
   normalization?: 'max' | 'size';
   /** where the run executes; see `AlgoExecutor` (default 'auto').
-   * Weighted runs have no GPU path: 'auto' takes the worker pool
-   * (round 74) from `WORKERS_MIN_N` nodes and an explicit 'gpu'
-   * rejects.  Unweighted runs keep the GPU first under 'auto', then
-   * the pool where no adapter fits. */
+   * Weighted runs have no GPU path: 'auto' uses workers from 128 nodes
+   * when available, and an explicit 'gpu' rejects. Unweighted runs prefer
+   * a suitable GPU under 'auto', then workers where no adapter fits. */
   executor?: AlgoExecutor;
 }
 interface BetweennessCentralityResult {
@@ -4714,7 +4713,7 @@ interface ClosenessCentralityOptions {
   weight?: WeightFn;
   directed?: boolean;
   /**
-   * which distances a directed run sums (round 150): `'out'` (default)
+   * which distances a directed run sums: `'out'` (default)
    * from the node to the others — R igraph's `mode = "out"` and
    * graph-tool's — or `'in'`, from the others to the node — NetworkX's,
    * Neo4j GDS's and Boldi–Vigna's.  Ignored when undirected.
@@ -4722,12 +4721,12 @@ interface ClosenessCentralityOptions {
   direction?: 'out' | 'in';
   /**
    * Σ 1/d (default, tolerates disconnection), or the classic
-   * (n − 1)/Σd with the Wasserman–Faust correction (round 150): over
+   * (n − 1)/Σd with the Wasserman–Faust correction: over
    * the r nodes reachable, (r/Σd)·(r/(n − 1)), 0 when none is
    */
   harmonic?: boolean;
   /**
-   * read by `closenessCentralityNormalized` only (round 150): `'max'`
+   * read by `closenessCentralityNormalized` only: `'max'`
    * (default) divides by the largest score; `'size'` divides a harmonic
    * score by n − 1 (igraph's and graph-tool's normalized harmonic
    * centrality) and leaves a classic one as is, (n − 1) already being
@@ -4750,7 +4749,7 @@ interface ClosenessCentralityNormalizedResult {
 interface EffectiveResistanceOptions {
   weight?: WeightFn;
   /**
-   * what `weight` measures (round 150): `'conductance'` (default, a
+   * what `weight` measures: `'conductance'` (default, a
    * heavier edge conducts more) or `'resistance'` (a heavier edge
    * resists more — NetworkX's `invert_weight=True` default)
    */
@@ -4778,7 +4777,7 @@ interface HeatDiffusionOptions {
   /** which Laplacian drives the diffusion (default 'combinatorial',
    * L = D − A, heat-conserving); 'normalized' is I − D^{-½}AD^{-½},
    * whose spectrum is bounded by 2 so the scaling exponent depends on
-   * `time` alone — heat is then not conserved (round 72.4) */
+   * `time` alone — heat is then not conserved */
   laplacian?: HeatLaplacian;
   /** where the run executes; see `AlgoExecutor` (default 'auto').
    * The seed form has no GPU path; the kernel form takes the GPU from
@@ -4851,7 +4850,7 @@ interface KatzCentralityOptions {
   directed?: boolean;
   weight?: WeightFn;
   /**
-   * how `katzNormalized` scales (round 150): `'max'` (default) divides
+   * how `katzNormalized` scales: `'max'` (default) divides
    * by the largest score, `'l2'` by the scores' Euclidean norm —
    * NetworkX's `katz_centrality(normalized=True)`
    */
@@ -4878,13 +4877,13 @@ interface MarkovClusteringOptions {
   expandFactor?: number;
   inflateFactor?: number;
   multFactor?: number;
-  /** the iteration cap (default 100 since round 150, as Python
+  /** the iteration cap (default 100, as Python
    * `markov_clustering` and R `MCL`) */
   maxIterations?: number;
   /**
    * after each inflation, drop entries under this to 0, keeping each
    * column's largest (default 0: no pruning) — Python
-   * `markov_clustering`'s `pruning_threshold` (round 150)
+   * `markov_clustering`'s `pruning_threshold`
    */
   pruneThreshold?: number;
   attributes?: MarkovAttributeFn[];
@@ -4944,7 +4943,7 @@ interface PageRankOptions {
   weight?: WeightFn;
   /**
    * walk edges source → target only (default false: an undirected run
-   * walks each edge both ways, as NetworkX and igraph do — round 150)
+   * walks each edge both ways, as NetworkX and igraph do)
    */
   directed?: boolean;
   /** where the run executes; see `AlgoExecutor` (default 'auto') */
@@ -4969,10 +4968,10 @@ interface RandomWalkWithRestartOptions {
   directed?: boolean;
   weight?: WeightFn;
   /**
-   * where a walker at a node with no out-edges goes (round 150):
+   * where a walker at a node with no out-edges goes:
    * `'restart'` (default) back to the seeds, as NetworkX's personalised
    * PageRank does, so scores sum to 1; `'absorb'` nowhere — the walk
-   * ends there and its mass is lost, round 70's behaviour
+   * ends there and its mass is lost
    */
   dangling?: 'restart' | 'absorb';
   /** where the run executes; see `AlgoExecutor` (default 'auto').
@@ -5121,7 +5120,7 @@ interface DegreeCentralityOptions {
   /** 0 = count degree, 1 = weight sum (Opsahl's generalized degree) */
   alpha?: number;
   /**
-   * read by `degreeCentralityNormalized` only (round 150): `'max'`
+   * read by `degreeCentralityNormalized` only: `'max'`
    * (default) divides by the largest degree, `'size'` by n − 1 —
    * NetworkX's `degree_centrality` and igraph's `normalized = TRUE`
    */
@@ -5221,7 +5220,7 @@ interface PatchDiff<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
 }
 //#endregion
 //#region src/core/load.d.mts
-/** Options for `cy.load()` (round 103). */
+/** Options for `cy.load()`. */
 interface LoadOptions {
   /**
    * Fit the viewport **once**, to the first chunk, and then hold it —
@@ -5246,7 +5245,7 @@ interface LoadProgress {
 /**
  * The promise `cy.load()` returns: it resolves with the final
  * {@link LoadProgress} once the source is exhausted and the last chunk is
- * in, and carries `cancel()` (the round-128 contract).
+ * ingested. Call `cancel()` to stop an unfinished load.
  */
 type LoadRun = Promise<LoadProgress> & {
   /**
@@ -6744,7 +6743,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   interactive(): boolean;
   /**
-   * The node's resolved label text ('' when none); read-only in the prototype.
+   * The node's resolved label text ('' when none). To set the label, update
+   * the stylesheet or the data field it reads.
    *
    * @returns the resolved text of the first element's label — `''` when it
    *   has none (a labelled-but-empty label reads the same), and undefined
@@ -9945,7 +9945,7 @@ declare class LayoutRun {
 }
 //#endregion
 //#region src/core/clone.d.mts
-/** How a following clone keeps up (round 106). */
+/** How a following clone synchronizes with its source. */
 interface FollowOptions {
   /**
    * The least time, in ms, between two syncs (default 50).  A sync also
@@ -9955,7 +9955,7 @@ interface FollowOptions {
    */
   throttle?: number;
 }
-/** Options for `cy.clone()` (round 106). */
+/** Options for `cy.clone()`. */
 interface CloneOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> extends Omit<CytoscapeOptions<NodeData, EdgeData>, 'elements'> {
   /**
    * Keep the clone current: `true`, or `{ throttle }`.  Each sync is

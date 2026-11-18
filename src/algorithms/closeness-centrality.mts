@@ -65,7 +65,7 @@ export interface ClosenessCentralityOptions {
   weight?: WeightFn;
   directed?: boolean;
   /**
-   * which distances a directed run sums (round 150): `'out'` (default)
+   * which distances a directed run sums: `'out'` (default)
    * from the node to the others — R igraph's `mode = "out"` and
    * graph-tool's — or `'in'`, from the others to the node — NetworkX's,
    * Neo4j GDS's and Boldi–Vigna's.  Ignored when undirected.
@@ -73,12 +73,12 @@ export interface ClosenessCentralityOptions {
   direction?: 'out' | 'in';
   /**
    * Σ 1/d (default, tolerates disconnection), or the classic
-   * (n − 1)/Σd with the Wasserman–Faust correction (round 150): over
+   * (n − 1)/Σd with the Wasserman–Faust correction: over
    * the r nodes reachable, (r/Σd)·(r/(n − 1)), 0 when none is
    */
   harmonic?: boolean;
   /**
-   * read by `closenessCentralityNormalized` only (round 150): `'max'`
+   * read by `closenessCentralityNormalized` only: `'max'`
    * (default) divides by the largest score; `'size'` divides a harmonic
    * score by n − 1 (igraph's and graph-tool's normalized harmonic
    * centrality) and leaves a classic one as is, (n − 1) already being

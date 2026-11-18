@@ -15,7 +15,7 @@ export interface DegreeCentralityOptions {
   /** 0 = count degree, 1 = weight sum (Opsahl's generalized degree) */
   alpha?: number;
   /**
-   * read by `degreeCentralityNormalized` only (round 150): `'max'`
+   * read by `degreeCentralityNormalized` only: `'max'`
    * (default) divides by the largest degree, `'size'` by n − 1 —
    * NetworkX's `degree_centrality` and igraph's `normalized = TRUE`
    */

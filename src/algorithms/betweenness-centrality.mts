@@ -18,7 +18,7 @@ export interface BetweennessCentralityOptions {
   weight?: WeightFn | null;
   directed?: boolean;
   /**
-   * how `betweennessNormalized` scales (round 150): `'max'` (default)
+   * how `betweennessNormalized` scales: `'max'` (default)
    * divides by the largest score, `'size'` by the number of pairs a
    * node can sit between — (n − 1)(n − 2)/2 undirected, (n − 1)(n − 2)
    * directed — as NetworkX's `normalized=True` and igraph's
@@ -26,10 +26,9 @@ export interface BetweennessCentralityOptions {
    */
   normalization?: 'max' | 'size';
   /** where the run executes; see `AlgoExecutor` (default 'auto').
-   * Weighted runs have no GPU path: 'auto' takes the worker pool
-   * (round 74) from `WORKERS_MIN_N` nodes and an explicit 'gpu'
-   * rejects.  Unweighted runs keep the GPU first under 'auto', then
-   * the pool where no adapter fits. */
+   * Weighted runs have no GPU path: 'auto' uses workers from 128 nodes
+   * when available, and an explicit 'gpu' rejects. Unweighted runs prefer
+   * a suitable GPU under 'auto', then workers where no adapter fits. */
   executor?: AlgoExecutor;
 }
 

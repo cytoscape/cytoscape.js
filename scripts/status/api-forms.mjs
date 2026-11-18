@@ -34,7 +34,10 @@ function forms(name, format) {
     format.args[0].optional
   )
     return [[], [{ ...format.args[0], optional: false }]];
-  if (['position', 'relativePosition', 'renderedPosition'].includes(member))
+  if (
+    ['position', 'relativePosition', 'renderedPosition'].includes(member) &&
+    format.args.some((arg) => arg.optional)
+  )
     return [
       [],
       [{ name: 'dim', type: 'string' }],
@@ -44,7 +47,7 @@ function forms(name, format) {
         { name: 'value', type: 'number' },
       ],
     ];
-  if (name === 'cy.zoom')
+  if (name === 'cy.zoom' && format.args[0]?.name === 'zoom')
     return [
       [],
       [{ name: 'level', type: 'number' }],
@@ -154,13 +157,28 @@ export function memberForms(fn, name) {
             variants: [],
           }),
         );
-      const signature = `${receiver}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${format.args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`;
+      const signature = `${receiver}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${params.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`;
       if (!group.variants.some((v) => v.index === index))
         group.variants.push({
-          format,
+          format: {
+            ...format,
+            args: params.map((param) => ({
+              ...format.args.find((arg) => arg.name === param.name),
+              ...param,
+            })),
+          },
           params,
           signature,
           index,
+          direct:
+            !format.callForms &&
+            format.args.length === params.length &&
+            format.args.every(
+              (arg, i) =>
+                arg.name === params[i].name &&
+                arg.type === params[i].type &&
+                arg.optional === params[i].optional,
+            ),
           label:
             fn.name === 'eles.data' &&
             params.length === 1 &&
@@ -177,5 +195,12 @@ export function memberForms(fn, name) {
                 : '',
         });
     }
+  for (const group of grouped.values()) {
+    // Exact public overloads own their call form. Keep distinct generic field
+    // overloads, but hide broad compatibility signatures already covered by them.
+    const exact = group.variants.filter((variant) => variant.direct);
+    if (exact.length) group.variants = exact;
+    // Typing-only variants share prose and examples at render time.
+  }
   return [...grouped.values()];
 }

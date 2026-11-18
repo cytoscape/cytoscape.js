@@ -1,0 +1,15 @@
+---
+import Sidebar from 'starlight-theme-black/overrides/Sidebar.astro';
+import { getDocsModel } from '../lib/docs-model.mjs';
+const continuous = Astro.url.pathname === '/docs/reference/';
+const { topics } = getDocsModel();
+---
+{continuous ? <>
+<p class="reference-navigation">On this page</p>
+<ul class="top-level">
+{topics.filter(topic => !topic.parent).map(topic => <li><a href={`#${topic.anchor}`}>{topic.title}</a></li>)}
+</ul>
+<hr />
+<p><a href="/docs/introduction/">Browse topic pages</a></p>
+<p><a href="/docs/api/">Alphabetical API index</a></p>
+</> : <Sidebar />}

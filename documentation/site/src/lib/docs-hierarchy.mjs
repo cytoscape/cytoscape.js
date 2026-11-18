@@ -15,7 +15,7 @@ export function guideId(id) {
 }
 
 /** Assemble every reading format from the same complete topic assignments. */
-export function buildHierarchy(narrative, memberPages, api) {
+export function buildHierarchy(narrative, memberPages, api, { linkProse = html => html } = {}) {
   const topics = topicDefinitions.map((definition) => ({
     ...definition,
     url: `/docs/${guideId(definition.id)}/${definition.id !== guideId(definition.id) ? `#topic-${definition.id.replaceAll('/', '-')}` : ''}`,
@@ -71,6 +71,7 @@ export function buildHierarchy(narrative, memberPages, api) {
         topic: home,
         html: `${part.id === page.id ? `<span id="${esc(page.id)}"></span>` : ''}${page.html.slice(part.start, part.end)}`,
       };
+      fragment.html = linkProse(fragment.html, byId.get(home).url.split('#')[0]);
       fragments.push(fragment);
       byId.get(home).fragments.push(fragment);
     }
@@ -106,11 +107,11 @@ export function buildHierarchy(narrative, memberPages, api) {
       anchors.set(alias, `/docs/api/${member.slug}/#${alias}`);
   }
   function focusedLinks(html) {
-    return html.replace(/href="(?:\/docs\/)?#([^"]+)"/g, (whole, anchor) => {
+    return html.replace(/href="(?:\/docs\/(?:reference\/)?)?#([^"]+)"/g, (whole, anchor) => {
       const target = anchors.get(anchor);
       return target
         ? `href="${target}"`
-        : whole.replace('href="#', 'href="/docs/#');
+        : whole.replace('href="#', 'href="/docs/reference/#');
     });
   }
   for (const fragment of fragments)
@@ -206,11 +207,8 @@ export function buildHierarchy(narrative, memberPages, api) {
             );
 
             const level = Math.min(6, topicLevel + 1);
-            return html
-              .replace(/<h5>/, `<h${level} id="member-${esc(name)}">`)
-              .replace('</h5>', `</h${level}>`)
-              .replace(/<h6\b/g, `<h${Math.min(6, level + 1)}`)
-              .replace(/<\/h6>/g, `</h${Math.min(6, level + 1)}>`);
+            return `<span id="member-${esc(name)}"></span>` + html.replace(/<h6\b/g, `<h${level}`)
+              .replace(/<\/h6>/g, `</h${level}>`);
           })
           .join('\n');
         return `${heading}${prose}${contracts ? `<div data-pagefind-ignore>${contracts}</div>` : ''}`;
@@ -248,9 +246,7 @@ export function buildHierarchy(narrative, memberPages, api) {
     ]
       .filter((match) => !match[2].startsWith('member-'))
       .map((match) => ({
-        depth:
-          Number(match[1]) -
-          (match[0].includes('class="call-form-title"') ? 1 : 0),
+        depth: Number(match[1]),
         slug: encodeURIComponent(match[2]),
         text: match[3]
           .replace(/<a\b[^>]*class="anchor"[^>]*>[\s\S]*?<\/a>/g, '')
@@ -287,6 +283,17 @@ export function buildHierarchy(narrative, memberPages, api) {
       headings,
     };
   });
+  for (const topic of ordered) {
+    const level = Math.min(5, topic.path.length + 1);
+    for (const fragment of topic.fragments) {
+      let html = fragment.html.replace(/<h([3-6])\b([^>]*)>([\s\S]*?)<\/h\1>/g,
+        (whole, depth, attrs, text) => text.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, '').trim().toLowerCase() === topic.title.toLowerCase()
+          ? `<span${attrs}></span>` : whole);
+      const min = Math.min(...[...html.matchAll(/<h([3-6])\b/g)].map(match => Number(match[1])));
+      fragment.continuousHtml = html.replace(/<(\/?)h([3-6])\b/g,
+        (_, close, depth) => `<${close}h${Math.min(6, Number(depth) - min + level + 1)}`);
+    }
+  }
   const sidebar = [
     ...roots.map((id) => {
       const root = byId.get(id);
@@ -304,6 +311,7 @@ export function buildHierarchy(narrative, memberPages, api) {
           }
         : { label: root.title, link: root.url };
     }),
+    { label: 'Complete reference', link: '/docs/reference/' },
     { label: 'Archive', link: '/v3/' },
   ];
   return {
@@ -314,7 +322,7 @@ export function buildHierarchy(narrative, memberPages, api) {
     fragments,
     compatibilityIds,
     continuousApiHtml: ordered
-      .flatMap((topic) => topic.members.map((name) => articles.get(name)))
+      .flatMap((topic) => topic.members.map((name) => articles.get(name).replace(/<(\/?)h6\b/g, (_, close) => `<${close}h${Math.min(6, topic.path.length + 2)}`)))
       .join('\n'),
   };
 }

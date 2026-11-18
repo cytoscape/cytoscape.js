@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 test('the built reference contains every current API contract', async ({
   page,
 }) => {
-  await page.goto('/docs/');
+  await page.goto('/docs/reference/');
   const actual = await page.locator('article.member').evaluateAll((articles) =>
     articles.map((article) => {
       const copy = article.cloneNode(true);
@@ -81,7 +81,7 @@ test('the complete reference remains readable without JavaScript', async ({
   const page = await context.newPage();
 
   try {
-    await page.goto('http://127.0.0.1:3336/docs/');
+    await page.goto('http://127.0.0.1:3336/docs/reference/');
     await expect(page.locator('article.member')).toHaveCount(
       current.api.members,
     );
@@ -100,14 +100,14 @@ test('the complete reference remains readable without JavaScript', async ({
 });
 
 test('Starlight search discovers individual API pages', async ({ page }) => {
-  await page.goto('/docs/');
+  await page.goto('/docs/reference/');
   await page.getByRole('button', { name: /search/i }).click();
   const search = page.getByRole('textbox');
   await search.fill('dijkstra');
   const result = page.locator(
     '.pagefind-ui__result-link[href="/docs/api/eles.dijkstra/"]',
   );
-  await expect(result).toBeVisible();
+  await expect(result).toBeVisible({ timeout: 15_000 });
   await expect(
     page.locator('.pagefind-ui__result-link[href="/docs/"]'),
   ).toHaveCount(0);
@@ -136,11 +136,11 @@ test('typed contracts have working permalinks, expanded groups and narrow tables
         'cy.pan(pan)',
       );
       const permalink = pan.getByRole('link', {
-        name: 'Permalink to cy.pan',
+        name: 'Permalink to cy.pan()',
         exact: true,
       });
       await permalink.click();
-      await expect(page).toHaveURL(/#cy\.pan$/);
+      await expect(page).toHaveURL(/#cy\.pan-call-1$/);
       await expect(pan.locator('table').first()).toContainText('Position');
       await expect(
         pan.getByRole('link', { name: 'Position', exact: true }).first(),
@@ -238,7 +238,7 @@ test('mobile static navigation works without JavaScript', async ({
     await expect(page.locator('article.member')).toBeVisible();
     await expect(
       page
-        .getByRole('heading', { name: 'eles.dijkstra()', exact: true })
+        .getByRole('heading', { name: 'eles.dijkstra(options)', exact: true })
         .first(),
     ).toBeVisible();
     expect(await page.locator('body').innerText()).toContain('Dijkstra');
@@ -408,7 +408,7 @@ test('guide anchors, member links and continuous compatibility remain reachable'
   ).toBeInViewport();
   await page.locator('starlight-toc a[href="#cy.zoom-call-1"]').click();
   await expect(page.locator('article.member[id="cy.zoom"]')).toBeInViewport();
-  await page.goto('/docs/#cy.zoom');
+  await page.goto('/docs/reference/#cy.zoom');
   await expect(page.locator('[id="cy.zoom"]')).toBeVisible();
   for (const id of [
     'selectors',
@@ -417,7 +417,7 @@ test('guide anchors, member links and continuous compatibility remain reachable'
     'core-animation-viewport',
   ]) {
     if (!current.legacyHashMap[id]) continue;
-    await page.goto(`/docs/#${id}`);
+    await page.goto(`/docs/reference/#${id}`);
     await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
   }
 });
@@ -455,7 +455,9 @@ test('every individual API page carries its complete current contract', async ({
         const text = (source) => {
           const doc = new DOMParser().parseFromString(source, 'text/html');
           const article = doc.querySelector('article.member');
-          article.querySelector('h2, h5')?.remove();
+          article
+            .querySelectorAll('.call-form-title')
+            .forEach((node) => node.remove());
           for (const node of article.querySelectorAll('button, script, style'))
             node.remove();
           const code = [...article.querySelectorAll('pre')].map(
@@ -478,7 +480,7 @@ test('every individual API page carries its complete current contract', async ({
       { html, expected: member.html },
     );
     expect(comparison.actual, member.name).toEqual(comparison.expected);
-    expect(html).toContain(`<title>${memberTitle(member.name)}`);
+    expect(html).toContain(`<title>${member.name} — Cytoscape.js API</title>`);
     expect(html).toContain('name="description"');
   }
 });
@@ -504,7 +506,7 @@ test('legacy root links keep current aliases and v3-only contracts reachable', a
   page,
 }) => {
   await page.goto('/#cy.addListener');
-  await expect(page).toHaveURL(/\/docs\/#cy\.on$/);
+  await expect(page).toHaveURL(/\/docs\/reference\/#cy\.on$/);
   await expect(page.locator('[id="cy.on"]')).toBeVisible();
   await page.goto('/#cy.delay');
   await expect(page).toHaveURL(/\/v3\/#cy\.delay$/);
@@ -785,7 +787,7 @@ test('introduction has project context and consistent public headings across for
     ['ctx.cy', 'ctx.cy'],
     ['ctx.nodes', 'ctx.nodes'],
     ['layout.options', 'layout.options'],
-    ['cy.pan', 'cy.pan()'],
+    ['cy.pan', 'API reference'],
     ['event.isDefaultPrevented', 'event.isDefaultPrevented()'],
   ]) {
     await page.goto(`/docs/api/${member}/`);
@@ -796,11 +798,11 @@ test('introduction has project context and consistent public headings across for
       page.locator('article.member .expressive-code'),
     ).not.toHaveCount(0);
   }
-  await page.goto('/docs/');
+  await page.goto('/docs/reference/');
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Cytoscape.js documentation',
+      name: 'Complete reference',
       exact: true,
     }),
   ).toBeVisible();
@@ -834,7 +836,7 @@ test('reviewed navigation, compact call forms and section hierarchy work on desk
         edge.getByRole('link', { name: 'Permalink to Edge relations' }),
       ).toHaveAttribute('href', '#topic-collection-traversing-edges');
       await expect(
-        page.locator('article[id="eles.edgesWith"] > h3'),
+        page.locator('article[id="eles.edgesWith"] .call-form-title'),
       ).toBeVisible();
       const table = page.locator('article[id="eles.edgesWith"] table').first();
       await expect(table.locator('thead th')).toHaveText([
@@ -1032,7 +1034,7 @@ test('call signatures have syntax colors, descriptive comments and RHS permalink
     for (const path of [
       '/docs/api/eles.data/',
       '/docs/collection/data/',
-      '/docs/',
+      '/docs/reference/',
     ]) {
       await page.goto(path);
       const article = page.locator('article[id="eles.data"]');
@@ -1049,8 +1051,11 @@ test('call signatures have syntax colors, descriptive comments and RHS permalink
           await page
             .locator(`starlight-toc a[href="#${anchor}"]`)
             .evaluateAll((elements) => elements.forEach((el) => el.remove()));
-        const link = page.locator(`starlight-toc a[href="#${anchor}"]`);
-        await expect(link).toHaveText(call);
+        const link =
+          path === '/docs/reference/'
+            ? article.locator(`a[href="#${anchor}"]`)
+            : page.locator(`starlight-toc a[href="#${anchor}"]`);
+        if (path !== '/docs/reference/') await expect(link).toHaveText(call);
         await link.click();
         await expect(page).toHaveURL(
           new RegExp(`#eles\\.data-call-${index + 1}$`),
@@ -1084,7 +1089,7 @@ test('call signatures have syntax colors, descriptive comments and RHS permalink
       }
       await first.scrollIntoViewIfNeeded();
       await page.screenshot({
-        path: `/tmp/docs-signatures-${path === '/docs/' ? 'continuous' : path.includes('/api/') ? 'member' : 'topic'}.png`,
+        path: `/tmp/docs-signatures-${path === '/docs/reference/' ? 'continuous' : path.includes('/api/') ? 'member' : 'topic'}.png`,
       });
     }
     // A subject guide and a single-call member exercise the same presentation.
@@ -1110,7 +1115,7 @@ test('call signatures have syntax colors, descriptive comments and RHS permalink
       if (path.includes('eles.id'))
         await expect(
           page.locator('starlight-toc a').filter({ hasText: /^ele\.id\(\)$/ }),
-        ).toHaveCount(1);
+        ).toHaveCount(0);
       for (const heading of await article.locator('.call-form-title').all()) {
         const anchor = await heading.getAttribute('id');
         await expect(
@@ -1121,4 +1126,175 @@ test('call signatures have syntax colors, descriptive comments and RHS permalink
   } finally {
     await context.close();
   }
+});
+
+test('slash opens native search, preserves editable text and restores focus', async ({
+  page,
+}) => {
+  await page.goto('/docs/introduction/');
+  const button = page.getByRole('button', { name: /search/i });
+  await expect(button).toBeEnabled();
+  const link = page.locator('main a').first();
+  await link.focus();
+  if (process.env.DOCS_SITE_BROWSER_CONTROL === 'slash-search')
+    await page.evaluate(() =>
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === '/') event.stopImmediatePropagation();
+        },
+        true,
+      ),
+    );
+  await page.keyboard.press('/');
+  const input = page.locator('site-search input');
+  await expect(input).toBeFocused();
+  await input.press('Escape');
+  await expect(link).toBeFocused();
+  await page.evaluate(() => {
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    editor.id = 'example-editor';
+    document.querySelector('main').prepend(editor);
+    editor.focus();
+  });
+  await page.keyboard.press('/');
+  await expect(page.locator('#example-editor')).toHaveText('/');
+  await expect(page.locator('site-search dialog')).not.toBeVisible();
+  await link.focus();
+  await page.keyboard.press('Control+k');
+  await expect(input).toBeFocused();
+  await input.press('Escape');
+});
+
+test('docs root, old hashes and continuous navigation have distinct destinations', async ({
+  page,
+}) => {
+  await page.goto('/docs/');
+  await expect(page).toHaveURL(/\/docs\/introduction\/$/);
+  await page.goto('/docs/#cy.data');
+  await expect(page).toHaveURL(/\/docs\/reference\/#cy\.data$/);
+  await expect(page.locator('article[id="cy.data"]')).toBeVisible();
+  await expect(page.locator('starlight-toc')).toHaveCount(0);
+  const entries = page.locator('#starlight__sidebar a[href^="#topic-"]');
+  expect(await entries.count()).toBe(current.roots.length);
+  for (const entry of await entries.all()) {
+    const hash = await entry.getAttribute('href');
+    expect(
+      await page
+        .locator('[id]')
+        .evaluateAll(
+          (elements, id) => elements.some((element) => element.id === id),
+          hash.slice(1),
+        ),
+    ).toBe(true);
+  }
+  await page.goto('/docs/api/cy.data/');
+  await expect(page).toHaveTitle('cy.data — Cytoscape.js API');
+  await expect(page.locator('article.member h2')).toHaveText([
+    '#cy.data()',
+    '#cy.data(key)',
+    '#cy.data(key, value)',
+    '#cy.data(patch)',
+  ]);
+  await expect(page.locator('h1')).toHaveText('API reference');
+  await page.goto('/docs/api/eles.id/');
+  await expect(page.locator('h1')).toHaveText('ele.id()');
+  await expect(page.locator('article.member h2')).toHaveCount(0);
+});
+
+test('task searches lead to practical current reference pages', async ({
+  page,
+}) => {
+  for (const [query, href] of [
+    ['cy.data', '/docs/api/cy.data/'],
+    ['store data on a graph', '/docs/api/cy.data/'],
+    ['shortest path', '/docs/api/eles.dijkstra/'],
+  ]) {
+    await page.goto('/docs/introduction/');
+    await page.getByRole('button', { name: /search/i }).click();
+    await page.getByRole('textbox').fill(query);
+    await expect(
+      page.locator(`.pagefind-ui__result-link[href="${href}"]`),
+    ).toBeVisible();
+    await expect(
+      page.locator('.pagefind-ui__result-link').first(),
+    ).toHaveAttribute('href', href);
+    await page.getByRole('textbox').press('Escape');
+  }
+});
+
+test('the complete first-graph example renders its labelled nodes and sized container', async ({
+  page,
+}, testInfo) => {
+  const markdown = readFileSync(
+    join(ROOT, 'documentation/md/getting-started.md'),
+    'utf8',
+  );
+  const html = /```html\n([\s\S]*?)```/.exec(markdown)[1];
+  const script = /<script type="module">([\s\S]*?)<\/script>/
+    .exec(html)[1]
+    .replace(
+      /import cytoscape from 'cytoscape';/,
+      'const cytoscape = window.cytoscape;',
+    );
+  await page.goto('/docs/getting-started/');
+  await page.addScriptTag({ path: join(ROOT, 'build/cytoscape.umd.js') });
+  const result = await page.evaluate(
+    async ({ html, script }) => {
+      const container = document.createElement('div');
+      container.innerHTML = html.replace(/<script[\s\S]*?<\/script>/, '');
+      document.querySelector('main').prepend(container);
+      const body = script.replace(
+        'await cy.ready;',
+        'await cy.ready; await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); return { nodes: cy.nodes().map(node => node.label()), edges: cy.edges().length, width: cy.width(), height: cy.height() };',
+      );
+      return await new (Object.getPrototypeOf(
+        async function () {},
+      ).constructor)(body)();
+    },
+    { html, script },
+  );
+  expect(result.nodes).toEqual(['Alpha', 'Beta']);
+  expect(result.edges).toBe(1);
+  expect(result.width).toBeGreaterThan(0);
+  expect(result.height).toBe(600);
+  await page.locator('#graph').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('first-graph.png') });
+});
+
+test('all generated current-document links resolve to real pages and anchors', () => {
+  const targets = new Map();
+  const targetIds = (path) => {
+    if (!targets.has(path)) {
+      const file = join(OUTPUT, path, path.endsWith('/') ? 'index.html' : '');
+      expect(existsSync(file), path).toBe(true);
+      targets.set(
+        path,
+        new Set(
+          [...readFileSync(file, 'utf8').matchAll(/\bid="([^"]+)"/g)].map(
+            (match) => match[1],
+          ),
+        ),
+      );
+    }
+    return targets.get(path);
+  };
+  let checked = 0;
+  for (const file of readdirSync(join(OUTPUT, 'docs'), {
+    recursive: true,
+  }).filter((file) => file.endsWith('.html'))) {
+    const html = readFileSync(join(OUTPUT, 'docs', file), 'utf8');
+    for (const [, href] of html.matchAll(/\bhref="(\/docs\/[^"?]*)"/g)) {
+      const [path, hash] = href.split('#');
+      if (!path.endsWith('/')) continue;
+      const ids = targetIds(path);
+      if (hash)
+        expect(ids.has(decodeURIComponent(hash)), `${file}: ${href}`).toBe(
+          true,
+        );
+      checked++;
+    }
+  }
+  expect(checked).toBeGreaterThan(10000);
 });

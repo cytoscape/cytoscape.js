@@ -1,32 +1,13 @@
 ---
-import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import DocsContent from '../../components/DocsContent.astro';
-import DocsBrowse from '../../components/DocsBrowse.astro';
 import { getDocsModel } from '../../lib/docs-model.mjs';
-const { topics, api, memberPages } = getDocsModel();
-const articles = new Map([...api.html.matchAll(/<article class="member" id="([^"]+)">[\s\S]*?<\/article>/g)].map(([html, name]) => [name, html]));
-const headings = topics.flatMap((topic) => [
-  { depth: Math.min(4, topic.path.length + 1), slug: topic.anchor, text: topic.title },
-  ...topic.members.flatMap((name) => memberPages.find((member) => member.name === name).calls.map((call) => ({ depth: Math.min(5, topic.path.length + 2), ...call }))),
-]);
+const { legacyHashMap } = getDocsModel();
 ---
-<StarlightPage frontmatter={{ title: 'Cytoscape.js documentation', description: 'Continuous concepts, guides and complete API reference for Cytoscape.js.' }} headings={headings}>
-  <p>Read the guides and API reference for the v4 preview on one page. See <a href="/docs/migration/">Migration</a> to port a v3 application.</p>
-  <DocsBrowse continuous />
-  <p><a href="/docs/introduction/">Browse focused topic pages</a> · <a href="/docs/api/">Alphabetical API index</a></p>
-  <p>Agent and tooling downloads: <a href="/docs/api.json">structured API JSON</a> · <a href="/docs/llms.txt">documentation index</a>.</p>
-  <p id="api-reference">{api.members} API members, grouped with their related guides below.</p>
-  <div data-pagefind-ignore>
-  {topics.map((topic) => {
-    const Heading = `h${Math.min(5, topic.path.length + 1)}`;
-    return <section id={topic.anchor} class="continuous-topic">
-      {topic.compatibilityIds.map((id) => <span class="compatibility-anchor" id={id} />)}
-      <Heading aria-label={topic.title}><a class="anchor section-permalink" href={`#${topic.anchor}`} aria-label={`Permalink to ${topic.title}`}>#</a><a href={topic.url}>{topic.title}</a></Heading>
-      {topic.parent && <p class="topic-location">{topic.path.map((part) => part.title).join(' › ')}</p>}
-      <p>{topic.overview}</p>
-      {topic.fragments.map((fragment) => <DocsContent html={fragment.html} />)}
-      {topic.members.map((name) => <DocsContent html={articles.get(name)} />)}
-    </section>;
-  })}
-  </div>
-</StarlightPage>
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Cytoscape.js — Introduction</title><link rel="canonical" href="/docs/introduction/" /><noscript><meta http-equiv="refresh" content="0;url=/docs/introduction/" /></noscript></head><body>
+<p><a href="/docs/introduction/">Introduction</a> · <a href="/docs/reference/">Complete reference</a></p>
+<script id="docs-root-targets" type="application/json" set:html={JSON.stringify(legacyHashMap).replace(/</g, '\\u003c')} />
+<script is:inline>
+  const targets = JSON.parse(document.getElementById('docs-root-targets').textContent);
+  let hash = location.hash.slice(1);
+  try { hash = decodeURIComponent(hash); } catch {}
+  location.replace(hash ? (Object.hasOwn(targets, hash) ? targets[hash] : `/docs/reference/${location.hash}`) : '/docs/introduction/');
+</script></body></html>

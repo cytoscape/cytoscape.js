@@ -21,7 +21,12 @@ export interface HierholzerResult {
   trail: Collection | undefined;
 }
 
-export type HierholzerArgs = [(HierholzerOptions | Collection)?, boolean?];
+export type HierholzerArgs = [
+  /** Starting node or an options object; omit to choose an eligible node. */
+  rootOrOptions?: HierholzerOptions | Collection,
+  /** True to follow outgoing edges only; defaults to false. */
+  directed?: boolean,
+];
 
 const isCollection = (value: unknown): value is Collection =>
   value != null &&

@@ -1,6 +1,7 @@
 import type { Position } from './types.mjs';
 
 export interface ZoomOptions {
+  /** New zoom level, clamped to the graph's zoomRange(). */
   level: number;
   /** model point to keep fixed while zooming */
   position?: Position;

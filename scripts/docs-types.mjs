@@ -95,12 +95,20 @@ export function readContracts() {
     return variants.map((part) =>
       checker.getTypeArguments(part).map((element, index) => {
         const label = part.target.labeledElementDeclarations?.[index];
-        const text = checker.typeToString(element, rest, flags);
+        const text = checker
+          .typeToString(element, rest, flags)
+          .replace(/import\("[^"]+"\)\./g, '');
         return {
           name:
             label?.name?.getText() ??
             (text === 'string' ? 'key' : index ? 'value' : 'values'),
           type: text,
+          descr:
+            label?.jsDoc
+              ?.map((doc) =>
+                typeof doc.comment === 'string' ? doc.comment : '',
+              )
+              .join(' ') ?? '',
           optional: !!(
             part.target.elementFlags[index] & ts.ElementFlags.Optional
           ),

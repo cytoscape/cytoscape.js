@@ -11,8 +11,11 @@ import type { SubgraphView, WeightFn } from './algo-shared.mjs';
 import { GROUP_EDGES, GROUP_NODES } from '../contract.mjs';
 
 export interface DijkstraOptions {
+  /** Starting node in this collection; required at runtime. */
   root?: Collection | null;
+  /** Non-negative edge cost; defaults to 1 for each edge. */
   weight?: WeightFn;
+  /** Follow outgoing edges only when true; defaults to false. */
   directed?: boolean;
 }
 

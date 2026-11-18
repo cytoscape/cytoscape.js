@@ -13,7 +13,7 @@ export function initLegacyLinks() {
     const targets = JSON.parse(data.textContent || '{}');
     const target = Object.hasOwn(targets, fragment) ? targets[fragment] : null;
 
-    if (typeof target === 'string' && /^\/(docs|v3)\/#/.test(target)) {
+    if (typeof target === 'string' && /^\/(docs|v3)\//.test(target)) {
       window.location.replace(target);
     }
   }

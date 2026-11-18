@@ -1315,7 +1315,7 @@ export class Collection<
   // -- position and dimensions --
 
   /**
-   * Read the first element's position.
+   * Read the first element's position in model coordinates.
    * @returns the first element's position, or undefined when empty
    * @example
    * console.log(cy.getElementById('a').position()); // { x: 0, y: 0 }
@@ -1594,7 +1594,8 @@ export class Collection<
   }
 
   /**
-   * Read the first element's position.
+   * Read the first element's position relative to its immediate compound
+   * parent. For orphans this equals the model position.
    * @returns the first element's position, or undefined when empty
    * @example
    * console.log(cy.getElementById('a').relativePosition()); // { x: 0, y: 0 }
@@ -1658,7 +1659,8 @@ export class Collection<
   declare relativePoint: this['relativePosition'];
 
   /**
-   * Read the first element's position.
+   * Read the first element's position in rendered CSS pixels, after
+   * applying the graph's zoom and pan.
    * @returns the first element's position, or undefined when empty
    * @example
    * cy.zoom(1); cy.pan({ x: 0, y: 0 });
@@ -1812,7 +1814,8 @@ export class Collection<
     key: K,
   ): IfTyped<NodeData, EdgeData, Data[K] | undefined, unknown>;
   /**
-   * Write one data key on every element (see the whole-object form).
+   * Write one data key on every element. Writes emit a data event and
+   * update data-dependent styles and labels.
    *
    * @param key — the key to write
    * @param value — the value; an explicit `undefined` clears the key

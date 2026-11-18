@@ -155,7 +155,8 @@ export function buildDocsSite() {
       'Generated API contracts; provisional directions remain marked. Source JSDoc is authoritative.',
       'Links are relative to this document. These outputs have not been evaluated for agent task success.',
       '',
-      '- [Complete guide and API](./)',
+      '- [Introduction](introduction/)',
+      '- [Complete guide and API](reference/)',
       '- [Structured API JSON](api.json)',
       ...model.topics.map(
         ({ url, path }) =>

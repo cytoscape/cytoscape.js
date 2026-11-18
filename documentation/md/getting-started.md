@@ -26,25 +26,31 @@ headless work. See [Supported environments](environments.md) for details.
 
 ## First graph and readiness
 
-Import the full entry in a browser application that can provide WebGPU:
+In a browser application with a module bundler and WebGPU, put the container,
+its size and the script together. You will see two labelled nodes, Alpha and
+Beta, joined by an edge:
 
-```js
-import cytoscape from 'cytoscape';
+```html
+<div id="graph" style="width: 800px; max-width: 100%; height: 600px"></div>
+<script type="module">
+  import cytoscape from 'cytoscape';
 
-const cy = cytoscape({
-  container: document.getElementById('graph'),
-  elements: [
-    { data: { id: 'a', label: 'Alpha' } },
-    { data: { id: 'b', label: 'Beta' } },
-    { data: { id: 'ab', source: 'a', target: 'b' } },
-  ],
-  style: {
-    nodes: { label: 'data(label)' },
-  },
-  layout: { name: 'grid' },
-});
-
-await cy.ready;
+  try {
+    const cy = cytoscape({
+      container: document.getElementById('graph'),
+      elements: [
+        { data: { id: 'a', label: 'Alpha' } },
+        { data: { id: 'b', label: 'Beta' } },
+        { data: { id: 'ab', source: 'a', target: 'b' } },
+      ],
+      style: { nodes: { label: 'data(label)' } },
+      layout: { name: 'grid' },
+    });
+    await cy.ready;
+  } catch (error) {
+    document.getElementById('graph').textContent = error.message;
+  }
+</script>
 ```
 
 The rendered build needs a non-zero-size container and WebGPU. The factory
@@ -87,7 +93,7 @@ Serve the locally built UMD bundle from your application and use the global
 `cytoscape` factory:
 
 ```html
-<div id="graph"></div>
+<div id="graph" style="width: 800px; max-width: 100%; height: 600px"></div>
 <script src="/vendor/cytoscape.min.js"></script>
 <script>
   const cy = cytoscape({
@@ -104,15 +110,8 @@ loaded.
 
 ## Layout and size
 
-The graph container needs explicit layout size from CSS. The following rule is
-enough for the example above:
-
-```css
-#graph {
-  width: 800px;
-  height: 600px;
-}
-```
+The first-graph examples set the container's width and height inline. You can
+move these rules into your stylesheet; keep a non-zero width and height.
 
 After construction, query `cy.ready`, then read or mutate the core and its
 collections synchronously. For a later layout, create a handle, call `run()`,

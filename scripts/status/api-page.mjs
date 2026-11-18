@@ -8,6 +8,11 @@
 // not by reading `build/docs/api.json` — so `npm run status` cannot silently
 // publish a stale artifact from a previous build.
 import { esc } from '../theme.mjs';
+import {
+  conceptLinks,
+  linkDocumentation,
+  linkEventLanguage,
+} from './api-links.mjs';
 import { memberForms } from './api-forms.mjs';
 import { highlightCode, renderMarkdown, slugify } from './markdown.mjs';
 
@@ -30,7 +35,13 @@ function prose(text, ctx) {
     (_, target) => `\`${target.trim()}\``,
   );
 
-  return renderMarkdown(md, { ...ctx, sectioned: false }).html;
+  return linkDocumentation(
+    linkEventLanguage(
+      renderMarkdown(md, { ...ctx, sectioned: false }).html,
+      ctx.eventHref,
+    ),
+    ctx.links,
+  );
 }
 
 /**
@@ -60,6 +71,7 @@ function tagBody(value, ctx, linkRef) {
 }
 
 function memberHtml(fn, prefix, ctx, seen, linkRef) {
+  ctx = { ...ctx, links: { ...ctx.links, self: fn.name } };
   const slug = seen.get(`${prefix}#${fn.name}`);
   // the factory's members already carry their prefix in the model's `name`
   // (`cytoscape`, `cytoscape.toColumnarElements`), so prefixing again gives
@@ -92,7 +104,7 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
         )
         .join('\n\n');
       const anchor = `${fn.name}-call-${groupIndex + 1}`;
-      const heading = `<h6 class="call-form-title" id="${esc(anchor)}"><a class="anchor" href="#${esc(anchor)}" aria-label="Permalink to ${esc(group.call)}">#</a><code class="call-form-label">${esc(group.call)}</code></h6>`;
+      const heading = `<h6 class="call-form-title" id="${esc(anchor)}" aria-label="${esc(group.call)}"><a class="anchor" href="#${esc(anchor)}" aria-label="Permalink to ${esc(group.call)}">#</a><code class="call-form-label">${esc(group.call)}</code></h6>`;
       const call = `<div class="contract-signature"><pre class="signature-block"><code class="hljs language-ts">${signatures}</code></pre></div>`;
       const contracts = group.variants
         .map(({ format, index }) => {
@@ -126,10 +138,10 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
           const examples = (format.examples ?? [])
             .map(
               (example) =>
-                `<div class="contract-example"><p class="tag-label">Example</p>${prose(example.startsWith('```') ? example : `\`\`\`js\n${example}\n\`\`\``, ctx)}</div>`,
+                `<div class="contract-example"><p class="tag-label">Example</p>${prose(example.startsWith('```') ? example : `\`\`\`js\n${example}\n\`\`\``, ctx)}${ctx.typeNames ? '<p class="example-fixture"><a href="/docs/recipes/#recipes/example-graph">Example graph and handle setup</a></p>' : ''}</div>`,
             )
             .join('');
-          return `<div class="format" data-source-format="${index}">${prose(format.descr, ctx)}${argList}${format.returnType ? `<div class="contract-return"><strong>Returns</strong> ${type(format.returnType)}${prose(format.returns, ctx)}</div>` : ''}${examples}</div>`;
+          return `<div class="format" data-source-format="${index}">${prose(format.descr, ctx)}${argList}${format.returnType ? `<div class="contract-return"><strong>Returns</strong> ${type(format.returnType)}${prose(format.returns, ctx)}</div>` : ''}${examples}${format.throws?.length ? `<div class="tag"><strong>Throws</strong>${tagBody(format.throws, ctx, linkRef)}</div>` : ''}</div>`;
         })
         .join('');
       return `<section class="call-form">${heading}${call}${contracts}</section>`;
@@ -150,12 +162,10 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
       : '';
 
   return `<article class="member" id="${esc(slug)}">
-    <h3><a class="anchor" href="#${esc(slug)}" aria-label="Permalink to ${esc(sig)}">#</a><code>${esc(sig)}</code></h3>
-    ${ctx.typeNames ? '<p class="example-fixture"><a href="/docs/recipes/#recipes/example-graph">Example graph and handle setup</a></p>' : ''}
     ${formats}
     ${aliases}
     ${fn.formats?.some((format) => format.returnType) ? '' : tag('Returns', fn.returns)}
-    ${tag('Throws', fn.throws)}
+    ${fn.formats?.some((format) => format.throws) ? '' : tag('Throws', fn.throws)}
     ${tag('See', fn.see)}
     ${(fn.recipes ?? []).length ? `<p class="related-recipes">Task recipes: ${fn.recipes.map((recipe) => `<a href="${esc(recipe.url)}">${esc(recipe.title)}</a>`).join(', ')}</p>` : ''}
   </article>`;
@@ -166,6 +176,30 @@ function memberHtml(fn, prefix, ctx, seen, linkRef) {
  * @returns `{ html, toc, members }`
  */
 export function apiPage(model, ctx) {
+  const names = new Map();
+  for (const ns of model.sections ?? [])
+    for (const group of ns.sections ?? [])
+      for (const fn of group.fns ?? []) {
+        for (const name of [fn.name, ...(fn.pureAliases ?? [])])
+          names.set(name, `/docs/api/${fn.name}/`);
+        names.set(
+          `${ns.name}#${fn.name.split('.').at(-1)}`,
+          `/docs/api/${fn.name}/`,
+        );
+      }
+  ctx = {
+    ...ctx,
+    eventHref: ctx.typeNames
+      ? '/docs/events/'
+      : model.sections?.some((ns) => ns.name === 'Event')
+        ? '#ns-event'
+        : null,
+    links: {
+      names,
+      types: ctx.typeNames,
+      concepts: ctx.typeNames ? conceptLinks : undefined,
+    },
+  };
   const tocSeen = new Map();
   const toc = [];
   let members = 0;
@@ -183,6 +217,11 @@ export function apiPage(model, ctx) {
         const slug = slugify(`${ns.prefix}-${fn.name}`, slugSeen);
 
         seen.set(`${ns.prefix}#${fn.name}`, slug);
+        if (!ctx.typeNames) {
+          for (const name of [fn.name, ...(fn.pureAliases ?? [])])
+            names.set(name, `#${slug}`);
+          names.set(`${ns.name}#${fn.name.split('.').at(-1)}`, `#${slug}`);
+        }
         // first spelling wins: an overload does not get a second anchor
         if (!refs.has(`${ns.name}#${fn.name}`)) {
           refs.set(`${ns.name}#${fn.name}`, slug);

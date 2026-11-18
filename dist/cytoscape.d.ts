@@ -4612,7 +4612,13 @@ interface SearchResult {
   path: Collection;
   found: Collection;
 }
-type SearchArgs = [(SearchOptions | Collection)?, (SearchVisitFn | boolean)?, boolean?];
+type SearchArgs = [
+/** Starting node or an object containing root, visit and directed. */
+rootOrOptions?: SearchOptions | Collection,
+/** Visit callback, or a direction flag when no callback is needed. */
+visitOrDirected?: SearchVisitFn | boolean,
+/** True to follow outgoing edges only; defaults to false. */
+directed?: boolean];
 //#endregion
 //#region src/algorithms/algo-shared.d.mts
 /** Edge weighting function: receives the edge handle, returns its weight. */
@@ -4620,8 +4626,11 @@ type WeightFn = (edge: Collection) => number;
 //#endregion
 //#region src/algorithms/dijkstra.d.mts
 interface DijkstraOptions {
+  /** Starting node in this collection; required at runtime. */
   root?: Collection | null;
+  /** Non-negative edge cost; defaults to 1 for each edge. */
   weight?: WeightFn;
+  /** Follow outgoing edges only when true; defaults to false. */
   directed?: boolean;
 }
 interface DijkstraResult {
@@ -5102,7 +5111,11 @@ interface HierholzerResult {
    */
   trail: Collection | undefined;
 }
-type HierholzerArgs = [(HierholzerOptions | Collection)?, boolean?];
+type HierholzerArgs = [
+/** Starting node or an options object; omit to choose an eligible node. */
+rootOrOptions?: HierholzerOptions | Collection,
+/** True to follow outgoing edges only; defaults to false. */
+directed?: boolean];
 //#endregion
 //#region src/algorithms/karger-stein.d.mts
 interface KargerSteinResult {
@@ -6296,7 +6309,7 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
     ele: Collection<NodeData, EdgeData, Data> | undefined;
   };
   /**
-   * Read the first element's position.
+   * Read the first element's position in model coordinates.
    * @returns the first element's position, or undefined when empty
    * @example
    * console.log(cy.getElementById('a').position()); // { x: 0, y: 0 }
@@ -6475,7 +6488,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   shift(dim: string | Position, value?: number): this;
   /**
-   * Read the first element's position.
+   * Read the first element's position relative to its immediate compound
+   * parent. For orphans this equals the model position.
    * @returns the first element's position, or undefined when empty
    * @example
    * console.log(cy.getElementById('a').relativePosition()); // { x: 0, y: 0 }
@@ -6524,7 +6538,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   relativePosition(dim?: string | Position, value?: number): Position | number | undefined | this;
   relativePoint: this['relativePosition'];
   /**
-   * Read the first element's position.
+   * Read the first element's position in rendered CSS pixels, after
+   * applying the graph's zoom and pan.
    * @returns the first element's position, or undefined when empty
    * @example
    * cy.zoom(1); cy.pan({ x: 0, y: 0 });
@@ -6653,7 +6668,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    */
   data<K extends keyof Data & string>(key: K): IfTyped<NodeData, EdgeData, Data[K] | undefined, unknown>;
   /**
-   * Write one data key on every element (see the whole-object form).
+   * Write one data key on every element. Writes emit a data event and
+   * update data-dependent styles and labels.
    *
    * @param key — the key to write
    * @param value — the value; an explicit `undefined` clears the key
@@ -9035,6 +9051,7 @@ interface Qualifier {
 //#endregion
 //#region src/viewport.d.mts
 interface ZoomOptions {
+  /** New zoom level, clamped to the graph's zoomRange(). */
   level: number;
   /** model point to keep fixed while zooming */
   position?: Position;

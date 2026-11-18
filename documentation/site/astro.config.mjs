@@ -17,6 +17,7 @@ export default defineConfig({
       // omits standalone sidebar links and targets a different panel.
       components: {
         Head: './src/components/DocsHead.astro',
+        Sidebar: './src/components/DocsSidebar.astro',
         ThemeSelect: './src/components/ThemeToggle.astro',
         ThemeProvider: './src/components/ThemeProvider.astro',
         SiteTitle: '@astrojs/starlight/components/SiteTitle.astro',

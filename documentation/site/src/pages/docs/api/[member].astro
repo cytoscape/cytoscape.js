@@ -8,14 +8,23 @@ export function getStaticPaths() {
   return getDocsModel().memberPages.map((member) => ({ params: { member: member.slug }, props: { member } }));
 }
 const { member } = Astro.props;
-const contractHtml = member.html.replace(/<h5>[\s\S]*?<\/h5>/, '<h2>Signatures and contract</h2>').replace(/<h6\b/g, '<h3').replace(/<\/h6>/g, '</h3>');
-const headings = [{ depth: 2, slug: member.name, text: 'Signatures and contract' }, ...member.calls.map((call) => ({ depth: 3, ...call }))];
+const tasks = {
+  'cy.data': 'Store data on a graph: read application fields, write one field, or merge an object.',
+  'eles.data': 'Store data on nodes and edges: read the first element or update the collection.',
+  'eles.dijkstra': 'Find the shortest path between nodes using non-negative edge weights.',
+  'cy.zoom': 'Change the zoom level or zoom about a fixed position.',
+};
+const single = member.calls.length === 1;
+const contractHtml = member.html.replace(/<h6\b[^>]*>[\s\S]*?<\/h6>/g, (heading) => single ? '' : heading.replace(/h6/g, 'h2'));
+const headings = single ? [] : member.calls.map((call) => ({ depth: 2, ...call }));
 ---
-<StarlightPage frontmatter={{ title: memberTitle(member.name), description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js signatures, parameters and return contract.` }} headings={headings}>
+<StarlightPage frontmatter={{ title: single ? member.calls[0].text : 'API reference', head: [{ tag: 'title', content: `${member.name} — Cytoscape.js API` }, { tag: 'meta', attrs: { property: 'og:title', content: member.name } }], description: `${member.name} — ${member.path.map((part) => part.title).join(' > ')}. Cytoscape.js signatures, parameters and return contract.` }} headings={headings}>
+  <p class="member-search-name" data-pagefind-meta="title" data-pagefind-weight="10">{member.name} — {member.path.map(part => part.title).join(' › ')}</p>
+  {tasks[member.name] && <p data-pagefind-weight={member.name === 'cy.data' ? 10 : 2}>{tasks[member.name]}</p>}
   <DocsBreadcrumbs path={member.path} member={member.name} />
   <DocsBrowse current={member.name} />
   <p class="topic-location">Preview · {member.path.map((part) => part.title).join(' › ')}</p>
-  <p><a href={`/docs/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
-  <DocsContent html={contractHtml} />
+  <p><a href={`/docs/reference/#${member.name}`}>Read in the complete API reference</a> · <a href="/docs/api/">All API members</a></p>
+  <span id={single ? member.calls[0].slug : undefined} /><DocsContent html={contractHtml} />
 
 </StarlightPage>

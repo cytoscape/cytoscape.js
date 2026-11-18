@@ -7,6 +7,6 @@ const memberPages = [...unsorted].sort((a, b) => a.name.localeCompare(b.name));
 ---
 <StarlightPage frontmatter={{ title: 'API members', description: 'Index of every documented Cytoscape.js API member.' }}>
   <DocsBrowse current="api-index" />
-  <p><a href="/docs/#api-reference">Complete API reference on one page</a></p>
+  <p><a href="/docs/reference/#api-reference">Complete API reference on one page</a></p>
   <ul>{memberPages.map((member) => <li><a href={`/docs/api/${member.slug}/`}>{member.name}</a> — {member.path.map((part) => part.title).join(' › ')}</li>)}</ul>
 </StarlightPage>

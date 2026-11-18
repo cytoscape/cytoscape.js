@@ -4,6 +4,7 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { generate } from '../../../../scripts/docs-generate.mjs';
+import { conceptLinks, linkDocumentation, linkEventLanguage } from '../../../../scripts/status/api-links.mjs';
 import { apiPage } from '../../../../scripts/status/api-page.mjs';
 import { callName, memberForms } from '../../../../scripts/status/api-forms.mjs';
 import {
@@ -90,7 +91,7 @@ function linkFor(href, source, sha) {
   const page = /^documentation\/md\/([^/]+)\.md$/.exec(target);
 
   if (page && PAGE_IDS.includes(page[1])) {
-    return `/docs/#${page[1]}${fragment ? `/${fragment}` : ''}`;
+    return `/docs/reference/#${page[1]}${fragment ? `/${fragment}` : ''}`;
   }
 
   if (path === '') return null;
@@ -189,10 +190,10 @@ function apiDocument(model, root, sha) {
       for (const fn of group.fns) {
         memberIds.set(slugify(`${ns.prefix}-${fn.name}`, slugs), fn.name);
         const title = memberTitle(fn.name, fn.formats[0]?.callable);
-        toc.push({ depth: 4, text: title, slug: fn.name });
+
         toc.push(
           ...memberForms(fn, fn.name).map((form, index) => ({
-            depth: 5,
+            depth: 4,
             text: form.call,
             slug: `${fn.name}-call-${index + 1}`,
           })),
@@ -230,18 +231,7 @@ function apiDocument(model, root, sha) {
         /class="format"/g,
         () => `class="format" id="${esc(id)}-format-${++format}"`,
       );
-      const display = memberTitle(
-        id,
-        model.sections
-          .flatMap((ns) => ns.sections.flatMap((group) => group.fns))
-          .find((fn) => fn.name === id)?.formats[0]?.callable,
-      );
-      const titled = contract.replace(
-        /(<h3[^>]*>)([\s\S]*?)(<\/h3>)/,
-        (_, open, text, close) =>
-          `${open}${text.replace(`>${id}<`, `>${display}<`)}${close}`,
-      );
-      return `<article class="member" id="${id}">${aliasAnchors}${titled.replace(/<h3\b/, '<h5').replace('</h3>', '</h5>')}</article>`;
+      return `<article class="member" id="${id}">${aliasAnchors}${contract}</article>`;
     },
   );
   html = html.replace(/<h1\b/g, '<h3').replace(/<\/h1>/g, '</h3>');
@@ -325,19 +315,20 @@ export function getDocsModel() {
   const api = apiDocument(model, root, sha);
   const legacyHashMap = {};
   for (const page of narrative) {
-    legacyHashMap[page.id] = `/docs/#${page.id}`;
-    if (page.id === 'intro') legacyHashMap.introduction = '/docs/#intro';
+    legacyHashMap[page.id] = `/docs/reference/#${page.id}`;
+    if (page.id === 'intro') legacyHashMap.introduction = '/docs/reference/#intro';
     // Include retained anchors when a heading has been renamed or removed.
     for (const [, id] of page.html.matchAll(/\bid="([^"]+)"/g))
-      legacyHashMap[id] = `/docs/#${id}`;
+      legacyHashMap[id] = `/docs/reference/#${id}`;
   }
   for (const entry of api.toc)
-    legacyHashMap[entry.slug] = `/docs/#${entry.slug}`;
+    legacyHashMap[entry.slug] = `/docs/reference/#${entry.slug}`;
   for (const ns of model.sections) {
     for (const group of ns.sections) {
       for (const fn of group.fns) {
+        legacyHashMap[fn.name] = `/docs/reference/#${fn.name}`;
         for (const alias of fn.pureAliases ?? [])
-          legacyHashMap[alias] = `/docs/#${fn.name}`;
+          legacyHashMap[alias] = `/docs/reference/#${fn.name}`;
       }
     }
   }
@@ -381,13 +372,17 @@ export function getDocsModel() {
           namespace: ns.name,
           group: group.name,
           slug: fn.name,
-          html: article.replace(/href="#([^"]+)"/g, 'href="/docs/#$1"'),
+          html: article.replace(/href="#([^"]+)"/g, 'href="/docs/reference/#$1"'),
         };
       }),
     ),
   );
 
-  const hierarchy = buildHierarchy(narrative, memberPages, api);
+  const names = new Map(memberPages.map(member => [member.name, `/docs/api/${member.slug}/`]));
+  const types = new Set(['Core', 'Collection', ...model.types.map(type => type.name)]);
+  const hierarchy = buildHierarchy(narrative, memberPages, api, {
+    linkProse: (html, page) => linkDocumentation(page === '/docs/events/' ? html : linkEventLanguage(html), { names, types, concepts: conceptLinks, page }),
+  });
 
   return (cached = {
     ...hierarchy,

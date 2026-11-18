@@ -13,7 +13,7 @@ const { guides } = getDocsModel();
   <DocsBrowse />
   <DocsContent html={guide.html} />
   {guide.id === 'introduction' && <section><h2 id="guides" aria-label="Guides"><a class="anchor section-permalink" href="#guides" aria-label="Permalink to Guides">#</a>Guides</h2><ul>{guides.filter((page) => page.id !== guide.id).map((page) => <li><a href={page.url}>{page.title}</a></li>)}</ul></section>}
-  <p data-pagefind-ignore><a href="/docs/introduction/#guides">All guides</a> · <a href="/docs/api/">Alphabetical API index</a> · <a href={`/docs/#topic-${guide.id}`}>Read continuously</a></p>
+  <p data-pagefind-ignore><a href="/docs/introduction/#guides">All guides</a> · <a href="/docs/api/">Alphabetical API index</a> · <a href={`/docs/reference/#topic-${guide.id.replaceAll('/', '-')}`}>Read continuously</a></p>
   <script type="application/json" id="guide-legacy-targets" set:html={JSON.stringify(guide.legacyTargets).replace(/</g, '\\u003c')} />
   <script>
     import { initGuideLinks } from '../../scripts/legacy-links.js';

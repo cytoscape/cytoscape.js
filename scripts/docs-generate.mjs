@@ -388,6 +388,7 @@ function toDocmakerFn(fn) {
     returnType: b.returnType,
     returns: b.returns,
     examples: b.examples,
+    throws: b.throws,
   }));
 
   const primary = fn.blocks[0] ?? {

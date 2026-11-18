@@ -30,9 +30,12 @@ export interface SearchResult {
 }
 
 export type SearchArgs = [
-  (SearchOptions | Collection)?,
-  (SearchVisitFn | boolean)?,
-  boolean?,
+  /** Starting node or an object containing root, visit and directed. */
+  rootOrOptions?: SearchOptions | Collection,
+  /** Visit callback, or a direction flag when no callback is needed. */
+  visitOrDirected?: SearchVisitFn | boolean,
+  /** True to follow outgoing edges only; defaults to false. */
+  directed?: boolean,
 ];
 
 const isCollection = (value: unknown): value is Collection =>

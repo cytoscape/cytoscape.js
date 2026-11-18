@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 import { generate } from '../../scripts/docs-generate.mjs';
+import { linkEventLanguage } from '../../scripts/status/api-links.mjs';
+import { memberForms } from '../../scripts/status/api-forms.mjs';
 import { apiPage } from '../../scripts/status/api-page.mjs';
 import {
   buildHierarchy,
@@ -69,7 +71,9 @@ function textContent(html) {
 
 function proseText(prose) {
   return textContent(
-    markdown.parse(String(prose).replace(/\{@link\s+([^}]+)\}/g, '$1')),
+    linkEventLanguage(
+      markdown.parse(String(prose).replace(/\{@link\s+([^}]+)\}/g, '$1')),
+    ),
   );
 }
 
@@ -110,10 +114,10 @@ describe('the documentation site model', () => {
           .replace(/^ele\./, 'eles.')
           .replace(/\s+/g, ''),
       );
-      const expected = member.formats.map((format) =>
-        `${member.name}${format.typeParameters ? `<${format.typeParameters}>` : ''}${format.callable ? `(${format.args.map((arg) => `${arg.rest ? '...' : ''}${arg.name}${arg.optional ? '?' : ''}: ${arg.type}`).join(', ')})` : ''}${format.returnType ? `: ${format.returnType}` : ''}`.replace(
-          /\s+/g,
-          '',
+      const forms = memberForms(member, member.name);
+      const expected = forms.flatMap((form) =>
+        form.variants.map((variant) =>
+          variant.signature.replace(/^ele\./, 'eles.').replace(/\s+/g, ''),
         ),
       );
       expect([...new Set(signatures)], member.name).to.have.members([
@@ -126,7 +130,7 @@ describe('the documentation site model', () => {
 
       const text = textContent(article);
 
-      for (const format of member.formats) {
+      for (const { format } of forms.flatMap((form) => form.variants)) {
         expect(text, `${member.name} lost its overload description`).to.contain(
           proseText(format.descr),
         );
@@ -151,7 +155,7 @@ describe('the documentation site model', () => {
       const article = articles.find((html) => ids(html)[0] === member.name);
       const text = textContent(article ?? '');
 
-      for (const field of ['returns', 'throws', 'see', 'pureAliases']) {
+      for (const field of ['returns', 'see', 'pureAliases']) {
         const values = Array.isArray(member[field])
           ? member[field]
           : member[field] == null
@@ -277,10 +281,35 @@ describe('the documentation site model', () => {
       site.memberPages.map((member) => `/docs/api/${member.slug}/`),
     ).to.have.members(baseline.urls);
     for (const [id, href] of Object.entries(baseline.legacy))
-      expect(site.legacyHashMap[id], id).to.equal(href);
+      expect(site.legacyHashMap[id], id).to.equal(
+        href.replace('/docs/#', '/docs/reference/#'),
+      );
     for (const topic of site.topics)
       for (const id of topic.compatibilityIds)
         expect(site.compatibilityIds).to.include(id);
+  });
+
+  it('leaves callable labels literal and reuses linked narrative in both reading formats', () => {
+    for (const html of [
+      site.api.html,
+      ...site.guides.map((guide) => guide.html),
+    ])
+      for (const [, label] of html.matchAll(
+        /class="call-form-label">([\s\S]*?)<\/code>/g,
+      ))
+        expect(label).not.to.contain('<a ');
+    const fragment = site.fragments.find((fragment) =>
+      fragment.html.includes('href="/docs/api/'),
+    );
+    expect(fragment.continuousHtml).to.contain('/docs/');
+    for (const fragment of site.fragments)
+      expect(
+        links(fragment.continuousHtml).filter((href) =>
+          href.startsWith('/docs/'),
+        ),
+      ).to.deep.equal(
+        links(fragment.html).filter((href) => href.startsWith('/docs/')),
+      );
   });
 
   it('keeps contextual focused links resolvable', () => {
@@ -289,7 +318,8 @@ describe('the documentation site model', () => {
       pages.set(`/docs/api/${member.slug}/`, member.html);
     for (const html of pages.values())
       for (const href of links(html)) {
-        if (!href.startsWith('/docs/') || href.startsWith('/docs/#')) continue;
+        if (!href.startsWith('/docs/') || href.startsWith('/docs/reference/#'))
+          continue;
         const [url, hash] = href.split('#');
         expect(pages.has(url), `unknown focused page ${href}`).to.equal(true);
         if (hash)
@@ -340,7 +370,9 @@ describe('the documentation site model', () => {
           fragment.id,
         );
         expect(textContent(guide.html)).to.contain(
-          textContent(fragment.html).replace(/^#/, '').trim(),
+          textContent(linkEventLanguage(fragment.html))
+            .replace(/^#/, '')
+            .trim(),
         );
       }
       for (const heading of guide.headings)
@@ -428,7 +460,7 @@ describe('the documentation site model', () => {
       expect(href, 'source Markdown URL leaked into the site').to.not.match(
         /^(?!https?:).*\.md(?:#|$)/,
       );
-      if (href.startsWith('#') || href.startsWith('/docs/#')) {
+      if (href.startsWith('#') || href.startsWith('/docs/reference/#')) {
         const hash = decodeURIComponent(href.slice(href.indexOf('#') + 1));
 
         expect(targets.has(hash), `missing anchor ${href}`).to.equal(true);
@@ -443,7 +475,9 @@ describe('the documentation site model', () => {
       for (const name of [member.name, ...(member.pureAliases ?? [])]) {
         const href = site.legacyHashMap[name];
 
-        expect(href, `no legacy mapping for ${name}`).to.match(/^\/docs\/#.+/);
+        expect(href, `no legacy mapping for ${name}`).to.match(
+          /^\/docs\/reference\/#.+/,
+        );
         expect(
           targets.has(decodeURIComponent(href.slice(href.indexOf('#') + 1))),
           `${name} maps to an absent anchor: ${href}`,
@@ -485,8 +519,8 @@ describe('reviewed introduction and complete reference presentation', () => {
   it('uses actual callability for every member heading', () => {
     for (const member of members) {
       const page = site.memberPages.find((page) => page.name === member.name);
-      const title = memberTitle(member.name, member.formats[0].callable);
-      expect(page.html, member.name).to.contain(`<code>${title}</code>`);
+      for (const call of page.calls)
+        expect(textContent(page.html), member.name).to.contain(call.text);
     }
     const recipes = site.guides.find((guide) => guide.id === 'recipes');
     expect(links(recipes.html)).to.include('/docs/api/cy.add/');

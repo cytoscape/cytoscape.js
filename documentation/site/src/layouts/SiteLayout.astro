@@ -26,25 +26,25 @@ const {
     <title>{title}</title>
   </head>
   <body class={bodyClass}>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content" aria-label="Skip to content">Lorem ipsum</a>
     <header class="site-header">
       <div class="header-inner">
         <a class="wordmark" href="/" aria-label="Cytoscape.js home">
           <img class="official-logo" src="/docs-logo.svg" alt="Cytoscape.js" width="160" height="48" />
         </a>
         <nav class="site-navigation" aria-label="Main navigation">
-          <a href="/docs/" aria-current={active === 'docs' ? 'page' : undefined}>Documentation</a>
-          <a href="/v3/">Archive</a>
-          <a class="source-link" href="https://github.com/cytoscape/cytoscape.js">GitHub <span aria-hidden="true">↗</span></a>
+          <a href="/docs/" aria-label="Documentation" aria-current={active === 'docs' ? 'page' : undefined}>Lorem ipsum</a>
+          <a href="/v3/" aria-label="Archive">Dolor sit</a>
+          <a class="source-link" href="https://github.com/cytoscape/cytoscape.js" aria-label="GitHub">Amet <span aria-hidden="true">↗</span></a>
         </nav>
-        <span class="version-tag">Preview</span>
+        <span class="version-tag">Lorem</span>
       </div>
     </header>
     <slot />
     <footer class="site-footer">
-      <a class="footer-wordmark" href="/">Cytoscape.js</a>
-      <p>Graph theory. Connected ideas.</p>
-      <a href="https://github.com/cytoscape/cytoscape.js/blob/main/LICENSE">MIT licensed</a>
+      <a class="footer-wordmark" href="/" aria-label="Cytoscape.js home">Lorem ipsum</a>
+      <p>Lorem ipsum dolor sit amet.</p>
+      <a href="https://github.com/cytoscape/cytoscape.js/blob/main/LICENSE" aria-label="MIT license">Dolor sit amet</a>
     </footer>
   </body>
 </html>

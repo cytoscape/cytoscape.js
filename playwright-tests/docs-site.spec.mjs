@@ -582,7 +582,7 @@ test('Queries and landing page share usable neutral styling', async ({
   await page.screenshot({ path: '/tmp/docs-refined-queries.png' });
   await page.goto('/');
   await expect(
-    page.getByRole('heading', { name: /Make sense of/ }),
+    page.getByRole('heading', { name: /Lorem ipsum dolor sit amet/ }),
   ).toBeVisible();
   await page.screenshot({ path: '/tmp/docs-refined-home-desktop.png' });
   await page.setViewportSize({ width: 390, height: 844 });

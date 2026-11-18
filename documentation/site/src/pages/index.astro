@@ -6,18 +6,18 @@ const { legacyHashMap } = getDocsModel();
 const hashData = JSON.stringify(legacyHashMap).replace(/</g, '\\u003c');
 ---
 
-<SiteLayout>
+<SiteLayout title="Lorem ipsum dolor sit amet" description="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.">
   <main id="main-content" class="home-main" tabindex="-1">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Cytoscape.js</p>
-        <h1 id="hero-title">Make sense of<br /><span>connected data.</span></h1>
-        <p class="hero-description">A graph theory library for modelling, analysing and visualising networks. From a few connected nodes to the structure behind your data.</p>
+        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Lorem ipsum</p>
+        <h1 id="hero-title">Lorem ipsum<br /><span>dolor sit amet.</span></h1>
+        <p class="hero-description">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="/docs/getting-started/">Read the docs <span aria-hidden="true">→</span></a>
-          <a class="button button-secondary" href="/docs/reference/#api-reference">API reference</a>
+          <a class="button button-primary" href="/docs/getting-started/" aria-label="Read the docs">Lorem ipsum <span aria-hidden="true">→</span></a>
+          <a class="button button-secondary" href="/docs/reference/#api-reference" aria-label="API reference">Dolor sit amet</a>
         </div>
-        <p class="preview-note">Explore the current preview. <a href="/docs/migration/">Port an existing application.</a></p>
+        <p class="preview-note">Lorem ipsum dolor sit amet. <a href="/docs/migration/" aria-label="Port an existing application">Consectetur adipiscing elit.</a></p>
       </div>
       <div class="graph-illustration" aria-hidden="true">
         <div class="graph-grid"></div>
@@ -33,44 +33,44 @@ const hashData = JSON.stringify(legacyHashMap).replace(/</g, '\\u003c');
           <g class="graph-node graph-node-teal"><circle cx="401" cy="241" r="22" /><circle cx="264" cy="363" r="14" /></g>
           <circle cx="293" cy="123" r="36" class="graph-halo" />
         </svg>
-        <div class="graph-caption"><span class="status-dot" aria-hidden="true"></span> Every connection tells a story.</div>
+        <div class="graph-caption"><span class="status-dot" aria-hidden="true"></span> Lorem ipsum dolor sit amet.</div>
       </div>
     </section>
 
     <section class="home-overview" aria-labelledby="overview-title">
       <div class="section-intro">
-        <p class="eyebrow">A toolkit for networks</p>
-        <h2 id="overview-title">Work with the graph.<br />See the bigger picture.</h2>
+        <p class="eyebrow">Lorem ipsum dolor</p>
+        <h2 id="overview-title">Lorem ipsum dolor.<br />Sit amet consectetur.</h2>
       </div>
       <div class="capability-grid">
         <article>
-          <span class="capability-number">01 / MODEL</span>
-          <h3>Start with your data</h3>
-          <p>Represent nodes, edges and their attributes. Load a graph, query its structure and update it as your application changes.</p>
-          <a href="/docs/core/graph-manipulation/">Loading and data <span aria-hidden="true">→</span></a>
+          <span class="capability-number">01 / LOREM</span>
+          <h3>Lorem ipsum dolor</h3>
+          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+          <a href="/docs/core/graph-manipulation/" aria-label="Loading and data">Lorem ipsum dolor <span aria-hidden="true">→</span></a>
         </article>
         <article>
-          <span class="capability-number">02 / ANALYSE</span>
-          <h3>Follow the connections</h3>
-          <p>Traverse neighbourhoods, find paths and examine graph structure. Use the headless entry for analysis without a renderer.</p>
-          <a href="/docs/collection/">Collections and algorithms <span aria-hidden="true">→</span></a>
+          <span class="capability-number">02 / IPSUM</span>
+          <h3>Sit amet consectetur</h3>
+          <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+          <a href="/docs/collection/" aria-label="Collections and algorithms">Consectetur adipiscing elit <span aria-hidden="true">→</span></a>
         </article>
         <article>
-          <span class="capability-number">03 / VISUALISE</span>
-          <h3>Give structure a shape</h3>
-          <p>Bring networks into the browser with layouts, data-driven styling and interaction. Connect the graph to your application's interface.</p>
-          <a href="/docs/style/">Styling the graph <span aria-hidden="true">→</span></a>
+          <span class="capability-number">03 / DOLOR</span>
+          <h3>Adipiscing elit sed</h3>
+          <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.</p>
+          <a href="/docs/style/" aria-label="Styling the graph">Sed do eiusmod <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </section>
 
     <section class="reference-callout" aria-labelledby="reference-title">
       <div>
-        <p class="eyebrow">The API reference</p>
-        <h2 id="reference-title">The guide and the details,<br />in one place.</h2>
-        <p>Start with the concepts, then go straight to a method. Find practical examples, parameter descriptions and return values beside each function.</p>
+        <p class="eyebrow">Lorem ipsum dolor</p>
+        <h2 id="reference-title">Lorem ipsum dolor sit,<br />amet consectetur.</h2>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
       </div>
-      <a class="button button-primary" href="/docs/">Explore the documentation <span aria-hidden="true">→</span></a>
+      <a class="button button-primary" href="/docs/" aria-label="Explore the documentation">Lorem ipsum dolor sit <span aria-hidden="true">→</span></a>
     </section>
   </main>
   <script type="application/json" id="legacy-hash-map" set:html={hashData} />

@@ -15,7 +15,12 @@ export function guideId(id) {
 }
 
 /** Assemble every reading format from the same complete topic assignments. */
-export function buildHierarchy(narrative, memberPages, api, { linkProse = html => html } = {}) {
+export function buildHierarchy(
+  narrative,
+  memberPages,
+  api,
+  { linkProse = (html) => html } = {},
+) {
   const topics = topicDefinitions.map((definition) => ({
     ...definition,
     url: `/docs/${guideId(definition.id)}/${definition.id !== guideId(definition.id) ? `#topic-${definition.id.replaceAll('/', '-')}` : ''}`,
@@ -71,7 +76,10 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
         topic: home,
         html: `${part.id === page.id ? `<span id="${esc(page.id)}"></span>` : ''}${page.html.slice(part.start, part.end)}`,
       };
-      fragment.html = linkProse(fragment.html, byId.get(home).url.split('#')[0]);
+      fragment.html = linkProse(
+        fragment.html,
+        byId.get(home).url.split('#')[0],
+      );
       fragments.push(fragment);
       byId.get(home).fragments.push(fragment);
     }
@@ -107,12 +115,15 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
       anchors.set(alias, `/docs/api/${member.slug}/#${alias}`);
   }
   function focusedLinks(html) {
-    return html.replace(/href="(?:\/docs\/(?:reference\/)?)?#([^"]+)"/g, (whole, anchor) => {
-      const target = anchors.get(anchor);
-      return target
-        ? `href="${target}"`
-        : whole.replace('href="#', 'href="/docs/reference/#');
-    });
+    return html.replace(
+      /href="(?:\/docs\/(?:reference\/)?)?#([^"]+)"/g,
+      (whole, anchor) => {
+        const target = anchors.get(anchor);
+        return target
+          ? `href="${target}"`
+          : whole.replace('href="#', 'href="/docs/reference/#');
+      },
+    );
   }
   for (const fragment of fragments)
     fragment.focusedHtml = focusedLinks(fragment.html);
@@ -132,13 +143,15 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
     );
   for (const id of compatibilityIds) {
     const position = api.toc.findIndex((entry) => entry.slug === id);
+    const matches = (member, slug) =>
+      member.name === slug || member.calls?.some((call) => call.slug === slug);
     const next = api.toc
       .slice(position + 1)
       .find((entry) =>
-        memberPages.some((member) => member.name === entry.slug),
+        memberPages.some((member) => matches(member, entry.slug)),
       );
     const home =
-      memberPages.find((member) => member.name === next?.slug)?.topic ??
+      memberPages.find((member) => matches(member, next?.slug))?.topic ??
       topics[0].id;
     byId.get(home).compatibilityIds.push(id);
   }
@@ -207,8 +220,12 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
             );
 
             const level = Math.min(6, topicLevel + 1);
-            return `<span id="member-${esc(name)}"></span>` + html.replace(/<h6\b/g, `<h${level}`)
-              .replace(/<\/h6>/g, `</h${level}>`);
+            return (
+              `<span id="member-${esc(name)}"></span>` +
+              html
+                .replace(/<h6\b/g, `<h${level}`)
+                .replace(/<\/h6>/g, `</h${level}>`)
+            );
           })
           .join('\n');
         return `${heading}${prose}${contracts ? `<div data-pagefind-ignore>${contracts}</div>` : ''}`;
@@ -286,12 +303,25 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
   for (const topic of ordered) {
     const level = Math.min(5, topic.path.length + 1);
     for (const fragment of topic.fragments) {
-      let html = fragment.html.replace(/<h([3-6])\b([^>]*)>([\s\S]*?)<\/h\1>/g,
-        (whole, depth, attrs, text) => text.replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '').replace(/<[^>]+>/g, '').trim().toLowerCase() === topic.title.toLowerCase()
-          ? `<span${attrs}></span>` : whole);
-      const min = Math.min(...[...html.matchAll(/<h([3-6])\b/g)].map(match => Number(match[1])));
-      fragment.continuousHtml = html.replace(/<(\/?)h([3-6])\b/g,
-        (_, close, depth) => `<${close}h${Math.min(6, Number(depth) - min + level + 1)}`);
+      let html = fragment.html.replace(
+        /<h([3-6])\b([^>]*)>([\s\S]*?)<\/h\1>/g,
+        (whole, depth, attrs, text) =>
+          text
+            .replace(/<a\b[^>]*>[\s\S]*?<\/a>/g, '')
+            .replace(/<[^>]+>/g, '')
+            .trim()
+            .toLowerCase() === topic.title.toLowerCase()
+            ? `<span${attrs}></span>`
+            : whole,
+      );
+      const min = Math.min(
+        ...[...html.matchAll(/<h([3-6])\b/g)].map((match) => Number(match[1])),
+      );
+      fragment.continuousHtml = html.replace(
+        /<(\/?)h([3-6])\b/g,
+        (_, close, depth) =>
+          `<${close}h${Math.min(6, Number(depth) - min + level + 1)}`,
+      );
     }
   }
   const sidebar = [
@@ -322,7 +352,16 @@ export function buildHierarchy(narrative, memberPages, api, { linkProse = html =
     fragments,
     compatibilityIds,
     continuousApiHtml: ordered
-      .flatMap((topic) => topic.members.map((name) => articles.get(name).replace(/<(\/?)h6\b/g, (_, close) => `<${close}h${Math.min(6, topic.path.length + 2)}`)))
+      .flatMap((topic) =>
+        topic.members.map((name) =>
+          articles
+            .get(name)
+            .replace(
+              /<(\/?)h6\b/g,
+              (_, close) => `<${close}h${Math.min(6, topic.path.length + 2)}`,
+            ),
+        ),
+      )
       .join('\n'),
   };
 }

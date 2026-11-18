@@ -312,6 +312,29 @@ describe('the documentation site model', () => {
       );
   });
 
+  it('keeps legacy section anchors beside their first callable contract', () => {
+    for (const [index, entry] of site.api.toc.entries()) {
+      if (!site.compatibilityIds.includes(entry.slug)) continue;
+      const next = site.api.toc
+        .slice(index + 1)
+        .find((entry) =>
+          site.memberPages.some((member) =>
+            member.calls.some((call) => call.slug === entry.slug),
+          ),
+        );
+      const member = site.memberPages.find((member) =>
+        member.calls.some((call) => call.slug === next?.slug),
+      );
+      if (member)
+        expect(
+          site.topics.find((topic) =>
+            topic.compatibilityIds.includes(entry.slug),
+          )?.id,
+          entry.slug,
+        ).to.equal(member.topic);
+    }
+  });
+
   it('keeps contextual focused links resolvable', () => {
     const pages = new Map(site.guides.map((guide) => [guide.url, guide.html]));
     for (const member of site.memberPages)

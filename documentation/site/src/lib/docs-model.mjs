@@ -4,9 +4,16 @@ import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { generate } from '../../../../scripts/docs-generate.mjs';
-import { conceptLinks, linkDocumentation, linkEventLanguage } from '../../../../scripts/status/api-links.mjs';
+import {
+  conceptLinks,
+  linkDocumentation,
+  linkEventLanguage,
+} from '../../../../scripts/status/api-links.mjs';
 import { apiPage } from '../../../../scripts/status/api-page.mjs';
-import { callName, memberForms } from '../../../../scripts/status/api-forms.mjs';
+import {
+  callName,
+  memberForms,
+} from '../../../../scripts/status/api-forms.mjs';
 import {
   renderMarkdown,
   slugify,
@@ -316,7 +323,8 @@ export function getDocsModel() {
   const legacyHashMap = {};
   for (const page of narrative) {
     legacyHashMap[page.id] = `/docs/reference/#${page.id}`;
-    if (page.id === 'intro') legacyHashMap.introduction = '/docs/reference/#intro';
+    if (page.id === 'intro')
+      legacyHashMap.introduction = '/docs/reference/#intro';
     // Include retained anchors when a heading has been renamed or removed.
     for (const [, id] of page.html.matchAll(/\bid="([^"]+)"/g))
       legacyHashMap[id] = `/docs/reference/#${id}`;
@@ -372,16 +380,29 @@ export function getDocsModel() {
           namespace: ns.name,
           group: group.name,
           slug: fn.name,
-          html: article.replace(/href="#([^"]+)"/g, 'href="/docs/reference/#$1"'),
+          html: article.replace(
+            /href="#([^"]+)"/g,
+            'href="/docs/reference/#$1"',
+          ),
         };
       }),
     ),
   );
 
-  const names = new Map(memberPages.map(member => [member.name, `/docs/api/${member.slug}/`]));
-  const types = new Set(['Core', 'Collection', ...model.types.map(type => type.name)]);
+  const names = new Map(
+    memberPages.map((member) => [member.name, `/docs/api/${member.slug}/`]),
+  );
+  const types = new Set([
+    'Core',
+    'Collection',
+    ...model.types.map((type) => type.name),
+  ]);
   const hierarchy = buildHierarchy(narrative, memberPages, api, {
-    linkProse: (html, page) => linkDocumentation(page === '/docs/events/' ? html : linkEventLanguage(html), { names, types, concepts: conceptLinks, page }),
+    linkProse: (html, page) =>
+      linkDocumentation(
+        page === '/docs/events/' ? html : linkEventLanguage(html),
+        { names, types, concepts: conceptLinks, page },
+      ),
   });
 
   return (cached = {

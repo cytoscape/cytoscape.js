@@ -71,6 +71,7 @@ import type {
   SearchArgs,
   SearchResult,
   DijkstraArgs,
+  DijkstraOptions,
   DijkstraResult,
   AStarOptions,
   AStarResult,
@@ -1314,6 +1315,40 @@ export class Collection<
   // -- position and dimensions --
 
   /**
+   * Read the first element's position.
+   * @returns the first element's position, or undefined when empty
+   * @example
+   * console.log(cy.getElementById('a').position()); // { x: 0, y: 0 }
+   */
+  position(): Position | undefined;
+  /**
+   * Read one coordinate of the first element.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @returns the first element's coordinate, or undefined when empty
+   * @example
+   * console.log(cy.getElementById('a').position('x')); // 0
+   */
+  position(dim: string): number | undefined;
+  /**
+   * Set the position on every unlocked node.
+   * @param position — the coordinates to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.position({ x: 20, y: 10 });
+   * console.log(result === eles); // true
+   */
+  position(position: Position): this;
+  /**
+   * Set one coordinate on every unlocked node.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @param value — the coordinate to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.position('x', 20);
+   * console.log(result === eles); // true
+   */
+  position(dim: string, value: number): this;
+  /**
    * Read the first element's model-space position, or write the position of
    * every live, unlocked node in the collection. Compound parent positions
    * are derived from their children.
@@ -1334,6 +1369,10 @@ export class Collection<
    * cy.getElementById('a').position({ x: 20, y: 10 });
    * console.log(cy.getElementById('a').position()); // { x: 20, y: 10 }
    */
+  position(
+    dim?: string | Position,
+    value?: number,
+  ): Position | number | undefined | this;
   position(
     dim?: string | Position,
     value?: number,
@@ -1555,6 +1594,40 @@ export class Collection<
   }
 
   /**
+   * Read the first element's position.
+   * @returns the first element's position, or undefined when empty
+   * @example
+   * console.log(cy.getElementById('a').relativePosition()); // { x: 0, y: 0 }
+   */
+  relativePosition(): Position | undefined;
+  /**
+   * Read one coordinate of the first element.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @returns the first element's coordinate, or undefined when empty
+   * @example
+   * console.log(cy.getElementById('a').relativePosition('x')); // 0
+   */
+  relativePosition(dim: string): number | undefined;
+  /**
+   * Set the position on every unlocked node.
+   * @param position — the coordinates to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.relativePosition({ x: 20, y: 10 });
+   * console.log(result === eles); // true
+   */
+  relativePosition(position: Position): this;
+  /**
+   * Set one coordinate on every unlocked node.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @param value — the coordinate to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.relativePosition('x', 20);
+   * console.log(result === eles); // true
+   */
+  relativePosition(dim: string, value: number): this;
+  /**
    * Compound-relative position: the model position minus the immediate
    * parent's (derived) position — the model position for orphans and
    * compound-free graphs.
@@ -1570,6 +1643,10 @@ export class Collection<
   relativePosition(
     dim?: string | Position,
     value?: number,
+  ): Position | number | undefined | this;
+  relativePosition(
+    dim?: string | Position,
+    value?: number,
   ): Position | number | undefined | this {
     return positionImpl.relativePosition(this, dim, value) as
       | Position
@@ -1580,6 +1657,42 @@ export class Collection<
 
   declare relativePoint: this['relativePosition'];
 
+  /**
+   * Read the first element's position.
+   * @returns the first element's position, or undefined when empty
+   * @example
+   * cy.zoom(1); cy.pan({ x: 0, y: 0 });
+   * console.log(cy.getElementById('a').renderedPosition()); // { x: 0, y: 0 }
+   */
+  renderedPosition(): Position | undefined;
+  /**
+   * Read one coordinate of the first element.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @returns the first element's coordinate, or undefined when empty
+   * @example
+   * cy.zoom(1); cy.pan({ x: 0, y: 0 });
+   * console.log(cy.getElementById('a').renderedPosition('x')); // 0
+   */
+  renderedPosition(dim: string): number | undefined;
+  /**
+   * Set the position on every unlocked node.
+   * @param position — the coordinates to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.renderedPosition({ x: 20, y: 10 });
+   * console.log(result === eles); // true
+   */
+  renderedPosition(position: Position): this;
+  /**
+   * Set one coordinate on every unlocked node.
+   * @param dim — the coordinate, 'x' or 'y'
+   * @param value — the coordinate to write
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.renderedPosition('x', 20);
+   * console.log(result === eles); // true
+   */
+  renderedPosition(dim: string, value: number): this;
   /**
    * Read the first element's position in rendered (CSS px) space, or write
    * the position of every live, unlocked node in the collection — `position()`
@@ -1597,6 +1710,10 @@ export class Collection<
    * cy.zoom(1); cy.pan({ x: 10, y: 20 });
    * console.log(cy.getElementById('a').renderedPosition()); // { x: 10, y: 20 }
    */
+  renderedPosition(
+    dim?: string | Position,
+    value?: number,
+  ): Position | number | undefined | this;
   renderedPosition(
     dim?: string | Position,
     value?: number,
@@ -1663,7 +1780,7 @@ export class Collection<
    * @example
    * const node = cy.getElementById('a');
    * node.data('score', 9);
-   * console.log(node.data('score')); // 9
+   * console.log(node.data().score); // 9
    */
   data(): IfTyped<NodeData, EdgeData, Data | undefined, unknown>;
   /**
@@ -1674,6 +1791,8 @@ export class Collection<
    * @param key — the first-class field to read
    * @returns the id it holds, or undefined when there is none or the
    *   collection is empty
+   * @example
+   * console.log(cy.getElementById('a').data('id')); // 'a'
    */
   data(
     key: FirstClassKey,
@@ -1686,6 +1805,8 @@ export class Collection<
    *   `edges()` to read the rest)
    * @returns the value, or undefined when the key is unset or the
    *   collection is empty
+   * @example
+   * console.log(cy.getElementById('a').data('score')); // 1
    */
   data<K extends keyof Data & string>(
     key: K,
@@ -1698,6 +1819,9 @@ export class Collection<
    * @returns this collection, for chaining
    * @throws when `key` is `'id'`, or `'source'`/`'target'` on an edge —
    *   first-class fields are immutable (typed, not a key it accepts)
+   * @example
+   * const result = eles.data('score', 9);
+   * console.log(result === eles); // true
    */
   data<K extends keyof Data & string>(
     key: K,
@@ -1712,6 +1836,9 @@ export class Collection<
    * @returns this collection, for chaining
    * @throws when the patch names `'id'`, or `'source'`/`'target'` on an edge
    * — first-class fields are immutable
+   * @example
+   * eles.data({ score: 9 });
+   * console.log(eles.first().data('score')); // 9
    */
   data(
     patch: IfTyped<NodeData, EdgeData, Partial<Data>, Record<string, unknown>>,
@@ -1829,6 +1956,16 @@ export class Collection<
   /**
    * Remove application data keys.
    *
+   * @returns this collection, for chaining
+   * @example
+   * eles.data('temporary', 1);
+   * eles.removeData();
+   * console.log(eles.first().data('temporary')); // undefined
+   */
+  removeData(): this;
+  /**
+   * Remove application data keys.
+   *
    * @param names — space-separated key names; omit to clear every key
    * @returns this collection, for chaining
    * @example
@@ -1836,6 +1973,18 @@ export class Collection<
    * eles.removeData('temporary');
    * console.log(eles.first().data('temporary')); // undefined
    */
+  removeData(names: string): this;
+  /**
+   * Remove application data keys.
+   *
+   * @param names — space-separated key names; omit to clear every key
+   * @returns this collection, for chaining
+   * @example
+   * eles.data('temporary', 1);
+   * eles.removeData('temporary');
+   * console.log(eles.first().data('temporary')); // undefined
+   */
+  removeData(names?: string): this;
   removeData(names?: string): this {
     return dataImpl.removeData(this, names) as this;
   }
@@ -1843,6 +1992,42 @@ export class Collection<
   declare attr: this['data'];
   declare removeAttr: this['removeData'];
 
+  /**
+   * Read all scratch data from the first element. Scratch is never exported and writes emit no events.
+   * @returns the scratch object or value; undefined when empty or unset
+   * @example
+   * eles.scratch('ui', 1);
+   * console.log(eles.first().scratch().ui); // 1
+   */
+  scratch(): Record<string, unknown> | undefined;
+  /**
+   * Read one scratch namespace from the first element. Scratch is never exported and writes emit no events.
+   * @param key — the namespace to read or write
+   * @returns the scratch object or value; undefined when empty or unset
+   * @example
+   * eles.scratch('ui', 1);
+   * console.log(eles.first().scratch('ui')); // 1
+   */
+  scratch(key: string): unknown;
+  /**
+   * Write one scratch namespace on every element. Scratch is never exported and writes emit no events.
+   * @param key — the namespace to read or write
+   * @param value — the transient value to store
+   * @returns this collection, for chaining
+   * @example
+   * const result = eles.scratch('ui', 1);
+   * console.log(result === eles); // true
+   */
+  scratch(key: string, value: unknown): this;
+  /**
+   * Merge scratch namespaces on every element. Scratch is never exported and writes emit no events.
+   * @param patch — the namespaces to merge
+   * @returns this collection, for chaining
+   * @example
+   * eles.scratch({ ui: 1 });
+   * console.log(eles.first().scratch('ui')); // 1
+   */
+  scratch(patch: Record<string, unknown>): this;
   /**
    * Per-element scratchpad (plain JS, not a column): `scratch()` reads the
    * first element's whole object, `scratch(ns)` one namespace, `scratch(ns,
@@ -1861,11 +2046,28 @@ export class Collection<
    * console.log(eles.first().scratch('ui').highlighted); // true
    */
   scratch(
+    ...args:
+      | []
+      | [key: string]
+      | [key: string, value: unknown]
+      | [patch: Record<string, unknown>]
+  ): unknown;
+  scratch(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
   ): unknown {
     return dataImpl.scratch(this, ...args);
   }
 
+  /**
+   * Delete scratchpad keys from every element.
+   *
+   * @returns this collection, for chaining
+   * @example
+   * eles.scratch('temporary', 1);
+   * eles.removeScratch();
+   * console.log(eles.first().scratch('temporary')); // undefined
+   */
+  removeScratch(): this;
   /**
    * Delete scratchpad keys from every element.
    *
@@ -1877,6 +2079,19 @@ export class Collection<
    * eles.removeScratch('temporary');
    * console.log(eles.first().scratch('temporary')); // undefined
    */
+  removeScratch(namespace: string): this;
+  /**
+   * Delete scratchpad keys from every element.
+   *
+   * @param namespace — the key to remove; omit to clear each element's
+   *   whole scratchpad
+   * @returns this collection, for chaining
+   * @example
+   * eles.scratch('temporary', 1);
+   * eles.removeScratch('temporary');
+   * console.log(eles.first().scratch('temporary')); // undefined
+   */
+  removeScratch(namespace?: string): this;
   removeScratch(namespace?: string): this {
     return dataImpl.removeScratch(this, namespace) as this;
   }
@@ -1892,7 +2107,7 @@ export class Collection<
    *   undefined when the collection is empty
    *
    * @example
-   * console.log(cy.nodes().first().style('background-color')); // "rgb(153,153,153)"
+   * console.log(cy.nodes().first().style()['background-color']); // "rgb(153,153,153)"
    */
   style(): unknown;
   /**
@@ -1902,6 +2117,8 @@ export class Collection<
    * @param name — the property to read, dash-case or camelCase
    * @returns the resolved value, or undefined when the collection is empty or
    * the prop belongs to the other group
+   * @example
+   * console.log(cy.nodes().first().style('background-color')); // "rgb(153,153,153)"
    */
   style(name: string): unknown;
   /**
@@ -1917,6 +2134,9 @@ export class Collection<
    * @returns this collection, for chaining
    * @throws on a mapper value, a global font prop, a transition config prop,
    * a wrong-group prop, or an invalid value
+   * @example
+   * const result = eles.style('width', 40);
+   * console.log(result === eles); // true
    */
   style(name: string, value: unknown): this;
   /**
@@ -1927,6 +2147,9 @@ export class Collection<
    * @param props — prop → constant value, dash-case or camelCase keys
    * @returns this collection, for chaining
    * @throws as the name/value form does, per prop
+   * @example
+   * eles.style({ width: 40 });
+   * console.log(eles.first().numericStyle('width')); // 40
    */
   style(props: Record<string, unknown>): this;
   style(name?: string | Record<string, unknown>, value?: unknown): unknown {
@@ -1939,6 +2162,17 @@ export class Collection<
    * Remove per-element style bypasses from every element. Values return to
    * those supplied by the stylesheet, including any configured transitions.
    *
+   * @returns this collection, for chaining
+   * @example
+   * cy.style({ bypasses: { a: { width: 60 } } });
+   * cy.getElementById('a').removeStyle();
+   * console.log(cy.getElementById('a').width()); // 30
+   */
+  removeStyle(): this;
+  /**
+   * Remove per-element style bypasses from every element. Values return to
+   * those supplied by the stylesheet, including any configured transitions.
+   *
    * @param name — the property to un-bypass, dash-case or camelCase; omit to
    * clear each element's whole bypass declaration
    * @returns this collection, for chaining
@@ -1947,6 +2181,20 @@ export class Collection<
    * cy.getElementById('a').removeStyle('width');
    * console.log(cy.getElementById('a').width()); // 30
    */
+  removeStyle(name: string): this;
+  /**
+   * Remove per-element style bypasses from every element. Values return to
+   * those supplied by the stylesheet, including any configured transitions.
+   *
+   * @param name — the property to un-bypass, dash-case or camelCase; omit to
+   * clear each element's whole bypass declaration
+   * @returns this collection, for chaining
+   * @example
+   * cy.style({ bypasses: { a: { width: 60 } } });
+   * cy.getElementById('a').removeStyle('width');
+   * console.log(cy.getElementById('a').width()); // 30
+   */
+  removeStyle(name?: string): this;
   removeStyle(name?: string): this {
     return styleImpl.removeStyle(this, name) as this;
   }
@@ -3696,6 +3944,43 @@ export class Collection<
    * function's
    * mathematical properties.
    *
+   * @param options — `{ root, weight, directed }`. The
+   *   root must be a node in this collection. `weight(edge)` returns a number
+   *   and defaults to 1; `directed: true` follows outgoing edges only.
+   * @returns `{ distanceTo, pathTo }`; an unreachable node has infinite
+   *   distance and its `pathTo()` collection contains that node alone. A
+   *   node outside this subgraph has undefined distance and an empty path.
+   * @throws if root is missing or is not a node in this collection
+   *
+   * @example
+   * const result = eles.dijkstra({ root: cy.getElementById('a'), directed: true, weight: edge => edge.data('weight') });
+   * console.log(result.distanceTo(cy.getElementById('c'))); // 5
+   */
+  dijkstra(options: DijkstraOptions): DijkstraResult;
+  /**
+   * Compute shortest paths with positional arguments. Use non-negative weights.
+   * @param root — a node in this collection
+   * @param weight — the edge cost function; defaults to a cost of 1
+   * @param directed — true to follow outgoing edges only; defaults to false
+   * @returns shortest-path distanceTo() and pathTo() functions; unreachable
+   * nodes have infinite distance, nodes outside this subgraph have undefined distance
+   * @throws if root is missing or is not a node in this collection
+   * @example
+   * const result = eles.dijkstra(cy.getElementById('a'), edge => edge.data('weight'), true);
+   * console.log(result.distanceTo(cy.getElementById('c'))); // 5
+   */
+  dijkstra(
+    root: Collection,
+    weight?: WeightFn,
+    directed?: boolean,
+  ): DijkstraResult;
+  /**
+   * Compute single-source shortest paths from a root over this collection's
+   * subgraph using Dijkstra's algorithm. The caller is responsible for using
+   * non-negative edge weights; the library does not validate the weight
+   * function's
+   * mathematical properties.
+   *
    * @param args — `{ root, weight, directed }` or the positional form. The
    *   root must be a node in this collection. `weight(edge)` returns a number
    *   and defaults to 1; `directed: true` follows outgoing edges only.
@@ -3708,6 +3993,7 @@ export class Collection<
    * const result = eles.dijkstra({ root: cy.getElementById('a'), directed: true, weight: edge => edge.data('weight') });
    * console.log(result.distanceTo(cy.getElementById('c'))); // 5
    */
+  dijkstra(...args: DijkstraArgs): DijkstraResult;
   dijkstra(...args: DijkstraArgs): DijkstraResult {
     return dijkstraImpl(this, args);
   }

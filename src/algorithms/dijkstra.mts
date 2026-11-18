@@ -22,9 +22,9 @@ export interface DijkstraResult {
 }
 
 export type DijkstraArgs = [
-  (DijkstraOptions | Collection)?,
-  WeightFn?,
-  boolean?,
+  root?: DijkstraOptions | Collection,
+  weight?: WeightFn,
+  directed?: boolean,
 ];
 
 const isCollection = (value: unknown): value is Collection =>

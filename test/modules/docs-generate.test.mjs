@@ -247,7 +247,8 @@ describe('typed documentation contracts', () => {
     expect(
       members
         .find((member) => member.name === 'cy.zoom')
-        .formats[0].args[0].fields.map((field) => field.name),
+        .formats.find((format) => format.args[0]?.name === 'options')
+        .args[0].fields.map((field) => field.name),
     ).to.include('level');
   });
 });

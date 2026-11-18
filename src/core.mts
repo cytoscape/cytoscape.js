@@ -484,6 +484,37 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- style --
 
   /**
+   * Read the style engine for this graph.
+   * @returns this graph's style engine
+   * @example
+   * console.log(typeof cy.style().update); // 'function'
+   */
+  style(): StyleEngine;
+  /**
+   * Get the style engine, or set the stylesheet and return it.
+   *
+   * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
+   * objects — there are no selector blocks and no style functions.  All
+   * per-element variation is declarative: mapper objects (`{ data, scale,
+   * … }`) and `case` conditionals, which is what keeps every value
+   * analyzable, serializable and GPU-evaluable.
+   *
+   * Inside a batch the sheet is compiled and validated immediately (so
+   * errors still throw at the call site) but applied once at the outermost
+   * `endBatch()`.
+   *
+   * @param sheet — the stylesheet to install
+   * @returns the style engine (also reachable as the return value when
+   *   setting, so calls chain)
+   * @throws if the sheet references an unknown property or an invalid
+   *   value
+   *
+   * @example
+   * cy.style({ nodes: { 'background-color': '#369', width: 40 } });
+   * console.log(cy.nodes().first().numericStyle('width')); // 40
+   */
+  style(sheet: Stylesheet<NodeData, EdgeData>): StyleEngine;
+  /**
    * Get the style engine, or set the stylesheet and return it.
    *
    * The sheet is a plain `{ nodes, edges, parents, core }` object of prop
@@ -506,6 +537,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * cy.style({ nodes: { 'background-color': '#369', width: 40 } });
    * console.log(cy.nodes().first().numericStyle('width')); // 40
    */
+  style(sheet?: Stylesheet<NodeData, EdgeData>): StyleEngine;
   style(sheet?: Stylesheet<NodeData, EdgeData>): StyleEngine {
     if (sheet != null) {
       if (this._batchPending != null) {
@@ -1335,6 +1367,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * for element targets
    * @param callback — the handler
    * @returns this core, for chaining
+   * @example
+   * const seen = [];
+   * const handler = event => seen.push(event.target.id());
+   * cy.on('example', node => node.isNode(), handler);
+   * cy.getElementById('a').emit('example');
+   * console.log(seen); // ['a']
    */
   on(
     events: string,
@@ -1376,6 +1414,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param predicate — `( ele) => boolean` over the event target
    * @param callback — the handler
    * @returns this core, for chaining
+   * @example
+   * const seen = [];
+   * const handler = event => seen.push(event.target.id());
+   * cy.one('example', node => node.isNode(), handler);
+   * cy.getElementById('a').emit('example');
+   * console.log(seen); // ['a']
    */
   one(
     events: string,
@@ -1423,6 +1467,15 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @param predicate — the predicate the handler was added with
    * @param callback — the handler to remove
    * @returns this core, for chaining
+   * @example
+   * const seen = [];
+   * const handler = event => seen.push(event.target.id());
+   * cy.on('example', node => node.isNode(), handler);
+   * const predicate = node => node.isNode();
+   * cy.on('removed', predicate, handler);
+   * cy.off('removed', predicate, handler);
+   * cy.getElementById('a').emit('removed');
+   * console.log(seen); // []
    */
   off(
     events: string,
@@ -1517,18 +1570,42 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- viewport --
 
   /**
-   * Get the zoom level, or set it.  Setting is a no-op while
-   * `zoomingEnabled()` is false, and the level is clamped to
-   * `zoomRange()`.
-   *
-   * @param zoom — the new level, or `{ level, position | renderedPosition }`
-   *   to zoom about a fixed point; omit to read
-   * @returns the current zoom when reading, this core when setting
-   *
+   * Read the current zoom level.
+   * @returns the current zoom level as a number
    * @example
-   * cy.zoom(2);
+   * cy.zoom(1);
+   * console.log(cy.zoom()); // 1
+   */
+  zoom(): number;
+  /**
+   * Set the zoom level, clamped to zoomRange(). Does nothing when zoomingEnabled() is false.
+   * A changed viewport emits a zoom event and a viewport event.
+   * @param level — the new zoom level
+   * @returns this core, for chaining
+   * @example
+   * const result = cy.zoom(2);
+   * console.log(result === cy); // true
+   */
+  zoom(level: number): this;
+  /**
+   * Zoom about a fixed model or rendered position. Does nothing when zoomingEnabled() is false.
+   * A changed viewport emits a zoom event and a viewport event.
+   * @param options — the level and the position to keep fixed
+   * @returns this core, for chaining
+   * @example
+   * cy.zoom({ level: 2, renderedPosition: { x: 0, y: 0 } });
    * console.log(cy.zoom()); // 2
    */
+  zoom(options: ZoomOptions): this;
+  /**
+   * Read or set zoom when the argument is optional or has a union type.
+   * @param zoom — the new level or options; undefined reads the level
+   * @returns the current level when reading, this core when setting
+   * @example
+   * cy.zoom(1);
+   * console.log(cy.zoom(undefined)); // 1
+   */
+  zoom(zoom?: number | ZoomOptions): number | this;
   zoom(zoom?: number | ZoomOptions): number | this {
     if (zoom === undefined) {
       return this._viewport.zoom();
@@ -1748,12 +1825,33 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Get the minimum zoom, or set it.  Setting re-clamps the current zoom.
    *
+   * @returns the current minZoom value
+   *
+   * @example
+   * console.log(cy.minZoom()); // 1e-50
+   */
+  minZoom(): number;
+  /**
+   * Get the minimum zoom, or set it.  Setting re-clamps the current zoom.
+   *
+   * @param zoom — the new minimum
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.minZoom(1e-50);
+   * console.log(result === cy); // true
+   */
+  minZoom(zoom: number): this;
+  /**
+   * Get the minimum zoom, or set it.  Setting re-clamps the current zoom.
+   *
    * @param zoom — the new minimum; omit to read
    * @returns the current minimum when reading, this core when setting
    *
    * @example
    * console.log(cy.minZoom()); // 1e-50
    */
+  minZoom(zoom?: number): number | this;
   minZoom(zoom?: number): number | this {
     if (zoom === undefined) {
       return this._viewport.minZoom;
@@ -1769,12 +1867,33 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Get the maximum zoom, or set it.  Setting re-clamps the current zoom.
    *
+   * @returns the current maxZoom value
+   *
+   * @example
+   * console.log(cy.maxZoom()); // 1e+50
+   */
+  maxZoom(): number;
+  /**
+   * Get the maximum zoom, or set it.  Setting re-clamps the current zoom.
+   *
+   * @param zoom — the new maximum
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.maxZoom(1e+50);
+   * console.log(result === cy); // true
+   */
+  maxZoom(zoom: number): this;
+  /**
+   * Get the maximum zoom, or set it.  Setting re-clamps the current zoom.
+   *
    * @param zoom — the new maximum; omit to read
    * @returns the current maximum when reading, this core when setting
    *
    * @example
    * console.log(cy.maxZoom()); // 1e+50
    */
+  maxZoom(zoom?: number): number | this;
   maxZoom(zoom?: number): number | this {
     if (zoom === undefined) {
       return this._viewport.maxZoom;
@@ -1824,6 +1943,7 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * cy.pan({ x: 40, y: 20 });
    * cy.zoom(2);
    * cy.reset();
+   * cy.zoom(1);
    * console.log(cy.zoom()); // 1
    */
   reset(): this {
@@ -2065,28 +2185,76 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- graph-level data & scratch (plain objects, not columns) --
 
   /**
-   * Read or write application data associated with the whole graph. Call
-   * `cy.data()` for the object, `cy.data(key)` for one value, or
-   * `cy.data(key, value)` to write. Writes emit `data`.
-   *
-   * Graph data is separate from element data. Binary serialization includes
-   * it; constructor loading restores it, while `cy.add(buffer)` does not
-   * replace the destination graph's data.
-   *
-   * @param args — `()` for the whole object, `( key)` to read one, `( key,
-   * value)` or `( patchObject)` to write
-   * @returns the data object or value when reading, this core when writing
-   *
+   * Read all graph-level data. Graph data is separate from element data.
+   * Binary serialization includes it; constructor loading restores it,
+   * while cy.add(buffer) leaves the destination graph's data unchanged.
+   * @returns the graph's data object
+   * @example
+   * cy.data('title', 'Example graph');
+   * console.log(cy.data().title); // 'Example graph'
+   */
+  data(): Record<string, unknown>;
+  /**
+   * Read one graph-level data value.
+   * @param key — the application field to read or write
+   * @returns the value, or undefined when the key is unset
    * @example
    * cy.data('title', 'Example graph');
    * console.log(cy.data('title')); // 'Example graph'
    */
+  data(key: string): unknown;
+  /**
+   * Write one graph-level data value. Writes emit a data event.
+   * @param key — the application field to read or write
+   * @param value — the value to store
+   * @returns this core, for chaining
+   * @example
+   * const result = cy.data('title', 'Example graph');
+   * console.log(result === cy); // true
+   */
+  data(key: string, value: unknown): this;
+  /**
+   * Merge several graph-level data fields. Writes emit a data event.
+   * @param patch — the fields to merge; other fields stay unchanged
+   * @returns this core, for chaining
+   * @example
+   * cy.data({ title: 'Example graph' });
+   * console.log(cy.data('title')); // 'Example graph'
+   */
+  data(patch: Record<string, unknown>): this;
+  /**
+   * Read or write graph-level data with a tuple of arguments.
+   * @param args — no arguments to read the object, a key to read a value,
+   * or a key and value or patch object to write
+   * @returns the object or value when reading, this core when writing
+   * @example
+   * console.log(cy.data('missing')); // undefined
+   */
+  data(
+    ...args:
+      | []
+      | [key: string]
+      | [key: string, value: unknown]
+      | [patch: Record<string, unknown>]
+  ): unknown;
   data(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
   ): unknown {
     return graphDataImpl._objectAccess(this, this._graphData, args, 'data');
   }
 
+  /**
+   * Delete graph-level data keys.  Emits `data` when anything was
+   * removed.
+   *
+   * @returns this core, for chaining
+   *
+   * @example
+   * cy.data('temporary', 1);
+   * cy.removeData();
+   * console.log(cy.data('temporary')); // undefined
+   */
+  removeData(): this;
   /**
    * Delete graph-level data keys.  Emits `data` when anything was
    * removed.
@@ -2099,6 +2267,20 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * cy.removeData('temporary');
    * console.log(cy.data('temporary')); // undefined
    */
+  removeData(names: string): this;
+  /**
+   * Delete graph-level data keys.  Emits `data` when anything was
+   * removed.
+   *
+   * @param names — space-separated key names; omit to clear everything
+   * @returns this core, for chaining
+   *
+   * @example
+   * cy.data('temporary', 1);
+   * cy.removeData('temporary');
+   * console.log(cy.data('temporary')); // undefined
+   */
+  removeData(names?: string): this;
   removeData(names?: string): this {
     return graphDataImpl._objectRemove(
       this,
@@ -2112,24 +2294,74 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   declare removeAttr: this['removeData'];
 
   /**
-   * Graph-level scratchpad — like `data()`, but for transient state that is
-   * never exported and never emits. Namespace your keys (an extension
-   * convention: `'_myExtension'`).
-   *
-   * @param args — `()` for the whole object, `( key)` to read one, `( key,
-   * value)` or `( patchObject)` to write
-   * @returns the scratch object or value when reading, this core when writing
-   *
+   * Read all graph-level scratch data. Namespace extension keys, for example
+   * '_myExtension'. Scratch is transient, never exported, and emits no events.
+   * @returns the graph's scratch data object
    * @example
-   * cy.scratch('selection', { lastId: 'a' });
-   * console.log(cy.scratch('selection').lastId); // 'a'
+   * cy.scratch('title', 'Example graph');
+   * console.log(cy.scratch().title); // 'Example graph'
    */
+  scratch(): Record<string, unknown>;
+  /**
+   * Read one graph-level scratch data value.
+   * @param key — the application field to read or write
+   * @returns the value, or undefined when the key is unset
+   * @example
+   * cy.scratch('title', 'Example graph');
+   * console.log(cy.scratch('title')); // 'Example graph'
+   */
+  scratch(key: string): unknown;
+  /**
+   * Write one graph-level scratch data value. Scratch writes do not emit events and are never exported.
+   * @param key — the application field to read or write
+   * @param value — the value to store
+   * @returns this core, for chaining
+   * @example
+   * const result = cy.scratch('title', 'Example graph');
+   * console.log(result === cy); // true
+   */
+  scratch(key: string, value: unknown): this;
+  /**
+   * Merge several graph-level scratch data fields. Scratch writes do not emit events and are never exported.
+   * @param patch — the fields to merge; other fields stay unchanged
+   * @returns this core, for chaining
+   * @example
+   * cy.scratch({ title: 'Example graph' });
+   * console.log(cy.scratch('title')); // 'Example graph'
+   */
+  scratch(patch: Record<string, unknown>): this;
+  /**
+   * Read or write graph-level scratch data with a tuple of arguments.
+   * @param args — no arguments to read the object, a key to read a value,
+   * or a key and value or patch object to write
+   * @returns the object or value when reading, this core when writing
+   * @example
+   * console.log(cy.scratch('missing')); // undefined
+   */
+  scratch(
+    ...args:
+      | []
+      | [key: string]
+      | [key: string, value: unknown]
+      | [patch: Record<string, unknown>]
+  ): unknown;
   scratch(
     ...args: [] | [string] | [string, unknown] | [Record<string, unknown>]
   ): unknown {
     return graphDataImpl._objectAccess(this, this._scratch, args, null);
   }
 
+  /**
+   * Delete graph-level scratch keys.
+   *
+   * @returns this core, for chaining
+   *
+   * @example
+   * cy.scratch('temporary', 1);
+   * cy.removeScratch();
+   * console.log(cy.scratch('temporary')); // undefined
+   */
+  removeScratch(): this;
   /**
    * Delete graph-level scratch keys.
    *
@@ -2141,6 +2373,19 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * cy.removeScratch('temporary');
    * console.log(cy.scratch('temporary')); // undefined
    */
+  removeScratch(names: string): this;
+  /**
+   * Delete graph-level scratch keys.
+   *
+   * @param names — space-separated key names; omit to clear everything
+   * @returns this core, for chaining
+   *
+   * @example
+   * cy.scratch('temporary', 1);
+   * cy.removeScratch('temporary');
+   * console.log(cy.scratch('temporary')); // undefined
+   */
+  removeScratch(names?: string): this;
   removeScratch(names?: string): this {
     return graphDataImpl._objectRemove(
       this,
@@ -2158,12 +2403,39 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * running position tween holds where it got to, as a node locked mid-tween
    * does.
    *
+   * @returns the current autolock value
+   *
+   * @example
+   * console.log(cy.autolock()); // false
+   */
+  autolock(): boolean;
+  /**
+   * Get or set whether every node is locked (immovable) regardless of its own
+   * `locked` flag — the graph-wide override. Turned on mid-tween, every
+   * running position tween holds where it got to, as a node locked mid-tween
+   * does.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.autolock(false);
+   * console.log(result === cy); // true
+   */
+  autolock(bool: boolean): this;
+  /**
+   * Get or set whether every node is locked (immovable) regardless of its own
+   * `locked` flag — the graph-wide override. Turned on mid-tween, every
+   * running position tween holds where it got to, as a node locked mid-tween
+   * does.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.autolock()); // false
    */
+  autolock(bool?: boolean): boolean | this;
   autolock(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._autolock;
@@ -2183,12 +2455,37 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `grabbable` flag.  Unlike `autolock()`, this blocks only user
    * dragging; programmatic position writes still apply.
    *
+   * @returns the current autoungrabify value
+   *
+   * @example
+   * console.log(cy.autoungrabify()); // false
+   */
+  autoungrabify(): boolean;
+  /**
+   * Get or set whether every node is ungrabbable regardless of its own
+   * `grabbable` flag.  Unlike `autolock()`, this blocks only user
+   * dragging; programmatic position writes still apply.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.autoungrabify(false);
+   * console.log(result === cy); // true
+   */
+  autoungrabify(bool: boolean): this;
+  /**
+   * Get or set whether every node is ungrabbable regardless of its own
+   * `grabbable` flag.  Unlike `autolock()`, this blocks only user
+   * dragging; programmatic position writes still apply.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.autoungrabify()); // false
    */
+  autoungrabify(bool?: boolean): boolean | this;
   autoungrabify(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._autoungrabify;
@@ -2203,12 +2500,35 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Get or set whether every element is unselectable regardless of its
    * own `selectable` flag.  Programmatic `select()` still applies.
    *
+   * @returns the current autounselectify value
+   *
+   * @example
+   * console.log(cy.autounselectify()); // false
+   */
+  autounselectify(): boolean;
+  /**
+   * Get or set whether every element is unselectable regardless of its
+   * own `selectable` flag.  Programmatic `select()` still applies.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.autounselectify(false);
+   * console.log(result === cy); // true
+   */
+  autounselectify(bool: boolean): this;
+  /**
+   * Get or set whether every element is unselectable regardless of its
+   * own `selectable` flag.  Programmatic `select()` still applies.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.autounselectify()); // false
    */
+  autounselectify(bool?: boolean): boolean | this;
   autounselectify(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._autounselectify;
@@ -2226,12 +2546,35 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Get or set whether panning is allowed at all — programmatic `pan()`
    * included.  Use `userPanningEnabled()` to block only the gesture.
    *
+   * @returns the current panningEnabled value
+   *
+   * @example
+   * console.log(cy.panningEnabled()); // true
+   */
+  panningEnabled(): boolean;
+  /**
+   * Get or set whether panning is allowed at all — programmatic `pan()`
+   * included.  Use `userPanningEnabled()` to block only the gesture.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.panningEnabled(true);
+   * console.log(result === cy); // true
+   */
+  panningEnabled(bool: boolean): this;
+  /**
+   * Get or set whether panning is allowed at all — programmatic `pan()`
+   * included.  Use `userPanningEnabled()` to block only the gesture.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.panningEnabled()); // true
    */
+  panningEnabled(bool?: boolean): boolean | this;
   panningEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._panningEnabled;
@@ -2246,12 +2589,35 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Get or set whether the user may pan by dragging.  Programmatic
    * `pan()` is unaffected.
    *
+   * @returns the current userPanningEnabled value
+   *
+   * @example
+   * console.log(cy.userPanningEnabled()); // true
+   */
+  userPanningEnabled(): boolean;
+  /**
+   * Get or set whether the user may pan by dragging.  Programmatic
+   * `pan()` is unaffected.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.userPanningEnabled(true);
+   * console.log(result === cy); // true
+   */
+  userPanningEnabled(bool: boolean): this;
+  /**
+   * Get or set whether the user may pan by dragging.  Programmatic
+   * `pan()` is unaffected.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.userPanningEnabled()); // true
    */
+  userPanningEnabled(bool?: boolean): boolean | this;
   userPanningEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._userPanningEnabled;
@@ -2266,12 +2632,35 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Get or set whether zooming is allowed at all — programmatic `zoom()`
    * included.  Use `userZoomingEnabled()` to block only the gesture.
    *
+   * @returns the current zoomingEnabled value
+   *
+   * @example
+   * console.log(cy.zoomingEnabled()); // true
+   */
+  zoomingEnabled(): boolean;
+  /**
+   * Get or set whether zooming is allowed at all — programmatic `zoom()`
+   * included.  Use `userZoomingEnabled()` to block only the gesture.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.zoomingEnabled(true);
+   * console.log(result === cy); // true
+   */
+  zoomingEnabled(bool: boolean): this;
+  /**
+   * Get or set whether zooming is allowed at all — programmatic `zoom()`
+   * included.  Use `userZoomingEnabled()` to block only the gesture.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.zoomingEnabled()); // true
    */
+  zoomingEnabled(bool?: boolean): boolean | this;
   zoomingEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._zoomingEnabled;
@@ -2286,12 +2675,35 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * Get or set whether the user may zoom by wheel or pinch.
    * Programmatic `zoom()` is unaffected.
    *
+   * @returns the current userZoomingEnabled value
+   *
+   * @example
+   * console.log(cy.userZoomingEnabled()); // true
+   */
+  userZoomingEnabled(): boolean;
+  /**
+   * Get or set whether the user may zoom by wheel or pinch.
+   * Programmatic `zoom()` is unaffected.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.userZoomingEnabled(true);
+   * console.log(result === cy); // true
+   */
+  userZoomingEnabled(bool: boolean): this;
+  /**
+   * Get or set whether the user may zoom by wheel or pinch.
+   * Programmatic `zoom()` is unaffected.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.userZoomingEnabled()); // true
    */
+  userZoomingEnabled(bool?: boolean): boolean | this;
   userZoomingEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._userZoomingEnabled;
@@ -2309,12 +2721,41 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * *also* be inside the band, under `'overlap'` a label that merely crosses
    * the band is *enough*.
    *
+   * @returns the current boxSelectionIncludesLabels value
+   *
+   * @example
+   * console.log(cy.boxSelectionIncludesLabels()); // false
+   */
+  boxSelectionIncludesLabels(): boolean;
+  /**
+   * Whether box selection considers label boxes as well as node bodies (default
+   * off). Its sense
+   * **follows `boxSelectionMode`**: under `'contain'` the label box must
+   * *also* be inside the band, under `'overlap'` a label that merely crosses
+   * the band is *enough*.
+   *
+   * @param bool — the setting to apply it
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.boxSelectionIncludesLabels(false);
+   * console.log(result === cy); // true
+   */
+  boxSelectionIncludesLabels(bool: boolean): this;
+  /**
+   * Whether box selection considers label boxes as well as node bodies (default
+   * off). Its sense
+   * **follows `boxSelectionMode`**: under `'contain'` the label box must
+   * *also* be inside the band, under `'overlap'` a label that merely crosses
+   * the band is *enough*.
+   *
    * @param bool — the setting to apply; omit to read it
    * @returns the setting, or this when setting
    *
    * @example
    * console.log(cy.boxSelectionIncludesLabels()); // false
    */
+  boxSelectionIncludesLabels(bool?: boolean): boolean | this;
   boxSelectionIncludesLabels(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._boxSelectionIncludesLabels;
@@ -2339,6 +2780,49 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * label box must *also* be inside, under 'overlap' a label that crosses the
    * band is *enough*.
    *
+   * @returns the current boxSelectionMode value
+   *
+   * @example
+   * console.log(cy.boxSelectionMode()); // "contain"
+   */
+  boxSelectionMode(): BoxSelectionMode;
+  /**
+   * What the box-selection gesture counts as caught: `'contain'` (default)
+   * selects only elements wholly inside the band; `'overlap'` selects
+   * anything the band touches — a node whose box intersects it, an edge any
+   * part of whose drawn path crosses it..
+   *
+   * Two notes on the boundary. This setting is read by the **gesture** only:
+   * `cy.elementsInBox()` stays the pure geometric containment query it has
+   * always been, so a programmatic caller's results do not change under
+   * *this* setting. And `boxSelectionIncludesLabels` reverses sense with the
+   * mode, because it can only mean one thing in each: under 'contain' the
+   * label box must *also* be inside, under 'overlap' a label that crosses the
+   * band is *enough*.
+   *
+   * @param mode — the new mode
+   * @returns this core, for chaining
+   * @throws if `mode` is neither 'contain' nor 'overlap'
+   *
+   * @example
+   * const result = cy.boxSelectionMode("contain");
+   * console.log(result === cy); // true
+   */
+  boxSelectionMode(mode: BoxSelectionMode): this;
+  /**
+   * What the box-selection gesture counts as caught: `'contain'` (default)
+   * selects only elements wholly inside the band; `'overlap'` selects
+   * anything the band touches — a node whose box intersects it, an edge any
+   * part of whose drawn path crosses it..
+   *
+   * Two notes on the boundary. This setting is read by the **gesture** only:
+   * `cy.elementsInBox()` stays the pure geometric containment query it has
+   * always been, so a programmatic caller's results do not change under
+   * *this* setting. And `boxSelectionIncludesLabels` reverses sense with the
+   * mode, because it can only mean one thing in each: under 'contain' the
+   * label box must *also* be inside, under 'overlap' a label that crosses the
+   * band is *enough*.
+   *
    * @param mode — the mode to set; omit to read the current one
    * @returns the mode, or this when setting
    * @throws if `mode` is neither 'contain' nor 'overlap'
@@ -2346,6 +2830,29 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.boxSelectionMode()); // "contain"
    */
+  boxSelectionMode(mode?: BoxSelectionMode): BoxSelectionMode | this;
+  /**
+   * What the box-selection gesture counts as caught: `'contain'` (default)
+   * selects only elements wholly inside the band; `'overlap'` selects
+   * anything the band touches — a node whose box intersects it, an edge any
+   * part of whose drawn path crosses it..
+   *
+   * Two notes on the boundary. This setting is read by the **gesture** only:
+   * `cy.elementsInBox()` stays the pure geometric containment query it has
+   * always been, so a programmatic caller's results do not change under
+   * *this* setting. And `boxSelectionIncludesLabels` reverses sense with the
+   * mode, because it can only mean one thing in each: under 'contain' the
+   * label box must *also* be inside, under 'overlap' a label that crosses the
+   * band is *enough*.
+   *
+   * @param mode — the mode to set; omit to read the current one
+   * @returns the mode, or this when setting
+   * @throws if `mode` is neither 'contain' nor 'overlap'
+   *
+   * @example
+   * console.log(cy.boxSelectionMode()); // "contain"
+   */
+
   boxSelectionMode(mode?: BoxSelectionMode): BoxSelectionMode | this {
     if (mode === undefined) {
       return this._boxSelectionMode;
@@ -2365,12 +2872,33 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Get or set whether the box-selection gesture is available.
    *
+   * @returns the current boxSelectionEnabled value
+   *
+   * @example
+   * console.log(cy.boxSelectionEnabled()); // true
+   */
+  boxSelectionEnabled(): boolean;
+  /**
+   * Get or set whether the box-selection gesture is available.
+   *
+   * @param bool — the new setting
+   * @returns this core, for chaining
+   *
+   * @example
+   * const result = cy.boxSelectionEnabled(true);
+   * console.log(result === cy); // true
+   */
+  boxSelectionEnabled(bool: boolean): this;
+  /**
+   * Get or set whether the box-selection gesture is available.
+   *
    * @param bool — the new setting; omit to read
    * @returns the current setting when reading, this core when setting
    *
    * @example
    * console.log(cy.boxSelectionEnabled()); // true
    */
+  boxSelectionEnabled(bool?: boolean): boolean | this;
   boxSelectionEnabled(bool?: boolean): boolean | this {
     if (bool === undefined) {
       return this._boxSelectionEnabled;
@@ -2381,6 +2909,22 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
     return this;
   }
 
+  /**
+   * Read the pointer cursor settings.
+   * @returns true or false for built-in cursors, or the custom cursor configuration
+   * @example
+   * console.log(cy.pointerCursors()); // true
+   */
+  pointerCursors(): boolean | Partial<CursorMap>;
+  /**
+   * Set the pointer cursors used by gestures.
+   * @param cursors — true for built-in cursors, false to disable, or custom cursors
+   * @returns this core, for chaining
+   * @example
+   * const result = cy.pointerCursors(false);
+   * console.log(result === cy); // true
+   */
+  pointerCursors(cursors: boolean | Partial<CursorMap>): this;
   /**
    * Get or set whether the canvas writes CSS cursors for the gesture
    * affordances: `grab` over a draggable node and `grabbing` while it or the
@@ -2406,6 +2950,9 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   pointerCursors(
     cursors?: boolean | Partial<CursorMap>,
+  ): boolean | Partial<CursorMap> | this;
+  pointerCursors(
+    cursors?: boolean | Partial<CursorMap>,
   ): boolean | Partial<CursorMap> | this {
     if (cursors === undefined) {
       return this._pointerCursors;
@@ -2424,6 +2971,32 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * selection) or 'additive' (taps toggle and boxes add, as if a
    * multiple-select key were always held).
    *
+   * @returns the current selectionType value
+   * @throws if `type` is neither 'single' nor 'additive'
+   *
+   * @example
+   * console.log(cy.selectionType()); // "single"
+   */
+  selectionType(): 'single' | 'additive';
+  /**
+   * How user selection composes: 'single' (a tap or box replaces the
+   * selection) or 'additive' (taps toggle and boxes add, as if a
+   * multiple-select key were always held).
+   *
+   * @param type — the new mode
+   * @returns this core, for chaining
+   * @throws if `type` is neither 'single' nor 'additive'
+   *
+   * @example
+   * const result = cy.selectionType("single");
+   * console.log(result === cy); // true
+   */
+  selectionType(type: 'single' | 'additive'): this;
+  /**
+   * How user selection composes: 'single' (a tap or box replaces the
+   * selection) or 'additive' (taps toggle and boxes add, as if a
+   * multiple-select key were always held).
+   *
    * @param type — the mode to set; omit to read the current one
    * @returns the mode, or this when setting
    * @throws if `type` is neither 'single' nor 'additive'
@@ -2431,6 +3004,20 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.selectionType()); // "single"
    */
+  selectionType(type?: 'single' | 'additive'): ('single' | 'additive') | this;
+  /**
+   * How user selection composes: 'single' (a tap or box replaces the
+   * selection) or 'additive' (taps toggle and boxes add, as if a
+   * multiple-select key were always held).
+   *
+   * @param type — the mode to set; omit to read the current one
+   * @returns the mode, or this when setting
+   * @throws if `type` is neither 'single' nor 'additive'
+   *
+   * @example
+   * console.log(cy.selectionType()); // "single"
+   */
+
   selectionType(type?: 'single' | 'additive'): ('single' | 'additive') | this {
     if (type === undefined) {
       return this._selectionType;
@@ -2450,6 +3037,29 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * The dbltap/onetap debounce window in ms (default 250).
    *
    *
+   * @returns the current multiClickDebounceTime value
+   *
+   * @example
+   * console.log(cy.multiClickDebounceTime()); // 250
+   */
+  multiClickDebounceTime(): number;
+  /**
+   * The dbltap/onetap debounce window in ms (default 250).
+   *
+   *
+   * @param ms — the window to set it
+   * @returns this core, for chaining
+   * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * const result = cy.multiClickDebounceTime(250);
+   * console.log(result === cy); // true
+   */
+  multiClickDebounceTime(ms: number): this;
+  /**
+   * The dbltap/onetap debounce window in ms (default 250).
+   *
+   *
    * @param ms — the window to set; omit to read it
    * @returns the window, or this when setting
    * @throws if `ms` is not a finite non-negative number
@@ -2457,6 +3067,19 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.multiClickDebounceTime()); // 250
    */
+  multiClickDebounceTime(ms?: number): number | this;
+  /**
+   * The dbltap/onetap debounce window in ms (default 250).
+   *
+   *
+   * @param ms — the window to set; omit to read it
+   * @returns the window, or this when setting
+   * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.multiClickDebounceTime()); // 250
+   */
+
   multiClickDebounceTime(ms?: number): number | this {
     if (ms === undefined) {
       return this._multiClickDebounceTime;
@@ -2479,6 +3102,34 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * instance — a custom sensitivity tuned on one mouse/OS
    * zooms unnaturally on others.
    *
+   * @returns the current wheelSensitivity value
+   *
+   * @example
+   * console.log(cy.wheelSensitivity()); // 1
+   */
+  wheelSensitivity(): number;
+  /**
+   * Wheel-zoom sensitivity: a multiplier on the zoom-per-wheel-tick
+   * exponent (default 1).  Non-default values warn once per
+   * instance — a custom sensitivity tuned on one mouse/OS
+   * zooms unnaturally on others.
+   *
+   * @param mult — the multiplier to set it
+   * @returns this core, for chaining
+   * @throws if `mult` is not a finite positive number (0 would freeze the
+   *   zoom, so the bound is strict where the threshold setters allow 0)
+   *
+   * @example
+   * const result = cy.wheelSensitivity(1);
+   * console.log(result === cy); // true
+   */
+  wheelSensitivity(mult: number): this;
+  /**
+   * Wheel-zoom sensitivity: a multiplier on the zoom-per-wheel-tick
+   * exponent (default 1).  Non-default values warn once per
+   * instance — a custom sensitivity tuned on one mouse/OS
+   * zooms unnaturally on others.
+   *
    * @param mult — the multiplier to set; omit to read it
    * @returns the multiplier, or this when setting
    * @throws if `mult` is not a finite positive number (0 would freeze the
@@ -2487,6 +3138,22 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.wheelSensitivity()); // 1
    */
+  wheelSensitivity(mult?: number): number | this;
+  /**
+   * Wheel-zoom sensitivity: a multiplier on the zoom-per-wheel-tick
+   * exponent (default 1).  Non-default values warn once per
+   * instance — a custom sensitivity tuned on one mouse/OS
+   * zooms unnaturally on others.
+   *
+   * @param mult — the multiplier to set; omit to read it
+   * @returns the multiplier, or this when setting
+   * @throws if `mult` is not a finite positive number (0 would freeze the
+   *   zoom, so the bound is strict where the threshold setters allow 0)
+   *
+   * @example
+   * console.log(cy.wheelSensitivity()); // 1
+   */
+
   wheelSensitivity(mult?: number): number | this {
     if (mult === undefined) {
       return this._wheelSensitivity;
@@ -2520,6 +3187,42 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * `userPanningEnabled` a pan), and a wheel the settings leave inert is
    * **not** `preventDefault()`ed, so the page scrolls in every mode.
    *
+   * @returns the current wheelBehavior value
+   * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
+   *
+   * @example
+   * console.log(cy.wheelBehavior()); // "zoom"
+   */
+  wheelBehavior(): WheelBehavior;
+  /**
+   * What a wheel over the canvas does: `'zoom'` (the default) zooms
+   * about the cursor; `'pan'` pans by the wheel's delta and emits
+   * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
+   * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
+   * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
+   * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
+   * `userPanningEnabled` a pan), and a wheel the settings leave inert is
+   * **not** `preventDefault()`ed, so the page scrolls in every mode.
+   *
+   * @param mode — the behaviour to set it
+   * @returns this core, for chaining
+   * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
+   *
+   * @example
+   * const result = cy.wheelBehavior("zoom");
+   * console.log(result === cy); // true
+   */
+  wheelBehavior(mode: WheelBehavior): this;
+  /**
+   * What a wheel over the canvas does: `'zoom'` (the default) zooms
+   * about the cursor; `'pan'` pans by the wheel's delta and emits
+   * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
+   * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
+   * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
+   * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
+   * `userPanningEnabled` a pan), and a wheel the settings leave inert is
+   * **not** `preventDefault()`ed, so the page scrolls in every mode.
+   *
    * @param mode — the behaviour to set; omit to read it
    * @returns the behaviour, or this when setting
    * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
@@ -2527,6 +3230,25 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.wheelBehavior()); // "zoom"
    */
+  wheelBehavior(mode?: WheelBehavior): WheelBehavior | this;
+  /**
+   * What a wheel over the canvas does: `'zoom'` (the default) zooms
+   * about the cursor; `'pan'` pans by the wheel's delta and emits
+   * `scrollpan`, while a ctrl- or meta-wheel — the encoding a trackpad pinch
+   * arrives in — still zooms; `'modifier-zoom'` leaves the plain wheel to the
+   * page (it scrolls past the graph) and zooms only on a ctrl- or meta-wheel.
+   * Every mode honours the toggles (`userZoomingEnabled` gates a zoom,
+   * `userPanningEnabled` a pan), and a wheel the settings leave inert is
+   * **not** `preventDefault()`ed, so the page scrolls in every mode.
+   *
+   * @param mode — the behaviour to set; omit to read it
+   * @returns the behaviour, or this when setting
+   * @throws if `mode` is not 'zoom', 'pan' or 'modifier-zoom'
+   *
+   * @example
+   * console.log(cy.wheelBehavior()); // "zoom"
+   */
+
   wheelBehavior(mode?: WheelBehavior): WheelBehavior | this {
     if (mode === undefined) {
       return this._wheelBehavior;
@@ -2546,6 +3268,27 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Css px a mouse/pen press may move and still count as a tap (default 4).
    *
+   * @returns the current desktopTapThreshold value
+   *
+   * @example
+   * console.log(cy.desktopTapThreshold()); // 4
+   */
+  desktopTapThreshold(): number;
+  /**
+   * Css px a mouse/pen press may move and still count as a tap (default 4).
+   *
+   * @param px — the new threshold
+   * @returns this core, for chaining
+   * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * const result = cy.desktopTapThreshold(4);
+   * console.log(result === cy); // true
+   */
+  desktopTapThreshold(px: number): this;
+  /**
+   * Css px a mouse/pen press may move and still count as a tap (default 4).
+   *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
    * @throws if `px` is not a finite non-negative number
@@ -2553,6 +3296,18 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.desktopTapThreshold()); // 4
    */
+  desktopTapThreshold(px?: number): number | this;
+  /**
+   * Css px a mouse/pen press may move and still count as a tap (default 4).
+   *
+   * @param px — the threshold to set; omit to read it
+   * @returns the threshold, or this when setting
+   * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.desktopTapThreshold()); // 4
+   */
+
   desktopTapThreshold(px?: number): number | this {
     if (px === undefined) {
       return this._desktopTapThreshold;
@@ -2572,6 +3327,27 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Css px a touch press may move and still count as a tap (default 8).
    *
+   * @returns the current touchTapThreshold value
+   *
+   * @example
+   * console.log(cy.touchTapThreshold()); // 8
+   */
+  touchTapThreshold(): number;
+  /**
+   * Css px a touch press may move and still count as a tap (default 8).
+   *
+   * @param px — the new threshold
+   * @returns this core, for chaining
+   * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * const result = cy.touchTapThreshold(8);
+   * console.log(result === cy); // true
+   */
+  touchTapThreshold(px: number): this;
+  /**
+   * Css px a touch press may move and still count as a tap (default 8).
+   *
    * @param px — the threshold to set; omit to read it
    * @returns the threshold, or this when setting
    * @throws if `px` is not a finite non-negative number
@@ -2579,6 +3355,18 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.touchTapThreshold()); // 8
    */
+  touchTapThreshold(px?: number): number | this;
+  /**
+   * Css px a touch press may move and still count as a tap (default 8).
+   *
+   * @param px — the threshold to set; omit to read it
+   * @returns the threshold, or this when setting
+   * @throws if `px` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.touchTapThreshold()); // 8
+   */
+
   touchTapThreshold(px?: number): number | this {
     if (px === undefined) {
       return this._touchTapThreshold;
@@ -2598,6 +3386,27 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
    * Unmoved-press duration before 'taphold' fires, ms (default 500).
    *
+   * @returns the current tapholdDuration value
+   *
+   * @example
+   * console.log(cy.tapholdDuration()); // 500
+   */
+  tapholdDuration(): number;
+  /**
+   * Unmoved-press duration before 'taphold' fires, ms (default 500).
+   *
+   * @param ms — the new duration
+   * @returns this core, for chaining
+   * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * const result = cy.tapholdDuration(500);
+   * console.log(result === cy); // true
+   */
+  tapholdDuration(ms: number): this;
+  /**
+   * Unmoved-press duration before 'taphold' fires, ms (default 500).
+   *
    * @param ms — the duration to set; omit to read it
    * @returns the duration, or this when setting
    * @throws if `ms` is not a finite non-negative number
@@ -2605,6 +3414,18 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.tapholdDuration()); // 500
    */
+  tapholdDuration(ms?: number): number | this;
+  /**
+   * Unmoved-press duration before 'taphold' fires, ms (default 500).
+   *
+   * @param ms — the duration to set; omit to read it
+   * @returns the duration, or this when setting
+   * @throws if `ms` is not a finite non-negative number
+   *
+   * @example
+   * console.log(cy.tapholdDuration()); // 500
+   */
+
   tapholdDuration(ms?: number): number | this {
     if (ms === undefined) {
       return this._tapholdDuration;

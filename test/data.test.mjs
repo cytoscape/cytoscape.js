@@ -82,6 +82,22 @@ describe('gpu/data', function () {
       );
     });
 
+    it('accepts whole rows with unchanged structural fields and validates bulk writes first', function () {
+      cy.$id('a').data({ ...cy.$id('a').data(), weight: 7 });
+      cy.$id('ab').data({ ...cy.$id('ab').data(), weight: 9 });
+      expect(cy.$id('a').data('weight')).to.equal(7);
+      expect(cy.$id('ab').data('weight')).to.equal(9);
+      expect(cy.$id('ab').source().id()).to.equal('a');
+      expect(() => cy.nodes().data({ weight: 99, id: 'a' })).to.throw(
+        /immutable data field 'id'/,
+      );
+      expect(cy.$id('a').data('weight')).to.equal(7);
+      expect(cy.$id('b').data('weight')).to.equal(2.5);
+      cy.$id('a').move({ parent: 'c' });
+      cy.$id('a').data({ ...cy.$id('a').data(), weight: 8 });
+      expect(cy.$id('a').parent().id()).to.equal('c');
+    });
+
     it('nodes may use source/target as ordinary keys', function () {
       cy.$id('a').data('source', 'the-well');
 

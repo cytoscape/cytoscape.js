@@ -12,7 +12,7 @@ import type { GroupName } from '../contract.mjs';
 import { hasListeners } from '../events.mjs';
 import type { Collection } from '../collection.mjs';
 
-/** Apply a data patch to every element: the reserved keys are refused, the store is written once, and `data` emits per element when listened for. */
+/** Apply a data patch to every element: changed structural keys are refused, the store is written once, and `data` emits per element when listened for. */
 export function _setData(
   self: Collection,
   patch: Record<string, unknown>,
@@ -29,34 +29,42 @@ export function _setData(
     edges: cy._stylesDependOnData(GROUP_EDGES, keys) ? [] : null,
   };
 
-  for (const k of keys) {
-    if (k === DATA_ID) {
-      throw new Error(`Can not change the immutable data field 'id'`);
+  // Validate the entire bulk write before changing any application fields.
+  // Tables may submit complete rows; structural fields are immutable, but a
+  // supplied value identical to the current one is harmless.
+  for (let i = 0; i < self.length; i++) {
+    const ref = self._refs[i];
+
+    if (!store.isCurrent(ref)) continue;
+
+    for (const k of keys) {
+      const structural =
+        k === DATA_ID ||
+        (ref.group === GROUP_EDGES &&
+          (k === DATA_SOURCE || k === DATA_TARGET)) ||
+        (ref.group === GROUP_NODES && k === DATA_PARENT);
+
+      if (structural && patch[k] !== self[i].data(k)) {
+        throw new Error(
+          `Can not change the immutable data field '${k}'; use move() for endpoints or parent`,
+        );
+      }
     }
   }
 
   for (let i = 0; i < self.length; i++) {
     const ref = self._refs[i];
 
-    if (!store.isCurrent(ref)) {
-      continue;
-    }
+    if (!store.isCurrent(ref)) continue;
 
     for (const k of keys) {
       if (
-        ref.group === GROUP_EDGES &&
-        (k === DATA_SOURCE || k === DATA_TARGET)
-      ) {
-        throw new Error(
-          `Can not change the immutable data field '${k}' of an edge`,
-        );
-      }
-
-      if (ref.group === GROUP_NODES && k === DATA_PARENT) {
-        throw new Error(
-          `Can not change the immutable data field 'parent' of a node; reparent with move()`,
-        );
-      }
+        k === DATA_ID ||
+        (ref.group === GROUP_EDGES &&
+          (k === DATA_SOURCE || k === DATA_TARGET)) ||
+        (ref.group === GROUP_NODES && k === DATA_PARENT)
+      )
+        continue;
 
       store.setData(ref.group, ref.slot, k, patch[k]);
     }

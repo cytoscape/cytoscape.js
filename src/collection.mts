@@ -1769,7 +1769,8 @@ export class Collection<
    * graph. Use a data setter to emit events and update data-dependent styles.
    *
    * `id`, `source`, `target` and `parent` can be read through `data()`, but
-   * identity and topology cannot be changed with a data setter. Use `move()` to
+   * identical supplied structural values are ignored for complete-row writes.
+   * Changed identity or topology values throw. Use `move()` to
    * change an edge's endpoints or a node's parent.
    *
    * Typed instances check keys and values against the data shapes supplied to
@@ -1820,8 +1821,8 @@ export class Collection<
    * @param key — the key to write
    * @param value — the value; an explicit `undefined` clears the key
    * @returns this collection, for chaining
-   * @throws when `key` is `'id'`, or `'source'`/`'target'` on an edge —
-   *   first-class fields are immutable (typed, not a key it accepts)
+   * @throws when a supplied id, edge endpoint or node parent differs from
+   *   its current value; identical structural values are ignored
    * @example
    * const result = eles.data('score', 9);
    * console.log(result === eles); // true
@@ -1837,8 +1838,8 @@ export class Collection<
    *
    * @param patch — the keys to write
    * @returns this collection, for chaining
-   * @throws when the patch names `'id'`, or `'source'`/`'target'` on an edge
-   * — first-class fields are immutable
+   * @throws when a supplied id, edge endpoint or node parent differs from
+   *   its current value; the entire collection is checked before writing
    * @example
    * eles.data({ score: 9 });
    * console.log(eles.first().data('score')); // 9

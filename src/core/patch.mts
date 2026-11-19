@@ -1,3 +1,4 @@
+import { patchAnnotations } from '../annotations.mjs';
 // `cy.patch()` (round 107): apply the store tier's plan — removals, adds,
 // survivor writes — inside one batch, then announce it: the per-element
 // events, once each, and one summary `patch` event carrying the diff.
@@ -296,6 +297,12 @@ export function patch(
   follow: boolean = false,
 ): PatchDiff {
   const mode = _patchMode(options);
+  const decoded = isSerializedElements(input)
+    ? deserializeElements(input)
+    : input;
+  const annotations = isColumnarElements(decoded)
+    ? decoded.annotations
+    : undefined;
   const payload = _patchPayload(input);
   // everything that can throw on the payload throws here, before any
   // mutation
@@ -471,6 +478,10 @@ export function patch(
         core._ele(GROUP_NODES, state.slot),
       );
     }
+
+    if (annotations != null) patchAnnotations(core, annotations, mode);
+    else if (follow && core._store.annotations.records.size > 0)
+      patchAnnotations(core, [], mode);
 
     done = true;
   } finally {

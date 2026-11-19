@@ -306,6 +306,8 @@ export function _addColumnar(
     refreshCollapsedGeometry(core.nodes(), unresolvedScaleSlots);
   }
 
+  if (elements.annotations != null) core._loadAnnotations(elements.annotations);
+
   return { nodeSlots, edgeSlots };
 }
 
@@ -604,7 +606,7 @@ export function _newId(core: Core): string {
   do {
     id = 'cy-' + core._idCounter;
     core._idCounter++;
-  } while (core._store.ids.has(id));
+  } while (core._store.ids.has(id) || core._store.annotations.records.has(id));
 
   return id;
 }

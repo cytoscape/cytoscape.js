@@ -1,3 +1,4 @@
+import type { AnnotationCollection } from './annotations.mjs';
 import type { Position } from './public-types.mjs';
 import type { Core } from './core.mjs';
 import type { Collection } from './collection.mjs';
@@ -51,11 +52,16 @@ type NativeEvent = globalThis.Event;
 export type EventTarget<
   NodeData = Untyped,
   EdgeData = DefaultEdgeData<NodeData>,
-> = Core<NodeData, EdgeData> | Collection<NodeData, EdgeData>;
+> =
+  | Core<NodeData, EdgeData>
+  | Collection<NodeData, EdgeData>
+  | AnnotationCollection;
 
 /** The fields an emit may carry. */
 export interface EventProps {
   type?: string;
+  /** Hit part on an authored annotation; caption overflow reports label. */
+  annotationPart?: 'body' | 'label';
   target?: EventTarget;
   cy?: Core;
   /** model-space position, for pointer-derived events */
@@ -115,6 +121,11 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * console.log(event.cy === cy); // true
    */
   cy?: Core<NodeData, EdgeData>;
+  /** Hit part on an authored annotation event.
+   * @example
+   * console.log(event.annotationPart); // undefined
+   */
+  annotationPart?: 'body' | 'label';
   /**
    * model-space position, on pointer-derived events
    *
@@ -202,6 +213,7 @@ export class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
     this.type = props.type ?? '';
     this.target = props.target;
     this.cy = props.cy;
+    this.annotationPart = props.annotationPart;
     this.position = props.position;
     this.renderedPosition = props.renderedPosition;
     this.originalEvent = props.originalEvent;

@@ -240,6 +240,7 @@ export function clone(core: Core, options: CloneOptions = {}): Core {
   const merged: CytoscapeOptions = {
     ...built,
     ...liveOptions(core),
+    annotations: undefined,
     ...rest,
   };
   const cy = createCore(
@@ -277,6 +278,7 @@ function follow_(source: Core, follower: Core, throttle: number): void {
   let hierarchy = store.hierarchyEpoch;
   let moves = store.positionEpoch;
   let miniatures = store.miniatureEpoch;
+  let annotations = store.annotations.epoch;
 
   // the clone was built from this very state: drop the full sync
   consumer.take();
@@ -318,6 +320,7 @@ function follow_(source: Core, follower: Core, throttle: number): void {
     // position is derived, and a position span alone cannot tell it from
     // a drag — hence the store's epochs rather than the spans)
     const relevant =
+      store.annotations.epoch !== annotations ||
       delta.resized.nodes ||
       delta.resized.edges ||
       delta.dataWritten === true ||
@@ -335,6 +338,7 @@ function follow_(source: Core, follower: Core, throttle: number): void {
     hierarchy = store.hierarchyEpoch;
     moves = store.positionEpoch;
     miniatures = store.miniatureEpoch;
+    annotations = store.annotations.epoch;
 
     const t0 = now();
 

@@ -1,3 +1,5 @@
+import type { AnnotationRecord } from './store/annotation-table.mjs';
+import type { AnnotationCollection } from './annotations.mjs';
 import { Emitter } from './emitter.mjs';
 import type { Event } from './event.mjs';
 import type { Listener } from './emitter.mjs';
@@ -59,6 +61,7 @@ export type ElePredicate<
 
 /** What a listener is restricted to: a single element ref, or a predicate. */
 export interface Qualifier {
+  annotation?: AnnotationRecord;
   key?: string;
   ref?: Ref;
   fn?: ElePredicate;
@@ -154,6 +157,9 @@ export const makeCoreEmitter = <TCy extends CoreLike>(
         return q1 == null && q2 == null;
       }
 
+      if (q1.annotation != null || q2.annotation != null)
+        return q1.annotation === q2.annotation;
+
       if (q1.fn != null || q2.fn != null) {
         return q1.fn === q2.fn;
       }
@@ -175,6 +181,11 @@ export const makeCoreEmitter = <TCy extends CoreLike>(
       }
 
       const target = eventObj.target;
+
+      if (qualifier.annotation != null)
+        return (
+          (target as AnnotationCollection)?._rows?.[0] === qualifier.annotation
+        );
 
       if (!isEleTarget(target)) {
         return false;

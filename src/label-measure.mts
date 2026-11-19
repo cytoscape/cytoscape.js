@@ -165,3 +165,11 @@ export const measureBlock = (
     lines: lines.length,
   };
 };
+
+/** Shared cached glyph advances for annotation wrapping.
+ * @internal
+ * @param font — the instance face
+ * @returns advances at MEASURE_PX, or null in headless environments
+ */
+export const glyphAdvanceReader = (font: LabelFont): AdvanceReader | null =>
+  measurerFor(font)?.advanceOf ?? null;

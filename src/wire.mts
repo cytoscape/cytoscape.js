@@ -1,3 +1,5 @@
+import { persistentAnnotation } from './store/annotation-table.mjs';
+import type { AnnotationDefinition } from './annotation-types.mjs';
 import {
   isColumnarElements,
   isPackedIds,
@@ -87,6 +89,7 @@ const F_EDGE_DATA = 256;
 const F_NODE_PARENT = 512; // round 14.8 (v3 buffers only)
 const F_GRAPH_DATA = 1024; // round 39.2 (v4 buffers only)
 const F_NODE_REFS = 2048; // round 103 (experimental, item 43's rule)
+const F_ANNOTATIONS = 8192; // authored sidecar (experimental)
 const F_NODE_MINIATURE = 4096; // round 148 (experimental)
 
 const KIND_NUMBER = 0;
@@ -310,6 +313,13 @@ export const serializeElements = (
     }
 
     push(F_NODE_MINIATURE, flags, scales);
+  }
+
+  if (payload.annotations != null) {
+    const json = new TextEncoder().encode(
+      JSON.stringify(payload.annotations.map(persistentAnnotation)),
+    );
+    push(F_ANNOTATIONS, new Uint32Array([json.length]), json);
   }
 
   let size = HEADER_BYTES;
@@ -613,6 +623,15 @@ export const deserializeElements = (
 
     nodes.collapsed = collapsed;
     nodes.appliedCollapseScale = appliedCollapseScale;
+  }
+
+  if (flags & F_ANNOTATIONS) {
+    const annotations = JSON.parse(
+      new TextDecoder().decode(readU8(readScalar())),
+    ) as unknown;
+    if (!Array.isArray(annotations))
+      throw new Error('Serialized annotations section must be an array');
+    out.annotations = annotations as AnnotationDefinition[];
   }
 
   if (edgeCount > 0) {

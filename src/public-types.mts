@@ -1,3 +1,7 @@
+import type {
+  AnnotationDefinition,
+  AnnotationStylesheet,
+} from './annotation-types.mjs';
 /*
 Public option/type surface of the GPU prototype entry point.
 */
@@ -178,6 +182,8 @@ export interface ColumnarEdges {
  * `cytoscape.toColumnarElements(json)`.
  */
 export interface ColumnarElements {
+  /** Experimental authored annotation section, separate from graph groups. */
+  annotations?: AnnotationDefinition[];
   /** discriminant so the loader can tell the forms apart */
   columnar: true;
   nodes?: ColumnarNodes;
@@ -1338,6 +1344,12 @@ export interface CytoscapeOptions<
   container?: HTMLElement | null;
   /** the initial elements — typed by the instance's shapes  */
   elements?: ElementsInput<NodeData, EdgeData>;
+  /** Authored visual objects, separate from graph elements. */
+  annotations?: AnnotationDefinition[];
+  /** Common then kind annotation styles; constants/state-conditionals only. */
+  annotationStyle?: AnnotationStylesheet;
+  /** CSS-pixel anchor radius; desktop 4 and touch 8 by default. */
+  annotationSnapDistance?: number | { desktop: number; touch: number };
   /** the stylesheet — its field references typed likewise  */
   style?: Stylesheet<NodeData, EdgeData>;
   layout?: LayoutOptions;

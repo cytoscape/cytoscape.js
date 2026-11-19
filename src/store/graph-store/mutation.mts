@@ -460,6 +460,10 @@ export function registerBulk(
   ids: (string | undefined)[] | PackedIds | undefined,
   newId: () => string,
 ): void {
+  if (ids != null && gs.annotations.records.size > 0) {
+    const names = Array.isArray(ids) ? ids : Array.from({ length: slots.length }, (_, i) => new TextDecoder().decode(ids.blob.subarray(ids.offsets[i], ids.offsets[i + 1])));
+    for (const id of names) if (id != null && gs.annotations.records.has(id)) throw new Error(`Can not create second element with id '${id}'`);
+  }
   gs.ids.setBulk(group, slots, ids, newId); // throws on a duplicate id
 
   const order = gs.order[group];
@@ -554,7 +558,7 @@ export function allocSlot(
   group: GroupName,
   id: string,
 ): { slot: number; resized: boolean } {
-  if (gs.ids.has(id)) {
+  if (gs.ids.has(id) || gs.annotations.records.has(id)) {
     throw new Error(`Can not create second element with id '${id}'`);
   }
 
@@ -581,6 +585,7 @@ export function freeSlot(gs: GraphStore, group: GroupName, slot: number): void {
   const id = gs.ids.idAt(group, slot);
 
   if (id != null) {
+    gs.beforeTargetRemove?.(id);
     gs.ids.remove(id);
   }
 

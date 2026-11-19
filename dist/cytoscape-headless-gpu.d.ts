@@ -1,3 +1,126 @@
+//#region src/types.d.mts
+interface Position {
+  x: number;
+  y: number;
+}
+//#endregion
+//#region src/annotation-types.d.mts
+/** The two structural annotation paint tiers. */
+type AnnotationLayer = 'background' | 'foreground';
+/** Nine points on authored geometry, excluding caption overflow. */
+type AnnotationPoint = 'top-left' | 'top-center' | 'top-right' | 'center-left' | 'center' | 'center-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+/** Edge anchors are the existing endpoint and midpoint geometry. */
+type AnnotationTargetPoint = AnnotationPoint | 'source' | 'midpoint' | 'target';
+/** A live attachment, shared by declarations, reads and saved definitions. */
+interface AnnotationAttachment {
+  targetId: string;
+  targetPoint: AnnotationTargetPoint;
+  ownPoint: AnnotationPoint;
+  /** Model pixels, scaled together with the graph. Defaults to zero. */
+  offset?: Position;
+}
+/** Constants or state conditionals, without application-data mappings. */
+type AnnotationStyleValue = string | number | boolean | {
+  case: {
+    when: {
+      selected?: boolean;
+      locked?: boolean;
+      active?: boolean;
+    };
+    then: string | number | boolean;
+  }[];
+  else: string | number | boolean;
+};
+/** Applicable element style names, in dash case or camel case. */
+type AnnotationStyle = Record<string, AnnotationStyleValue>;
+/** Common defaults followed by kind rules; each annotation's style wins last. */
+interface AnnotationStylesheet {
+  defaults?: AnnotationStyle;
+  shape?: AnnotationStyle;
+  text?: AnnotationStyle;
+  line?: AnnotationStyle;
+  arrow?: AnnotationStyle;
+  image?: AnnotationStyle;
+}
+/** Persisted authored annotation properties; identity is exclusively data.id. */
+interface AnnotationBase {
+  data?: {
+    id?: string;
+    [key: string]: unknown;
+  };
+  layer?: AnnotationLayer;
+  position?: Position;
+  width?: number;
+  height?: number;
+  style?: AnnotationStyle;
+  selectable?: boolean;
+  grabbable?: boolean;
+  locked?: boolean;
+  visible?: boolean;
+  /** Preserved Desktop properties unsupported by this renderer. */
+  foreign?: Record<string, string>;
+}
+/** The serializable declaration union, separate from graph elements. */
+type AnnotationDefinition = AnnotationBase & ({
+  kind: 'shape';
+  shape?: string;
+  text?: string;
+  attachment?: AnnotationAttachment;
+} | {
+  kind: 'text';
+  text?: string;
+  attachment?: AnnotationAttachment;
+} | {
+  kind: 'image';
+  image?: string;
+  attachment?: AnnotationAttachment;
+} | {
+  kind: 'line' | 'arrow';
+  start?: Position;
+  end?: Position;
+  bends?: Position[];
+  attachments?: {
+    start?: AnnotationAttachment;
+    end?: AnnotationAttachment;
+  };
+});
+/** Authored-property updates never convert kind or identity. */
+type AnnotationPatch = Partial<AnnotationBase> & {
+  kind?: AnnotationDefinition['kind'];
+  shape?: string;
+  text?: string;
+  image?: string;
+  start?: Position;
+  end?: Position;
+  bends?: Position[];
+  attachment?: AnnotationAttachment | null;
+  attachments?: {
+    start?: AnnotationAttachment | null;
+    end?: AnnotationAttachment | null;
+  };
+};
+/** Structured annotation filtering; graph selectors remain graph-only. */
+interface AnnotationQuery {
+  kind?: AnnotationDefinition['kind'];
+  layer?: AnnotationLayer;
+  selected?: boolean;
+  selectable?: boolean;
+  locked?: boolean;
+  visible?: boolean;
+  data?: Record<string, unknown>;
+}
+/** Resize geometry uses corners or a top-left corner and dimensions. */
+type AnnotationResize = {
+  x1: number;
+  y1: number;
+} & ({
+  x2: number;
+  y2: number;
+} | {
+  w: number;
+  h: number;
+});
+//#endregion
 //#region src/image-registry.d.mts
 /** What a decoder yields: an opaque raster handle plus its dimensions.
  * `data` is an ImageBitmap in the browser; tests pass anything. */
@@ -471,15 +594,9 @@ interface DirtySpan {
   start: number;
   end: number;
 }
-/**
- * What changed since the last `takeDelta()` — or, for a registered
- * {@link DeltaConsumer}, since that consumer's last `take()`.  One
- * coalesced span per column at most; when a group's capacity grew,
- * `resized` is set and the renderer must reallocate that group's buffers
- * and do a full re-upload (spans for that group may be ignored in that
- * case).
- */
 interface StoreDelta {
+  /** The authored annotation sidecar changed; rebuild the small population. */
+  annotations?: true;
   resized: {
     nodes: boolean;
     edges: boolean;
@@ -710,120 +827,6 @@ interface Ref {
   gen: number;
 }
 //#endregion
-//#region src/store/table.d.mts
-interface AllocResult {
-  slot: number;
-  /** true when the allocation grew the table's capacity */
-  resized: boolean;
-}
-/**
- * Struct-of-arrays storage for one element group: typed-array columns with
- * ×2 growth, a free-list of reusable slots (stable slots, no compaction) and
- * per-slot generation counters so stale handles can be detected.
- */
-declare class ColumnTable {
-  /** Bumped whenever the column arrays are replaced (grow or compact) —
-   * the precise validity key for callers that cache an array reference
-   * (round 62.5's hot accessors).  Timing-safe where an epoch key is
-   * not: the bump happens in the same call that swaps the arrays. */
-  arraysVersion: number;
-  /** which element group this table holds ('nodes' or 'edges') */
-  group: GroupName;
-  /** current capacity, in slots */
-  cap: number;
-  /** one past the highest slot ever allocated; the renderer draws this many instances */
-  highWater: number;
-  /** number of live slots */
-  count: number;
-  /** per-slot generation counters (model-only; never uploaded) */
-  gen: Uint32Array;
-  private specs;
-  private arrays;
-  private free;
-  /**
-   * @param group — the element group this table holds
-   * @param specs — the column set, fixed for the table's lifetime: every
-   *   column allocates up front and grows in lockstep, so slot `s`
-   *   addresses the same element in all of them
-   * @param initialCap — starting capacity in slots; pass a known final
-   *   size to skip the doubling cascade of a large bulk load
-   */
-  constructor(group: GroupName, specs: ColumnSpec[], initialCap?: number);
-  /** number of freed slots available for reuse */
-  get freeCount(): number;
-  /**
-   * The backing typed array for a column, indexed by
-   * `slot * spec.components`.  The array is *not* stable: growth and
-   * compaction replace it, so re-fetch after any mutation rather than
-   * holding the reference across calls.
-   *
-   * @param id — the column to fetch
-   * @returns the live backing array (mutate in place to write)
-   * @throws if the column does not belong to this group's table
-   */
-  column(id: ColumnId): ColumnArray;
-  /** Allocate a slot, reusing a freed one when possible.  Newly allocated slots are zeroed. */
-  alloc(): AllocResult;
-  /**
-   * Allocate `count` slots at once: freed slots first (zeroed, like
-   * alloc()), then one contiguous fresh run at highWater — fresh slots
-   * have never been written, so they skip the per-slot zeroing loop
-   * entirely.  Returns the slots in allocation order; entries from
-   * `contiguousFrom` on are the ascending fresh run.
-   */
-  allocBulk(count: number): {
-    slots: Uint32Array;
-    resized: boolean;
-    contiguousFrom: number;
-  };
-  /** Free a slot for reuse; bumps its generation so outstanding refs go stale. */
-  freeSlot(slot: number): void;
-  /**
-   * What adding `adding` slots would do to the table, without doing it
-   * (round 138's device pre-flight): freed slots are reused first, then
-   * a fresh run at the high water, and the capacity follows the ×2
-   * growth `reserve` takes.
-   *
-   * @param adding — slots the add would allocate
-   * @param freeing — slots a removal ahead of the add would free first
-   *   (a `cy.patch()` removes before it adds)
-   * @returns the high water and the capacity after the add
-   */
-  growthFor(adding: number, freeing?: number): {
-    highWater: number;
-    capacity: number;
-  };
-  /**
-   * Grow capacity to at least `minCap` slots, staying on the ×2 growth
-   * curve — one realloc up front instead of a doubling cascade during a
-   * bulk add.  Returns whether the table grew (the caller marks resized).
-   */
-  reserve(minCap: number): boolean;
-  /**
-   * Slot-moving compaction (round 19.1): rebuild every column (and the
-   * gen array) against a *monotone* remap — `remap[oldSlot]` is the new
-   * slot for live elements (ascending: relative order is preserved by
-   * construction, the stable-draw-order rule) or NO_SLOT for holes.
-   * Capacity shrinks to the ×2 step covering the live count, `highWater`
-   * drops to it, and the free-list clears (a dense prefix has no holes).
-   *
-   * Generations: an element whose slot is unchanged keeps its gen, so
-   * refs to the stable prefix stay valid with zero repair.  Every other
-   * position — moved-into, vacated, or tail — takes `oldGenAt(pos) + 1`,
-   * which is strictly greater than any gen ever handed out at that
-   * position: *all* stale refs fail plain validation and route to the
-   * forwarding repair (19.3) instead of silently matching a mover.
-   */
-  compact(remap: Uint32Array, newCount: number): void;
-  private grow;
-}
-//#endregion
-//#region src/types.d.mts
-interface Position {
-  x: number;
-  y: number;
-}
-//#endregion
 //#region src/data-typing.d.mts
 /**
  * The default of every data type parameter: "no generic was given".  It
@@ -1012,6 +1015,8 @@ interface ColumnarEdges {
  * `cytoscape.toColumnarElements(json)`.
  */
 interface ColumnarElements {
+  /** Experimental authored annotation section, separate from graph groups. */
+  annotations?: AnnotationDefinition[];
   /** discriminant so the loader can tell the forms apart */
   columnar: true;
   nodes?: ColumnarNodes;
@@ -2094,6 +2099,15 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
   container?: HTMLElement | null;
   /** the initial elements — typed by the instance's shapes  */
   elements?: ElementsInput<NodeData, EdgeData>;
+  /** Authored visual objects, separate from graph elements. */
+  annotations?: AnnotationDefinition[];
+  /** Common then kind annotation styles; constants/state-conditionals only. */
+  annotationStyle?: AnnotationStylesheet;
+  /** CSS-pixel anchor radius; desktop 4 and touch 8 by default. */
+  annotationSnapDistance?: number | {
+    desktop: number;
+    touch: number;
+  };
   /** the stylesheet — its field references typed likewise  */
   style?: Stylesheet<NodeData, EdgeData>;
   layout?: LayoutOptions;
@@ -2184,6 +2198,114 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
  * import 'cytoscape'`.
  */
 type HeadlessOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Omit<CytoscapeOptions<NodeData, EdgeData>, 'container' | 'renderer' | 'pixelRatio' | 'pointerCursors' | 'wheelSensitivity' | 'wheelBehavior' | 'desktopTapThreshold' | 'touchTapThreshold' | 'tapholdDuration' | 'multiClickDebounceTime' | 'boxSelectionEnabled' | 'boxSelectionIncludesLabels' | 'boxSelectionMode' | 'userPanningEnabled' | 'userZoomingEnabled'>;
+//#endregion
+//#region src/store/table.d.mts
+interface AllocResult {
+  slot: number;
+  /** true when the allocation grew the table's capacity */
+  resized: boolean;
+}
+/**
+ * Struct-of-arrays storage for one element group: typed-array columns with
+ * ×2 growth, a free-list of reusable slots (stable slots, no compaction) and
+ * per-slot generation counters so stale handles can be detected.
+ */
+declare class ColumnTable {
+  /** Bumped whenever the column arrays are replaced (grow or compact) —
+   * the precise validity key for callers that cache an array reference
+   * (round 62.5's hot accessors).  Timing-safe where an epoch key is
+   * not: the bump happens in the same call that swaps the arrays. */
+  arraysVersion: number;
+  /** which element group this table holds ('nodes' or 'edges') */
+  group: GroupName;
+  /** current capacity, in slots */
+  cap: number;
+  /** one past the highest slot ever allocated; the renderer draws this many instances */
+  highWater: number;
+  /** number of live slots */
+  count: number;
+  /** per-slot generation counters (model-only; never uploaded) */
+  gen: Uint32Array;
+  private specs;
+  private arrays;
+  private free;
+  /**
+   * @param group — the element group this table holds
+   * @param specs — the column set, fixed for the table's lifetime: every
+   *   column allocates up front and grows in lockstep, so slot `s`
+   *   addresses the same element in all of them
+   * @param initialCap — starting capacity in slots; pass a known final
+   *   size to skip the doubling cascade of a large bulk load
+   */
+  constructor(group: GroupName, specs: ColumnSpec[], initialCap?: number);
+  /** number of freed slots available for reuse */
+  get freeCount(): number;
+  /**
+   * The backing typed array for a column, indexed by
+   * `slot * spec.components`.  The array is *not* stable: growth and
+   * compaction replace it, so re-fetch after any mutation rather than
+   * holding the reference across calls.
+   *
+   * @param id — the column to fetch
+   * @returns the live backing array (mutate in place to write)
+   * @throws if the column does not belong to this group's table
+   */
+  column(id: ColumnId): ColumnArray;
+  /** Allocate a slot, reusing a freed one when possible.  Newly allocated slots are zeroed. */
+  alloc(): AllocResult;
+  /**
+   * Allocate `count` slots at once: freed slots first (zeroed, like
+   * alloc()), then one contiguous fresh run at highWater — fresh slots
+   * have never been written, so they skip the per-slot zeroing loop
+   * entirely.  Returns the slots in allocation order; entries from
+   * `contiguousFrom` on are the ascending fresh run.
+   */
+  allocBulk(count: number): {
+    slots: Uint32Array;
+    resized: boolean;
+    contiguousFrom: number;
+  };
+  /** Free a slot for reuse; bumps its generation so outstanding refs go stale. */
+  freeSlot(slot: number): void;
+  /**
+   * What adding `adding` slots would do to the table, without doing it
+   * (round 138's device pre-flight): freed slots are reused first, then
+   * a fresh run at the high water, and the capacity follows the ×2
+   * growth `reserve` takes.
+   *
+   * @param adding — slots the add would allocate
+   * @param freeing — slots a removal ahead of the add would free first
+   *   (a `cy.patch()` removes before it adds)
+   * @returns the high water and the capacity after the add
+   */
+  growthFor(adding: number, freeing?: number): {
+    highWater: number;
+    capacity: number;
+  };
+  /**
+   * Grow capacity to at least `minCap` slots, staying on the ×2 growth
+   * curve — one realloc up front instead of a doubling cascade during a
+   * bulk add.  Returns whether the table grew (the caller marks resized).
+   */
+  reserve(minCap: number): boolean;
+  /**
+   * Slot-moving compaction (round 19.1): rebuild every column (and the
+   * gen array) against a *monotone* remap — `remap[oldSlot]` is the new
+   * slot for live elements (ascending: relative order is preserved by
+   * construction, the stable-draw-order rule) or NO_SLOT for holes.
+   * Capacity shrinks to the ×2 step covering the live count, `highWater`
+   * drops to it, and the free-list clears (a dense prefix has no holes).
+   *
+   * Generations: an element whose slot is unchanged keeps its gen, so
+   * refs to the stable prefix stay valid with zero repair.  Every other
+   * position — moved-into, vacated, or tail — takes `oldGenAt(pos) + 1`,
+   * which is strictly greater than any gen ever handed out at that
+   * position: *all* stale refs fail plain validation and route to the
+   * forwarding repair (19.3) instead of silently matching a mover.
+   */
+  compact(remap: Uint32Array, newCount: number): void;
+  private grow;
+}
 //#endregion
 //#region src/store/id-map.d.mts
 interface IdEntry {
@@ -2633,6 +2755,7 @@ declare class DirtyTracker {
   private touched;
   /** an unwatched data write since the last drain (round 106) */
   private dataWritten;
+  private annotationsWritten;
   private readonly primary;
   /** the registered cursors beyond the primary */
   private extras;
@@ -2643,6 +2766,9 @@ declare class DirtyTracker {
    * consumed separately from the span delta) so a frame gets scheduled and
    * `hasDirty()` reports work until the next `take()`.
    */
+  /** Mark the authored sidecar dirty for every consumer. */
+  markAnnotations(): void;
+  /** Schedule a frame for non-column model state. */
   touch(): void;
   /**
    * Mark `[start, end)` of a column dirty.  Marks coalesce into the one
@@ -5156,392 +5282,6 @@ interface DirectedDegreeCentralityNormalized {
 }
 type DegreeCentralityNormalizedResult = UndirectedDegreeCentralityNormalized | DirectedDegreeCentralityNormalized;
 //#endregion
-//#region src/columnar.d.mts
-/** Options for {@link toColumnarElements}. */
-interface ToColumnarOptions {
-  /**
-   * Carry what the payload names but does not hold as **node references**
-   * instead of throwing: an edge endpoint or a node parent that is not a node
-   * in the payload goes into the result's `refs`, indexed past its own nodes,
-   * to be resolved against the graph the payload loads into. This is how a
-   * chunk of a progressive `cy.load()` carries its cut edges in the columnar
-   * and wire forms. Default false: the payload must be self-contained.
-   */
-  refs?: boolean;
-}
-/**
- * Convert element definitions to a compact columnar payload for bulk loading
- * or binary serialization. Node fields use typed arrays, and edge endpoints
- * refer to indices in the payload's node list.
- *
- * This form does not preserve `locked`, `grabbable` or `pannable` overrides.
- * Pass definitions directly to the constructor when those flags must survive.
- * Use the `refs` option to include references to nodes already in the graph.
- *
- * @param defs — one element, an array, or `{ nodes, edges }`
- * @param options — `{ refs }`: carry endpoints and parents the payload does
- * not hold as node references rather than throwing
- * @returns the equivalent columnar payload — self-contained, or with `refs`
- * when that option is on and something was referenced
- * @throws if an edge lacks a source or target; without `refs`, also if an
- * edge names a source or target that is not a node in the same payload —
- * columnar payloads are self-contained unless they carry references; and on
- * an unknown option
- *
- * @example
- * const columns = cytoscape.toColumnarElements([{ data: { id: 'new' } }]);
- * console.log(cy.add(columns).length); // 1
- */
-declare const toColumnarElements: (defs: ElementsDefinition | ElementDefinition, options?: ToColumnarOptions) => ColumnarElements;
-//#endregion
-//#region src/store/patch.d.mts
-/**
- * How a patch treats the live elements its payload does not name:
- * `'reconcile'` removes them (the payload is the new state), `'merge'`
- * keeps them (the payload is a set of upserts).
- */
-type PatchMode = 'reconcile' | 'merge';
-//#endregion
-//#region src/core/patch.d.mts
-/** Options for `cy.patch()`. */
-interface PatchOptions {
-  /**
-   * `'reconcile'` (the default): the payload is the new state, and a live
-   * element it does not name is removed.  `'merge'`: the payload is a set
-   * of upserts, and a live element it does not name is kept — a
-   * definition-form payload may then name kept nodes as endpoints and
-   * parents.
-   */
-  mode?: PatchMode;
-}
-/**
- * What a patch did — returned by `cy.patch()` and carried by its `patch`
- * event as `event.diff`.  An edge the payload rewired (the same id, a new
- * source or target) is in both `removed` and `added`, since it was removed
- * and re-added; an element is never in `updated` and either of the others.
- */
-interface PatchDiff<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
-  /** the elements the patch added, nodes before edges, in payload order */
-  added: Collection<NodeData, EdgeData>;
-  /** the elements it removed, cascades included (the incident edges and
-   * descendants of a removed node); removed elements keep their `id()`
-   * and `group()` */
-  removed: Collection<NodeData, EdgeData>;
-  /** the surviving elements it changed — data, position, parent or
-   * miniature state — nodes before edges, in payload order */
-  updated: Collection<NodeData, EdgeData>;
-}
-//#endregion
-//#region src/core/load.d.mts
-/** Options for `cy.load()`. */
-interface LoadOptions {
-  /**
-   * Fit the viewport **once**, to the first chunk, and then hold it —
-   * a load never re-fits per chunk, so the screen does not jump as the
-   * graph fills in.  Default: true for an initial load (one that starts
-   * on an instance holding no elements), false for a load into a
-   * populated graph.
-   */
-  fit?: boolean;
-  /** the rendered-space padding of that fit, in px (default 0, as `cy.fit()`) */
-  padding?: number;
-}
-/** How far a load has got: the chunks ingested and the elements they added. */
-interface LoadProgress {
-  /** chunks ingested so far (1 on the first `loadchunk`) */
-  chunks: number;
-  /** nodes added by this load so far */
-  nodes: number;
-  /** edges added by this load so far */
-  edges: number;
-}
-/**
- * The promise `cy.load()` returns: it resolves with the final
- * {@link LoadProgress} once the source is exhausted and the last chunk is
- * ingested. Call `cancel()` to stop an unfinished load.
- */
-type LoadRun = Promise<LoadProgress> & {
-  /**
-   * Stop pulling chunks: the promise rejects with a `CancelledError`, the
-   * source's iterator is closed (`return()`), `loadstop` fires with
-   * `cancelled: true`, and every chunk already ingested stays.
-   *
-   * @returns true when the load was still running and is now cancelled;
-   *   false when it had already settled
-   */
-  cancel(): boolean;
-};
-//#endregion
-//#region src/event.d.mts
-/** The DOM event a gesture came from, when there was one. */
-type NativeEvent = globalThis.Event;
-/**
- * What an event can target: the core for core-level events (viewport
- * gestures, `layoutstart`, graph `data`), or a one-element collection for
- * element events. Typed by the instance's data shapes, untyped by default.
- */
-type EventTarget<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Core<NodeData, EdgeData> | Collection<NodeData, EdgeData>;
-/** The fields an emit may carry. */
-interface EventProps {
-  type?: string;
-  target?: EventTarget;
-  cy?: Core;
-  /** model-space position, for pointer-derived events */
-  position?: Position;
-  /** rendered-space position; derived from `position` when omitted */
-  renderedPosition?: Position;
-  /** the DOM event behind a gesture  */
-  originalEvent?: NativeEvent;
-  /** the layout instance, on `layoutstart`/`layoutready`/`layoutstop` */
-  layout?: unknown;
-  /**
-   * on `layoutstop`: true when the run was abandoned by `layout.cancel()` or
-   * `cy.destroy()` rather than finished or stopped; on `loadstop`, when the
-   * load was cancelled
-   */
-  cancelled?: boolean;
-  /** on `patch`: what the patch added, removed and updated  */
-  diff?: PatchDiff;
-  /**
-   * on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the load has
-   * got
-   */
-  progress?: LoadProgress;
-  timeStamp?: number;
-}
-/**
- * An event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
- * accept either a type string or a props object, and build it.
- *
- * @see Core#on for what a name may be, and which names never fire
- */
-declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
-  /**
-   * the event type, e.g. `'tap'` — never namespaced
-   *
-   * @example
-   * console.log(event.type); // "example"
-   */
-  type: string;
-  /**
-   * the core for core-level events, the element for element events
-   *
-   * @example
-   * console.log(event.target === cy); // true
-   */
-  target?: EventTarget<NodeData, EdgeData>;
-  /**
-   * the core the event was raised on
-   *
-   * @example
-   * console.log(event.cy === cy); // true
-   */
-  cy?: Core<NodeData, EdgeData>;
-  /**
-   * model-space position, on pointer-derived events
-   *
-   * @example
-   * console.log(event.position); // undefined
-   */
-  position?: Position;
-  /**
-   * rendered-space position; derived from `position` and the viewport
-   *
-   * @example
-   * console.log(event.renderedPosition); // undefined
-   */
-  renderedPosition?: Position;
-  /**
-   * the DOM event behind a gesture, when there was one
-   *
-   * @example
-   * console.log(event.originalEvent); // undefined
-   */
-  originalEvent?: NativeEvent;
-  /**
-   * the layout instance, on the layout lifecycle events
-   *
-   * @example
-   * console.log(event.layout); // undefined
-   */
-  layout?: unknown;
-  /**
-   * on `layoutstop`, whether the run was cancelled; on `loadstop`, whether
-   * the load was
-   *
-   * @example
-   * console.log(event.cancelled); // undefined
-   */
-  cancelled?: boolean;
-  /**
-   * on `patch`, what the patch added, removed and updated
-   *
-   * @example
-   * console.log(event.diff); // undefined
-   */
-  diff?: PatchDiff<NodeData, EdgeData>;
-  /** on the load lifecycle events, the chunks and elements so far
-   *
-   * @example
-   * console.log(event.progress); // undefined
-   */
-  progress?: LoadProgress;
-  /**
-   * when the event was built, `Date.now()` unless the caller supplied one
-   *
-   * @example
-   * console.log(Number.isFinite(event.timeStamp)); // true
-   */
-  timeStamp: number;
-  /**
-   * Whether `preventDefault()` was called on this event. This flag concerns
-   * the browser's default behaviour, such as page scrolling. Use the core's
-   * interaction controls to disable graph selection, dragging or box
-   * selection.
-   *
-   * @example
-   * console.log(event.isDefaultPrevented()); // false
-   */
-  isDefaultPrevented: () => boolean;
-  /**
-   * Whether `stopPropagation()` has been called — read by the compound
-   * bubbling walk, where it halts the phase sequence.
-   *
-   * @example
-   * console.log(event.isPropagationStopped()); // false
-   */
-  isPropagationStopped: () => boolean;
-  /**
-   * Build an event.
-   *
-   * @param props — the fields to carry; `type` is required in practice and
-   *   defaults to the empty string so a malformed emit is inert rather than
-   *   throwing inside a handler loop
-   */
-  constructor(props?: EventProps);
-  /**
-   * Prevent the original browser event's default behaviour when one is
-   * attached, for example page scrolling. This does not disable graph
-   * selection or dragging; use core controls such as `autounselectify()`,
-   * `autoungrabify()` and `boxSelectionEnabled()` for graph gestures.
-   *
-   * @example
-   * event.preventDefault();
-   * console.log(event.isDefaultPrevented()); // true
-   */
-  preventDefault(): void;
-  /**
-   * Stop the event bubbling to further phases: the remaining ancestors and
-   * the core do not see it. Returning `false` from a handler does the same.
-   * With `originalEvent` attached this also calls the DOM event's
-   * `stopPropagation()`, so an outer DOM listener stops seeing it too.
-   *
-   * @example
-   * event.stopPropagation();
-   * console.log(event.isPropagationStopped()); // true
-   */
-  stopPropagation(): void;
-}
-//#endregion
-//#region src/emitter.d.mts
-/** An event handler.  `this` is the callback context the emitter's options
- * choose — the core, or the phase element during compound bubbling. */
-type EventHandler<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = (this: unknown, event: Event<NodeData, EdgeData>, ...extraParams: unknown[]) => unknown;
-/** A registered listener. */
-interface Listener<TQualifier = unknown> {
-  /** the event type, matched whole (no namespace splitting) */
-  type: string;
-  callback: EventHandler;
-  /** what restricts this listener — an element ref or a predicate */
-  qualifier?: TQualifier | null;
-  /** remove after the first matching emit */
-  one?: boolean;
-}
-/** The hooks that make one emitter behave as v4's qualified-listener model;
- * `events.mts` supplies all four. */
-interface EmitterOptions<TContext, TQualifier> {
-  /** the emitter context — the core */
-  context: TContext;
-  /** whether two qualifiers denote the same restriction, for `off()` */
-  qualifierCompare(q1: TQualifier | null | undefined, q2: TQualifier | null | undefined): boolean;
-  /** whether this listener should fire for this event (the phase rules) */
-  eventMatches(context: TContext, listener: Listener<TQualifier>, event: Event): boolean;
-  /** fill in fields every event carries (`cy`, a default `target`) */
-  addEventFields(context: TContext, props: EventProps): void;
-  /** what `this` is inside the callback (v3's currentTarget semantics) */
-  callbackContext(context: TContext, listener: Listener<TQualifier>, event: Event): unknown;
-}
-/** Anything `emit()` accepts: one or more space-separated type names, a
- * props object, or an already-built event (the bubbling walk re-emits one). */
-type EmitInput = string | EventProps | Event;
-/**
- * The one emitter a v4 core owns (round 41.2).
- *
- * @see makeCoreEmitter in `events.mts`, which is the only place one is built
- */
-declare class Emitter<TContext = unknown, TQualifier = unknown> {
-  /** every listener on this core, in registration order */
-  listeners: Listener<TQualifier>[];
-  /** emit depth, so `off()` during an emit copies rather than mutates */
-  emitting: number;
-  private opts;
-  /**
-   * @param opts — the context and the four matching hooks
-   */
-  constructor(opts: EmitterOptions<TContext, TQualifier>);
-  /**
-   * Register a listener for one or more space-separated event names.
-   *
-   * @param events — the name(s); any name is legal, and one v4 never emits
-   *   simply never fires
-   * @param qualifier — the restriction, or null for an unqualified listener
-   * @param callback — the handler; a non-function is ignored, so
-   *   `cy.on( 'tap' )` registers nothing rather than throwing
-   * @param one — remove the listener after its first matching emit
-   * @returns this emitter
-   */
-  on(events: string, qualifier?: TQualifier | null, callback?: EventHandler, one?: boolean): this;
-  /**
-   * Register a listener that fires at most once.
-   *
-   * @param events — the name(s)
-   * @param qualifier — the restriction, or null
-   * @param callback — the handler
-   * @returns this emitter
-   */
-  one(events: string, qualifier?: TQualifier | null, callback?: EventHandler): this;
-  /**
-   * Remove listeners.  A listener matches when its type matches (or `events`
-   * is `'*'`), its qualifier compares equal (when one is given), and its
-   * callback is identical (when one is given).
-   *
-   * @param events — the name(s), or `'*'` for every type
-   * @param qualifier — restrict the removal to this qualifier
-   * @param callback — restrict the removal to this handler
-   * @returns this emitter
-   */
-  off(events: string, qualifier?: TQualifier | null, callback?: EventHandler): this;
-  /**
-   * Remove every listener on this core.
-   *
-   * @returns this emitter
-   */
-  removeAllListeners(): this;
-  /**
-   * Emit one or more events.
-   *
-   * @param events — space-separated names, a props object, or a built event
-   * @param extraParams — extra arguments passed to each handler after the
-   *   event; a non-array is wrapped
-   * @returns this emitter
-   */
-  emit(events: EmitInput, extraParams?: unknown): this;
-  /** Build an event from props, letting the options fill in `cy`/`target`. */
-  private build;
-  /** Run one event past the listener list as it stood when the emit began. */
-  private emitOne;
-}
-//#endregion
 //#region src/matcher.d.mts
 /** One data comparison; exactly one op per condition object. */
 interface DataCondition {
@@ -6627,7 +6367,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * graph. Use a data setter to emit events and update data-dependent styles.
    *
    * `id`, `source`, `target` and `parent` can be read through `data()`, but
-   * identity and topology cannot be changed with a data setter. Use `move()` to
+   * identical supplied structural values are ignored for complete-row writes.
+   * Changed identity or topology values throw. Use `move()` to
    * change an edge's endpoints or a node's parent.
    *
    * Typed instances check keys and values against the data shapes supplied to
@@ -6674,8 +6415,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    * @param key — the key to write
    * @param value — the value; an explicit `undefined` clears the key
    * @returns this collection, for chaining
-   * @throws when `key` is `'id'`, or `'source'`/`'target'` on an edge —
-   *   first-class fields are immutable (typed, not a key it accepts)
+   * @throws when a supplied id, edge endpoint or node parent differs from
+   *   its current value; identical structural values are ignored
    * @example
    * const result = eles.data('score', 9);
    * console.log(result === eles); // true
@@ -6688,8 +6429,8 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
    *
    * @param patch — the keys to write
    * @returns this collection, for chaining
-   * @throws when the patch names `'id'`, or `'source'`/`'target'` on an edge
-   * — first-class fields are immutable
+   * @throws when a supplied id, edge endpoint or node parent differs from
+   *   its current value; the entire collection is checked before writing
    * @example
    * eles.data({ score: 9 });
    * console.log(eles.first().data('score')); // 9
@@ -9038,12 +8779,530 @@ declare class Collection<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData
   pon: this['promiseOn'];
 }
 //#endregion
+//#region src/columnar.d.mts
+/** Options for {@link toColumnarElements}. */
+interface ToColumnarOptions {
+  /**
+   * Carry what the payload names but does not hold as **node references**
+   * instead of throwing: an edge endpoint or a node parent that is not a node
+   * in the payload goes into the result's `refs`, indexed past its own nodes,
+   * to be resolved against the graph the payload loads into. This is how a
+   * chunk of a progressive `cy.load()` carries its cut edges in the columnar
+   * and wire forms. Default false: the payload must be self-contained.
+   */
+  refs?: boolean;
+}
+/**
+ * Convert element definitions to a compact columnar payload for bulk loading
+ * or binary serialization. Node fields use typed arrays, and edge endpoints
+ * refer to indices in the payload's node list.
+ *
+ * This form does not preserve `locked`, `grabbable` or `pannable` overrides.
+ * Pass definitions directly to the constructor when those flags must survive.
+ * Use the `refs` option to include references to nodes already in the graph.
+ *
+ * @param defs — one element, an array, or `{ nodes, edges }`
+ * @param options — `{ refs }`: carry endpoints and parents the payload does
+ * not hold as node references rather than throwing
+ * @returns the equivalent columnar payload — self-contained, or with `refs`
+ * when that option is on and something was referenced
+ * @throws if an edge lacks a source or target; without `refs`, also if an
+ * edge names a source or target that is not a node in the same payload —
+ * columnar payloads are self-contained unless they carry references; and on
+ * an unknown option
+ *
+ * @example
+ * const columns = cytoscape.toColumnarElements([{ data: { id: 'new' } }]);
+ * console.log(cy.add(columns).length); // 1
+ */
+declare const toColumnarElements: (defs: ElementsDefinition | ElementDefinition, options?: ToColumnarOptions) => ColumnarElements;
+//#endregion
+//#region src/store/patch.d.mts
+/**
+ * How a patch treats the live elements its payload does not name:
+ * `'reconcile'` removes them (the payload is the new state), `'merge'`
+ * keeps them (the payload is a set of upserts).
+ */
+type PatchMode = 'reconcile' | 'merge';
+//#endregion
+//#region src/core/patch.d.mts
+/** Options for `cy.patch()`. */
+interface PatchOptions {
+  /**
+   * `'reconcile'` (the default): the payload is the new state, and a live
+   * element it does not name is removed.  `'merge'`: the payload is a set
+   * of upserts, and a live element it does not name is kept — a
+   * definition-form payload may then name kept nodes as endpoints and
+   * parents.
+   */
+  mode?: PatchMode;
+}
+/**
+ * What a patch did — returned by `cy.patch()` and carried by its `patch`
+ * event as `event.diff`.  An edge the payload rewired (the same id, a new
+ * source or target) is in both `removed` and `added`, since it was removed
+ * and re-added; an element is never in `updated` and either of the others.
+ */
+interface PatchDiff<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
+  /** the elements the patch added, nodes before edges, in payload order */
+  added: Collection<NodeData, EdgeData>;
+  /** the elements it removed, cascades included (the incident edges and
+   * descendants of a removed node); removed elements keep their `id()`
+   * and `group()` */
+  removed: Collection<NodeData, EdgeData>;
+  /** the surviving elements it changed — data, position, parent or
+   * miniature state — nodes before edges, in payload order */
+  updated: Collection<NodeData, EdgeData>;
+}
+//#endregion
+//#region src/core/load.d.mts
+/** Options for `cy.load()`. */
+interface LoadOptions {
+  /**
+   * Fit the viewport **once**, to the first chunk, and then hold it —
+   * a load never re-fits per chunk, so the screen does not jump as the
+   * graph fills in.  Default: true for an initial load (one that starts
+   * on an instance holding no elements), false for a load into a
+   * populated graph.
+   */
+  fit?: boolean;
+  /** the rendered-space padding of that fit, in px (default 0, as `cy.fit()`) */
+  padding?: number;
+}
+/** How far a load has got: the chunks ingested and the elements they added. */
+interface LoadProgress {
+  /** chunks ingested so far (1 on the first `loadchunk`) */
+  chunks: number;
+  /** nodes added by this load so far */
+  nodes: number;
+  /** edges added by this load so far */
+  edges: number;
+}
+/**
+ * The promise `cy.load()` returns: it resolves with the final
+ * {@link LoadProgress} once the source is exhausted and the last chunk is
+ * ingested. Call `cancel()` to stop an unfinished load.
+ */
+type LoadRun = Promise<LoadProgress> & {
+  /**
+   * Stop pulling chunks: the promise rejects with a `CancelledError`, the
+   * source's iterator is closed (`return()`), `loadstop` fires with
+   * `cancelled: true`, and every chunk already ingested stays.
+   *
+   * @returns true when the load was still running and is now cancelled;
+   *   false when it had already settled
+   */
+  cancel(): boolean;
+};
+//#endregion
+//#region src/event.d.mts
+/** The DOM event a gesture came from, when there was one. */
+type NativeEvent = globalThis.Event;
+/**
+ * What an event can target: the core for core-level events (viewport
+ * gestures, `layoutstart`, graph `data`), or a one-element collection for
+ * element events. Typed by the instance's data shapes, untyped by default.
+ */
+type EventTarget<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Core<NodeData, EdgeData> | Collection<NodeData, EdgeData> | AnnotationCollection;
+/** The fields an emit may carry. */
+interface EventProps {
+  type?: string;
+  /** Hit part on an authored annotation; caption overflow reports label. */
+  annotationPart?: 'body' | 'label';
+  target?: EventTarget;
+  cy?: Core;
+  /** model-space position, for pointer-derived events */
+  position?: Position;
+  /** rendered-space position; derived from `position` when omitted */
+  renderedPosition?: Position;
+  /** the DOM event behind a gesture  */
+  originalEvent?: NativeEvent;
+  /** the layout instance, on `layoutstart`/`layoutready`/`layoutstop` */
+  layout?: unknown;
+  /**
+   * on `layoutstop`: true when the run was abandoned by `layout.cancel()` or
+   * `cy.destroy()` rather than finished or stopped; on `loadstop`, when the
+   * load was cancelled
+   */
+  cancelled?: boolean;
+  /** on `patch`: what the patch added, removed and updated  */
+  diff?: PatchDiff;
+  /**
+   * on `loadstart`/`loadchunk`/`loadready`/`loadstop`: how far the load has
+   * got
+   */
+  progress?: LoadProgress;
+  timeStamp?: number;
+}
+/**
+ * An event. Handlers receive one of these; `cy.emit()` and `eles.emit()`
+ * accept either a type string or a props object, and build it.
+ *
+ * @see Core#on for what a name may be, and which names never fire
+ */
+declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
+  /**
+   * the event type, e.g. `'tap'` — never namespaced
+   *
+   * @example
+   * console.log(event.type); // "example"
+   */
+  type: string;
+  /**
+   * the core for core-level events, the element for element events
+   *
+   * @example
+   * console.log(event.target === cy); // true
+   */
+  target?: EventTarget<NodeData, EdgeData>;
+  /**
+   * the core the event was raised on
+   *
+   * @example
+   * console.log(event.cy === cy); // true
+   */
+  cy?: Core<NodeData, EdgeData>;
+  /** Hit part on an authored annotation event. */
+  annotationPart?: 'body' | 'label';
+  /**
+   * model-space position, on pointer-derived events
+   *
+   * @example
+   * console.log(event.position); // undefined
+   */
+  position?: Position;
+  /**
+   * rendered-space position; derived from `position` and the viewport
+   *
+   * @example
+   * console.log(event.renderedPosition); // undefined
+   */
+  renderedPosition?: Position;
+  /**
+   * the DOM event behind a gesture, when there was one
+   *
+   * @example
+   * console.log(event.originalEvent); // undefined
+   */
+  originalEvent?: NativeEvent;
+  /**
+   * the layout instance, on the layout lifecycle events
+   *
+   * @example
+   * console.log(event.layout); // undefined
+   */
+  layout?: unknown;
+  /**
+   * on `layoutstop`, whether the run was cancelled; on `loadstop`, whether
+   * the load was
+   *
+   * @example
+   * console.log(event.cancelled); // undefined
+   */
+  cancelled?: boolean;
+  /**
+   * on `patch`, what the patch added, removed and updated
+   *
+   * @example
+   * console.log(event.diff); // undefined
+   */
+  diff?: PatchDiff<NodeData, EdgeData>;
+  /** on the load lifecycle events, the chunks and elements so far
+   *
+   * @example
+   * console.log(event.progress); // undefined
+   */
+  progress?: LoadProgress;
+  /**
+   * when the event was built, `Date.now()` unless the caller supplied one
+   *
+   * @example
+   * console.log(Number.isFinite(event.timeStamp)); // true
+   */
+  timeStamp: number;
+  /**
+   * Whether `preventDefault()` was called on this event. This flag concerns
+   * the browser's default behaviour, such as page scrolling. Use the core's
+   * interaction controls to disable graph selection, dragging or box
+   * selection.
+   *
+   * @example
+   * console.log(event.isDefaultPrevented()); // false
+   */
+  isDefaultPrevented: () => boolean;
+  /**
+   * Whether `stopPropagation()` has been called — read by the compound
+   * bubbling walk, where it halts the phase sequence.
+   *
+   * @example
+   * console.log(event.isPropagationStopped()); // false
+   */
+  isPropagationStopped: () => boolean;
+  /**
+   * Build an event.
+   *
+   * @param props — the fields to carry; `type` is required in practice and
+   *   defaults to the empty string so a malformed emit is inert rather than
+   *   throwing inside a handler loop
+   */
+  constructor(props?: EventProps);
+  /**
+   * Prevent the original browser event's default behaviour when one is
+   * attached, for example page scrolling. This does not disable graph
+   * selection or dragging; use core controls such as `autounselectify()`,
+   * `autoungrabify()` and `boxSelectionEnabled()` for graph gestures.
+   *
+   * @example
+   * event.preventDefault();
+   * console.log(event.isDefaultPrevented()); // true
+   */
+  preventDefault(): void;
+  /**
+   * Stop the event bubbling to further phases: the remaining ancestors and
+   * the core do not see it. Returning `false` from a handler does the same.
+   * With `originalEvent` attached this also calls the DOM event's
+   * `stopPropagation()`, so an outer DOM listener stops seeing it too.
+   *
+   * @example
+   * event.stopPropagation();
+   * console.log(event.isPropagationStopped()); // true
+   */
+  stopPropagation(): void;
+}
+//#endregion
+//#region src/emitter.d.mts
+/** An event handler.  `this` is the callback context the emitter's options
+ * choose — the core, or the phase element during compound bubbling. */
+type EventHandler<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = (this: unknown, event: Event<NodeData, EdgeData>, ...extraParams: unknown[]) => unknown;
+/** A registered listener. */
+interface Listener<TQualifier = unknown> {
+  /** the event type, matched whole (no namespace splitting) */
+  type: string;
+  callback: EventHandler;
+  /** what restricts this listener — an element ref or a predicate */
+  qualifier?: TQualifier | null;
+  /** remove after the first matching emit */
+  one?: boolean;
+}
+/** The hooks that make one emitter behave as v4's qualified-listener model;
+ * `events.mts` supplies all four. */
+interface EmitterOptions<TContext, TQualifier> {
+  /** the emitter context — the core */
+  context: TContext;
+  /** whether two qualifiers denote the same restriction, for `off()` */
+  qualifierCompare(q1: TQualifier | null | undefined, q2: TQualifier | null | undefined): boolean;
+  /** whether this listener should fire for this event (the phase rules) */
+  eventMatches(context: TContext, listener: Listener<TQualifier>, event: Event): boolean;
+  /** fill in fields every event carries (`cy`, a default `target`) */
+  addEventFields(context: TContext, props: EventProps): void;
+  /** what `this` is inside the callback (v3's currentTarget semantics) */
+  callbackContext(context: TContext, listener: Listener<TQualifier>, event: Event): unknown;
+}
+/** Anything `emit()` accepts: one or more space-separated type names, a
+ * props object, or an already-built event (the bubbling walk re-emits one). */
+type EmitInput = string | EventProps | Event;
+/**
+ * The one emitter a v4 core owns (round 41.2).
+ *
+ * @see makeCoreEmitter in `events.mts`, which is the only place one is built
+ */
+declare class Emitter<TContext = unknown, TQualifier = unknown> {
+  /** every listener on this core, in registration order */
+  listeners: Listener<TQualifier>[];
+  /** emit depth, so `off()` during an emit copies rather than mutates */
+  emitting: number;
+  private opts;
+  /**
+   * @param opts — the context and the four matching hooks
+   */
+  constructor(opts: EmitterOptions<TContext, TQualifier>);
+  /**
+   * Register a listener for one or more space-separated event names.
+   *
+   * @param events — the name(s); any name is legal, and one v4 never emits
+   *   simply never fires
+   * @param qualifier — the restriction, or null for an unqualified listener
+   * @param callback — the handler; a non-function is ignored, so
+   *   `cy.on( 'tap' )` registers nothing rather than throwing
+   * @param one — remove the listener after its first matching emit
+   * @returns this emitter
+   */
+  on(events: string, qualifier?: TQualifier | null, callback?: EventHandler, one?: boolean): this;
+  /**
+   * Register a listener that fires at most once.
+   *
+   * @param events — the name(s)
+   * @param qualifier — the restriction, or null
+   * @param callback — the handler
+   * @returns this emitter
+   */
+  one(events: string, qualifier?: TQualifier | null, callback?: EventHandler): this;
+  /**
+   * Remove listeners.  A listener matches when its type matches (or `events`
+   * is `'*'`), its qualifier compares equal (when one is given), and its
+   * callback is identical (when one is given).
+   *
+   * @param events — the name(s), or `'*'` for every type
+   * @param qualifier — restrict the removal to this qualifier
+   * @param callback — restrict the removal to this handler
+   * @returns this emitter
+   */
+  off(events: string, qualifier?: TQualifier | null, callback?: EventHandler): this;
+  /**
+   * Remove every listener on this core.
+   *
+   * @returns this emitter
+   */
+  removeAllListeners(): this;
+  /**
+   * Emit one or more events.
+   *
+   * @param events — space-separated names, a props object, or a built event
+   * @param extraParams — extra arguments passed to each handler after the
+   *   event; a non-array is wrapped
+   * @returns this emitter
+   */
+  emit(events: EmitInput, extraParams?: unknown): this;
+  /** Build an event from props, letting the options fill in `cy`/`target`. */
+  private build;
+  /** Run one event past the listener list as it stood when the emit began. */
+  private emitOne;
+}
+//#endregion
+//#region src/store/annotation-table.d.mts
+/** CPU-owned record. Handles retain this identity, never a reusable slot. */
+interface AnnotationRecord {
+  definition: AnnotationDefinition;
+  alive: boolean;
+  selected: boolean;
+  active: boolean;
+  generation: number;
+  imageId?: number;
+  imageUrl?: string;
+}
+//#endregion
+//#region src/annotation-geometry.d.mts
+/** An axis-aligned model-space box. */
+interface AnnotationBounds {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  w: number;
+  h: number;
+}
+//#endregion
+//#region src/annotations.d.mts
+/** A predicate over one annotation and its insertion-order index. */
+type AnnotationPredicate = (annotation: AnnotationCollection, index: number) => boolean;
+/** Separate ordered collection of authored annotations, with first-item reads and atomic bulk writes. */
+declare class AnnotationCollection implements Iterable<AnnotationCollection> {
+  readonly _cy: Core;
+  readonly _rows: AnnotationRecord[];
+  [index: number]: AnnotationCollection;
+  /** Number of identities, including terminally removed handles in a retained collection. */
+  readonly length: number;
+  /** Iterate one annotation at a time. @returns an iterator */
+  [Symbol.iterator](): Iterator<AnnotationCollection>;
+  /** Apply a callback in paint order. @param callback — receives handle and index @returns this collection */
+  forEach(callback: (annotation: AnnotationCollection, index: number) => void): this;
+  /** Materialize callback results. @param callback — receives handle and index @returns mapped values */
+  map<T>(callback: (annotation: AnnotationCollection, index: number) => T): T[];
+  /** The first handle or an empty collection. @returns a collection */
+  first(): AnnotationCollection;
+  /** Whether this collection contains no identities. @returns true when empty */
+  empty(): boolean;
+  /** Immutable identity, retained after removal. @returns the first ID or undefined */
+  id(): string | undefined;
+  /** Built-in kind; metadata named kind is independent. @returns first built-in kind or undefined */
+  kind(): AnnotationDefinition['kind'] | undefined;
+  /** First structural paint tier. @returns the layer or undefined */
+  layer(): 'background' | 'foreground' | undefined;
+  /** Whether the first identity is terminally removed. @returns true for removed or empty */
+  removed(): boolean;
+  /** Filter by predicate or structured kind, layer, state and metadata query. @param query — filter, preserving order @returns matching identities @throws for unknown query keys */
+  filter(query: AnnotationPredicate | AnnotationQuery): AnnotationCollection;
+  /** Read application metadata plus immutable id. @returns a shallow snapshot or undefined */
+  data(): Record<string, unknown> | undefined;
+  /** Read one application field. @param key — field name @returns value or undefined */
+  data(key: string): unknown;
+  /** Replace one application field on every live identity. @param key — field name @param value — undefined removes a field @returns this collection @throws for a changed identity */
+  data(key: string, value: unknown): this;
+  /** Merge application fields once per annotation, suppressing unchanged values by identity. @param patch — fields to replace @returns this collection @throws for changed identities, before any writes */
+  data(patch: Record<string, unknown>): this;
+  /** Clear application fields while preserving identity. @param names — optional whitespace-separated keys @returns this collection @throws when explicitly removing id */
+  removeData(names?: string): this;
+  /** Read the resolved center in model pixels. @returns first position or undefined */
+  position(): Position | undefined;
+  /** Move every unlocked annotation, detaching its live attachment. @param position — model center @returns this collection @throws for invalid geometry before mutation */
+  position(position: Position): this;
+  /** Authored width, unaffected by text wrapping. @returns first width or undefined */
+  width(): number | undefined;
+  /** Authored height, unaffected by text wrapping. @returns first height or undefined */
+  height(): number | undefined;
+  /** Read authored caption text. @returns first text or undefined */
+  text(): string | undefined;
+  /** Replace authored text on text-bearing annotations. @param text — displayed caption @returns this collection @throws on kinds with no authored text */
+  text(text: string): this;
+  /** Read the first image resource URL. @returns URL or undefined */
+  image(): string | undefined;
+  /** Replace the image resource independently of metadata. @param image — resource URL @returns this collection @throws on non-image kinds */
+  image(image: string): this;
+  /** Read a caption or line-end attachment. @param end — start/end for lines and arrows @returns a copied attachment or undefined */
+  attachment(end?: 'start' | 'end'): AnnotationAttachment | undefined;
+  /** Replace caption attachment. @param attachment — validated live link @returns this collection @throws for invalid targets, points or cycles, leaving prior links intact */
+  attachment(attachment: AnnotationAttachment): this;
+  /** Replace one line-end attachment. @param end — endpoint @param attachment — validated live link @returns this collection @throws for invalid links */
+  attachment(end: 'start' | 'end', attachment: AnnotationAttachment): this;
+  /** Release a caption or line end at its last resolved position. @param end — start/end, or omit to release all links @returns this collection */
+  detach(end?: 'start' | 'end'): this;
+  /** Validate all authored changes and attachments before replacing anything. @param patch — immutable kind/identity cannot change @returns this collection @throws for invalid updates or removed handles */
+  update(patch: AnnotationPatch): this;
+  /** Resize by corners or top-left/dimensions; line bends scale, stroke and head size stay fixed. @param box — non-negative model rectangle @returns this collection @throws before any mutation for invalid rectangles */
+  resize(box: AnnotationResize): this;
+  /** Read first authored bypasses. @returns a copy or undefined */
+  style(): AnnotationStyle | undefined;
+  /** Merge constants/state-conditionals into every object's bypasses. @param style — applicable properties @returns this collection @throws for unsupported style names or values */
+  style(style: AnnotationStyle): this;
+  /** First selection state, local to this view. @returns selected state */
+  selected(): boolean;
+  /** First selection permission. @returns selectable state */
+  selectable(): boolean;
+  /** First lock state, including the instance gate. @returns locked state */
+  locked(): boolean;
+  /** First body-drag permission. @returns grabbable state */
+  grabbable(): boolean;
+  /** Select every eligible annotation; application bulk selection remains explicit. @returns this collection */
+  select(): this;
+  /** Clear selection. @returns this collection */
+  unselect(): this;
+  /** Lock authored geometry. @returns this collection */
+  lock(): this;
+  /** Unlock authored geometry. @returns this collection */
+  unlock(): this;
+  /** Remove every identity and detach followers at their current positions. @returns this collection */
+  remove(): this;
+  /** Visible bounds, including wrapped overflow, stroke and arrow heads. @param options — omit captions with includeLabels:false @returns union, or an empty box */
+  boundingBox(options?: {
+    includeLabels?: boolean;
+  }): AnnotationBounds;
+  /** Save first authored declaration and resolved fallback, excluding per-view selection. @returns deep JSON snapshot or undefined @throws with annotation ID/key for metadata that cannot round-trip */
+  json(): AnnotationDefinition | undefined;
+  /** Save all live annotations in collection order. @returns independent JSON declarations @throws for unsavable metadata */
+  jsons(): AnnotationDefinition[];
+  /** Listen only to these identities, through the shared core emitter. @param events — space-separated names @param callback — handler @returns this collection */
+  on(events: string, callback: EventHandler): this;
+  /** Remove annotation-qualified handlers. @param events — optional names @param callback — optional handler @returns this collection */
+  off(events?: string, callback?: EventHandler): this;
+}
+//#endregion
 //#region src/events.d.mts
 /** A delegation predicate over an element event target; typed by the
  * instance's data shapes (round 140), untyped by default. */
 type ElePredicate<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = (ele: Collection<NodeData, EdgeData>) => boolean;
 /** What a listener is restricted to: a single element ref, or a predicate. */
 interface Qualifier {
+  annotation?: AnnotationRecord;
   key?: string;
   ref?: Ref;
   fn?: ElePredicate;
@@ -10356,6 +10615,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * interaction-gating and interaction-tuning options are applied here, and
    * `style` compiles immediately. Unrecognized keys are kept as given and
    * returned by `options()`, never validated.
+   * @throws for invalid annotation snapping distances or annotation styles
    */
   constructor(options?: CytoscapeOptions);
   /**
@@ -12605,6 +12865,39 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /** Refresh style channels computed from data() (mapped channels + labels), deferred while batching. */
   _refreshMappedStyles(group: GroupName, slots: number[], keys: string[]): void;
   _emitOnEle(type: string, ele: Collection, extraParams?: unknown[], props?: Partial<EventProps>): void;
+  /** Add one authored object without joining graph selectors or algorithms.
+   * @param definition — kind, geometry, content, application data and optional live links
+   * @returns its stable one-annotation collection
+   * @throws for duplicate identity, invalid geometry/style or invalid attachments
+   * @example
+   * const caption = cy.addAnnotation({ kind: 'text', data: { id: 'note' }, text: 'Hello' });
+   * console.log(caption.id()); // 'note'
+   */
+  addAnnotation(definition: AnnotationDefinition): AnnotationCollection;
+  /** Read the separate annotation collection in structural paint order.
+   * @param query — optional predicate or structured kind/layer/state/data filter
+   * @returns annotations, separate from elements()
+   * @throws for unknown annotation query keys
+   * @example
+   * console.log(cy.annotations().length); // 0
+   */
+  annotations(query?: AnnotationPredicate | AnnotationQuery): AnnotationCollection;
+  /** Pick an authored object at a model-space point in structural paint order.
+   * @param position — model pixels
+   * @returns owning annotation or null; visible caption overflow belongs to its owner
+   * @example
+   * console.log(cy.annotationAt({ x: 10000, y: 10000 })); // null
+   */
+  annotationAt(position: Position): AnnotationCollection | null;
+  /** Whole-graph visible bounds, including authored objects by default.
+   * @param options — set includeAnnotations false to count only graph elements
+   * @returns visible model rectangle, or null for an empty view
+   * @example
+   * console.log(cy.boundingBox({ includeAnnotations: false }).w > 0); // true
+   */
+  boundingBox(options?: {
+    includeAnnotations?: boolean;
+  }): ReturnType<Collection['boundingBox']> | null;
   _hasListeners(type: string): boolean;
   _emitViewportEvents(types: string[]): void;
 }
@@ -12682,4 +12975,4 @@ declare namespace cytoscape {
   export { GpuUnfitError };
 }
 //#endregion
-export { type AlgoRun, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, cytoscape as default };
+export { type AlgoRun, type AnnotationAttachment, type AnnotationBase, type AnnotationCollection, type AnnotationDefinition, type AnnotationLayer, type AnnotationPatch, type AnnotationPoint, type AnnotationPredicate, type AnnotationQuery, type AnnotationResize, type AnnotationStyle, type AnnotationStyleValue, type AnnotationStylesheet, type AnnotationTargetPoint, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, cytoscape as default };

@@ -1,0 +1,653 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://placeholder.invalid/cytoscape/schemas/annotation.schema.json",
+  "$comment": "The $id base remains a placeholder pending round 46.",
+  "title": "Cytoscape.js authored annotation",
+  "description": "A separate authored visual object with immutable data.id, geometry, content and live attachments; never a graph element.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "layer": {
+          "enum": [
+            "background",
+            "foreground"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "foreign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "grabbable": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "shape"
+        },
+        "text": {
+          "type": "string"
+        },
+        "shape": {
+          "enum": [
+            "rectangle",
+            "round-rectangle",
+            "ellipse",
+            "triangle",
+            "pentagon",
+            "hexagon",
+            "heptagon",
+            "octagon",
+            "star",
+            "star5",
+            "star6",
+            "diamond",
+            "parallelogram",
+            "custom"
+          ]
+        },
+        "attachment": {
+          "$ref": "#/$defs/attachment"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "layer": {
+          "enum": [
+            "background",
+            "foreground"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "foreign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "grabbable": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        },
+        "attachment": {
+          "$ref": "#/$defs/attachment"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "layer": {
+          "enum": [
+            "background",
+            "foreground"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "foreign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "grabbable": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "image"
+        },
+        "image": {
+          "type": "string"
+        },
+        "attachment": {
+          "$ref": "#/$defs/attachment"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "layer": {
+          "enum": [
+            "background",
+            "foreground"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "foreign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "grabbable": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "line"
+        },
+        "start": {
+          "$ref": "#/$defs/position"
+        },
+        "end": {
+          "$ref": "#/$defs/position"
+        },
+        "bends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "attachments": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "$ref": "#/$defs/attachment"
+            },
+            "end": {
+              "$ref": "#/$defs/attachment"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "layer": {
+          "enum": [
+            "background",
+            "foreground"
+          ]
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "foreign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "selectable": {
+          "type": "boolean"
+        },
+        "grabbable": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "kind": {
+          "const": "arrow"
+        },
+        "start": {
+          "$ref": "#/$defs/position"
+        },
+        "end": {
+          "$ref": "#/$defs/position"
+        },
+        "bends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "attachments": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "$ref": "#/$defs/attachment"
+            },
+            "end": {
+              "$ref": "#/$defs/attachment"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "additionalProperties": false
+    },
+    "attachment": {
+      "type": "object",
+      "properties": {
+        "targetId": {
+          "type": "string"
+        },
+        "targetPoint": {
+          "enum": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "center-left",
+            "center",
+            "center-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right",
+            "source",
+            "midpoint",
+            "target"
+          ]
+        },
+        "ownPoint": {
+          "enum": [
+            "top-left",
+            "top-center",
+            "top-right",
+            "center-left",
+            "center",
+            "center-right",
+            "bottom-left",
+            "bottom-center",
+            "bottom-right"
+          ]
+        },
+        "offset": {
+          "$ref": "#/$defs/position"
+        }
+      },
+      "required": [
+        "targetId",
+        "targetPoint",
+        "ownPoint"
+      ],
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "background-color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "background-opacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "border-color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "border-width": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "border-opacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "font-size": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "font-family": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "font-weight": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "font-style": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "line-height": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "text-halign": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "text-valign": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "opacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "line-color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "width": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "line-style": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "line-opacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "target-arrow-shape": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "source-arrow-shape": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "target-arrow-color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "source-arrow-color": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "arrow-scale": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "shape": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "backgroundOpacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "borderColor": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "borderWidth": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "borderOpacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "fontSize": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "fontFamily": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "fontWeight": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "fontStyle": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "lineHeight": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "textHalign": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "textValign": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "lineColor": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "lineStyle": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "lineOpacity": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "targetArrowShape": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "sourceArrowShape": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "targetArrowColor": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "sourceArrowColor": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "arrowScale": {
+          "$ref": "#/$defs/styleValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "styleValue": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

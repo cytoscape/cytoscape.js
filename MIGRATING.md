@@ -822,3 +822,13 @@ Also unavailable:
 
 See the [v4 documentation](documentation/md/intro.md) for task guides and the
 complete API reference.
+
+### Authored annotations
+
+v3 had no core annotations. Applications can now keep explanatory shapes, text,
+images and lines/arrows in `annotations`, add them with `cy.addAnnotation()`, and
+read the separate `cy.annotations()` collection. Annotation metadata lives in
+`data()`, while geometry, content and built-in kind have dedicated accessors.
+Existing IDs in whole-row data writes are accepted for nodes, edges and annotations;
+changed identities still throw. Matching edge endpoints and node parents are
+also accepted, and changes still use `move()`.

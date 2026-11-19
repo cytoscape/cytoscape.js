@@ -97,6 +97,9 @@ export function serialize(core: Core): ArrayBuffer {
 
   return serializeElements({
     columnar: true,
+    ...(core._store.annotations.records.size > 0
+      ? { annotations: core.annotations().jsons() }
+      : {}),
     nodes: {
       count: nodeSlots.length,
       ids: nodeIds,
@@ -158,6 +161,7 @@ export function json(core: Core, flat?: boolean): Record<string, unknown> {
 
   return {
     elements,
+    annotations: core.annotations().jsons(),
     style: core._styleEngine.json(),
     data: { ...core._graphData },
     zoom: core._viewport.zoom(),

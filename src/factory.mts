@@ -106,6 +106,8 @@ export function createCore(options: CytoscapeOptions, caps: CoreCaps): Core {
     cy._bulkAdd(options.elements);
   }
 
+  if (options.annotations != null) cy._loadAnnotations(options.annotations);
+
   if (options.layout != null) {
     cy.layout(options.layout).run();
   }

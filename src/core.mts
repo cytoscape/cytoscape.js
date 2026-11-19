@@ -1,3 +1,19 @@
+import { annotationHitAt } from './annotation-pick.mjs';
+import {
+  AnnotationCollection,
+  annotationHandle,
+  detachAnnotationTarget,
+  loadAnnotations,
+} from './annotations.mjs';
+import type {
+  AnnotationDefinition,
+  AnnotationQuery,
+} from './annotation-types.mjs';
+import type { AnnotationPredicate } from './annotations.mjs';
+import {
+  annotationStyle,
+  validateAttachments,
+} from './annotation-geometry.mjs';
 import { GraphStore } from './store/graph-store.mjs';
 import type { DefaultEdgeData, Untyped } from './data-typing.mjs';
 import { Collection } from './collection.mjs';
@@ -315,9 +331,26 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * interaction-gating and interaction-tuning options are applied here, and
    * `style` compiles immediately. Unrecognized keys are kept as given and
    * returned by `options()`, never validated.
+   * @throws for invalid annotation snapping distances or annotation styles
    */
   constructor(options: CytoscapeOptions = {}) {
     this._store = new GraphStore();
+    this._store.beforeTargetRemove = (id) => detachAnnotationTarget(this, id);
+    for (const value of Object.values(options.annotationStyle ?? {}))
+      annotationStyle(value);
+    const snap = options.annotationSnapDistance;
+    if (
+      snap != null &&
+      (typeof snap === 'number'
+        ? !Number.isFinite(snap) || snap < 0
+        : !Number.isFinite(snap.desktop) ||
+          snap.desktop < 0 ||
+          !Number.isFinite(snap.touch) ||
+          snap.touch < 0)
+    )
+      throw new Error(
+        'annotationSnapDistance must contain non-negative finite CSS-pixel distances',
+      );
     this._emitter = makeCoreEmitter<Core>(this);
     this._styleEngine = new StyleEngine(this._store);
 
@@ -3846,6 +3879,80 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
     props?: Partial<EventProps>,
   ): void {
     eventsImpl._emitOnEle(this, type, ele, extraParams, props);
+  }
+
+  // -- annotations --
+
+  /** Add one authored object without joining graph selectors or algorithms.
+   * @param definition — kind, geometry, content, application data and optional live links
+   * @returns its stable one-annotation collection
+   * @throws for duplicate identity, invalid geometry/style or invalid attachments
+   * @example
+   * const caption = cy.addAnnotation({ kind: 'text', data: { id: 'note' }, text: 'Hello' });
+   * console.log(caption.id()); // 'note'
+   */
+  addAnnotation(definition: AnnotationDefinition): AnnotationCollection {
+    const id =
+      definition.data?.id == null
+        ? elementsImpl._newId(this)
+        : String(definition.data.id);
+    if (this._store.ids.has(id) || this._store.annotations.records.has(id))
+      throw new Error(`Can not create second object with id '${id}'`);
+    const d = this._store.annotations.prepare(
+      { ...definition, style: annotationStyle(definition.style) },
+      id,
+    );
+    const row = {
+      definition: d,
+      alive: true,
+      selected: false,
+      active: false,
+      generation: 0,
+    };
+    validateAttachments(this, row, d);
+    const saved = this._store.annotations.add(d);
+    const handle = annotationHandle(this, saved);
+    this._emitter.emit({ type: 'annotationadd', target: handle });
+    return handle;
+  }
+
+  /** Read the separate annotation collection in structural paint order.
+   * @param query — optional predicate or structured kind/layer/state/data filter
+   * @returns annotations, separate from elements()
+   * @throws for unknown annotation query keys
+   * @example
+   * console.log(cy.annotations().length); // 0
+   */
+  annotations(
+    query?: AnnotationPredicate | AnnotationQuery,
+  ): AnnotationCollection {
+    const all = new AnnotationCollection(this, this._store.annotations.list());
+    return query == null ? all : all.filter(query);
+  }
+
+  /** Pick an authored object at a model-space point in structural paint order.
+   * @param position — model pixels
+   * @returns owning annotation or null; visible caption overflow belongs to its owner
+   * @example
+   * console.log(cy.annotationAt({ x: 10000, y: 10000 })); // null
+   */
+  annotationAt(position: Position): AnnotationCollection | null {
+    return annotationHitAt(this, position)?.annotation ?? null;
+  }
+
+  /** Whole-graph visible bounds, including authored objects by default.
+   * @param options — set includeAnnotations false to count only graph elements
+   * @returns visible model rectangle, or null for an empty view
+   * @example
+   * console.log(cy.boundingBox({ includeAnnotations: false }).w > 0); // true
+   */
+  boundingBox(options: { includeAnnotations?: boolean } = {}): ReturnType<Collection['boundingBox']> | null {
+    return options.includeAnnotations === false ? this._store.boundingBox() : this._boundsOf();
+  }
+
+  /** @internal */
+  _loadAnnotations(definitions: AnnotationDefinition[]): void {
+    loadAnnotations(this, definitions);
   }
 
   _hasListeners(type: string): boolean {

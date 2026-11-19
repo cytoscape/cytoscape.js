@@ -24,6 +24,11 @@ that compile and then behave differently.
 
 ### Added
 
+- **Authored annotations**: separate store-owned shape, text, line/arrow and
+  image definitions; immutable data IDs, metadata, live geometry attachments,
+  JSON and experimental binary persistence, and clone synchronization. v3 had
+  no core annotations: this is a Desktop-parity addition.
+
 - **Native Bun verification** (round 99): the complete public, module/packaging,
   soak and throw-coverage tiers pass under Bun 1.4.0 and 1.4.3 with exact Node
   test identity/outcome parity. CI gates the floor and latest stable; browser

@@ -998,7 +998,16 @@ export interface DirtySpan {
  * and do a full re-upload (spans for that group may be ignored in that
  * case).
  */
+export type {
+  AnnotationDefinition,
+  AnnotationAttachment,
+  AnnotationLayer,
+  AnnotationPoint,
+} from './annotation-types.mjs';
+
 export interface StoreDelta {
+  /** The authored annotation sidecar changed; rebuild the small population. */
+  annotations?: true;
   resized: { nodes: boolean; edges: boolean };
   spans: DirtySpan[];
   nodeHighWater: number;

@@ -6,6 +6,62 @@
   "description": "The options of the `cytoscape( options )` factory — the envelope the element, stylesheet and layout schemas compose into — and the shape `cy.json()` exports. Unknown options are ignored by the factory, deliberately (strictness lives in the TypeScript declaration's excess-property check), so the object stays open. `elements` is the definition form: the columnar bulk form and the binary wire form are not JSON documents (the columnar schema is held until 4.x), and `container` is a DOM element, which JSON cannot carry. The slim builds (`cytoscape/headless`, `cytoscape/headless-gpu`) take the same options minus the renderer and pointer knobs.",
   "type": "object",
   "properties": {
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "annotation.schema.json"
+      }
+    },
+    "annotationStyle": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        },
+        "shape": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        },
+        "text": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        },
+        "line": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        },
+        "arrow": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        },
+        "image": {
+          "$ref": "annotation.schema.json#/$defs/style"
+        }
+      },
+      "additionalProperties": false
+    },
+    "annotationSnapDistance": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "desktop": {
+              "type": "number",
+              "minimum": 0
+            },
+            "touch": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "desktop",
+            "touch"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "container": {
       "description": "Where to render (an HTMLElement); omitted or null, the instance is headless. JSON can carry only the null."
     },

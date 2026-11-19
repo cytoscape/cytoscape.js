@@ -36,3 +36,9 @@ export type {
   LayoutImpl,
   CustomLayout,
 } from './layout/contract.mjs';
+
+export type * from './annotation-types.mjs';
+export type {
+  AnnotationCollection,
+  AnnotationPredicate,
+} from './annotations.mjs';

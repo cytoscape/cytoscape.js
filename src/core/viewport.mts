@@ -126,7 +126,18 @@ export function _boundsOf(
   if (eles == null) {
     // whole-graph fast path: columnar scan in the store, skipping the
     // per-element handle layer entirely
-    return core._store.boundingBox();
+    const graph = core._store.boundingBox();
+    const annotations = core
+      .annotations()
+      .filter((a) => a._rows[0].definition.visible !== false);
+    if (annotations.empty()) return graph;
+    const box = annotations.boundingBox();
+    if (graph == null) return box;
+    const x1 = Math.min(graph.x1, box.x1),
+      y1 = Math.min(graph.y1, box.y1);
+    const x2 = Math.max(graph.x2, box.x2),
+      y2 = Math.max(graph.y2, box.y2);
+    return { x1, y1, x2, y2, w: x2 - x1, h: y2 - y1 };
   }
 
   if (eles.length === 0) {

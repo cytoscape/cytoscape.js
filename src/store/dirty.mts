@@ -18,6 +18,7 @@ interface Pending {
   touched: boolean;
   /** an unwatched data write (extra consumers only; see `markData`) */
   data: boolean;
+  annotations: boolean;
 }
 
 const emptyPending = (): Pending => ({
@@ -26,6 +27,7 @@ const emptyPending = (): Pending => ({
   edges: false,
   touched: false,
   data: false,
+  annotations: false,
 });
 
 /**
@@ -118,6 +120,7 @@ export class DirtyTracker {
   private touched: boolean;
   /** an unwatched data write since the last drain (round 106) */
   private dataWritten: boolean;
+  private annotationsWritten = false;
   private readonly primary: DirtyCursor;
   /** the registered cursors beyond the primary */
   private extras: DirtyCursor[];
@@ -138,6 +141,13 @@ export class DirtyTracker {
    * consumed separately from the span delta) so a frame gets scheduled and
    * `hasDirty()` reports work until the next `take()`.
    */
+  /** Mark the authored sidecar dirty for every consumer. */
+  markAnnotations(): void {
+    this.annotationsWritten = true;
+    this.touch();
+  }
+
+  /** Schedule a frame for non-column model state. */
   touch(): void {
     this.touched = true;
     this.schedule();
@@ -246,6 +256,7 @@ export class DirtyTracker {
       edges: true,
       touched: true,
       data: true,
+      annotations: true,
     };
     this.extras.push(cursor);
     this.schedule();
@@ -332,6 +343,7 @@ export class DirtyTracker {
       const delta: StoreDelta = {
         resized: this.resized,
         spans,
+        ...(this.annotationsWritten ? { annotations: true as const } : {}),
         nodeHighWater,
         edgeHighWater,
       };
@@ -340,6 +352,7 @@ export class DirtyTracker {
       this.resized = { nodes: false, edges: false };
       this.touched = false;
       this.dataWritten = false;
+      this.annotationsWritten = false;
 
       return delta;
     }
@@ -350,12 +363,14 @@ export class DirtyTracker {
       edges: this.resized.edges,
       touched: this.touched,
       data: this.dataWritten,
+      annotations: this.annotationsWritten,
     };
 
     this.spans = new Map();
     this.resized = { nodes: false, edges: false };
     this.touched = false;
     this.dataWritten = false;
+    this.annotationsWritten = false;
 
     // republish: every other cursor gets the live state folded in
     if (
@@ -389,6 +404,7 @@ export class DirtyTracker {
       live.nodes ||= own.nodes;
       live.edges ||= own.edges;
       live.data ||= own.data;
+      live.annotations ||= own.annotations;
     }
 
     const spans: DirtySpan[] = [];
@@ -398,6 +414,7 @@ export class DirtyTracker {
     }
 
     const delta: StoreDelta = {
+      ...(live.annotations ? { annotations: true as const } : {}),
       resized: { nodes: live.nodes, edges: live.edges },
       spans,
       nodeHighWater,
@@ -475,4 +492,5 @@ function fold(cursor: DirtyCursor, live: Pending): void {
   if (!cursor.primary) {
     p.data ||= live.data;
   }
+  p.annotations ||= live.annotations;
 }

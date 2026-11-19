@@ -1,3 +1,4 @@
+import { AnnotationTable } from './annotation-table.mjs';
 import { ColumnTable } from './table.mjs';
 import { IdMap } from './id-map.mjs';
 import { Adjacency } from './adjacency.mjs';
@@ -138,6 +139,11 @@ export const ONE_SLOT = [0];
  * GPU, Node-testable).  The store itself never emits events — the core does.
  */
 export class GraphStore implements ModelView {
+  /** Authored annotations are a sidecar, never a third graph group. @internal */
+  readonly annotations = new AnnotationTable(() => this.dirty.markAnnotations(), () => this.images);
+  /** Detach annotation followers before removing a graph identity. @internal */
+  beforeTargetRemove: ((id: string) => void) | null = null;
+
   /** the node table: one typed-array column per `node.*` column id */
   readonly nodes: ColumnTable;
   /** the edge table: one typed-array column per `edge.*` column id */

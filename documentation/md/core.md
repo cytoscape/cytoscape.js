@@ -119,3 +119,37 @@ See the API reference for parameters, return values and errors. The
 [notation](notation.md) page distinguishes JSON, columnar and wire forms; the
 [getting-started](getting-started.md) page distinguishes rendered and headless
 entries.
+
+## Authored annotations
+
+`annotations` holds explanatory shapes, text, images and lines/arrows separately
+from graph elements. `cy.addAnnotation(definition)` returns a one-annotation
+collection; `cy.annotations()` returns them in background then foreground paint
+order. Graph selectors, layouts and algorithms continue to see only nodes and
+edges. IDs share the graph's namespace and live in immutable `data.id`.
+
+Annotation metadata is independent of built-in kind, authored geometry and
+content. Use `kind()`, `position()`, `resize()`, `text()` and `image()` for those
+properties, and `data()` for application values. A complete data row can include
+its existing ID; changing it throws. Matching node/edge structural fields are
+also accepted in complete data rows; use `move()` to change topology.
+
+Metadata writes compare primitives and reference identity, without deep equality.
+A changed row emits one `data` event after applying all fields. Use replacement
+through `data()` for observable nested edits. Direct shared-reference mutation
+has no event or redraw guarantee. Saving rejects metadata that JSON would lose,
+naming the annotation and key. `removeData()` preserves identity.
+
+Attachments use `{ targetId, targetPoint, ownPoint, offset? }`. Node and
+annotation geometry has nine points (`top-left` through `bottom-right`, with
+`center`); edges expose `source`, `midpoint`, and `target`. Offsets use model
+pixels. Use `attachment(object)` for a caption, `attachment('start', object)`
+or `attachment('end', object)` for a line end, and `detach()` to preserve its
+resolved position while releasing a link. Acyclic chains follow layout/moves.
+Removing a target detaches followers; adding its ID later never reattaches.
+
+JSON and the experimental binary annotations section preserve metadata, authored
+geometry, content, paint order and live links. Missing imported targets warn and
+load detached at the saved fallback. Selection stays local to each view, including
+following clones. Text wraps to authored width with visible overflow; its visible
+bounds count in whole-graph fit, while authored geometry/anchors remain fixed.

@@ -158,8 +158,16 @@ export function _boundsOf(
  * @param padding — rendered-space padding around the box
  * @returns this core, for chaining
  */
-export function fit(core: Core, eles?: Collection, padding: number = 0): Core {
-  const bb = core._boundsOf(eles);
+export function fit(
+  core: Core,
+  eles?: Collection,
+  padding: number = 0,
+  options: { includeAnnotations?: boolean } = {},
+): Core {
+  const bb =
+    options.includeAnnotations === false && eles == null
+      ? core._store.boundingBox()
+      : core._boundsOf(eles);
 
   if (bb == null) {
     return core;

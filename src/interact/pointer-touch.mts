@@ -10,7 +10,7 @@ import {
 } from './pointer.mjs';
 import type { PointerHandler } from './pointer.mjs';
 import { hideActiveBg, releaseGrab } from './pointer-press.mjs';
-import { showBoxRect } from './pointer-box.mjs';
+import { showBoxRect, selectAnnotationsInBox } from './pointer-box.mjs';
 import { dragHoverPick } from './pointer-hover.mjs';
 
 /**
@@ -314,6 +314,8 @@ export function applyTouchBox(
   if (cy.autounselectify() === true) {
     return;
   }
+
+  selectAnnotationsInBox(ph, p1, p2, true);
 
   const toSelect = eles.filter(
     (ele: Collection) => ele.selectable() && !ele.selected(),

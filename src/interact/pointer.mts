@@ -1,3 +1,4 @@
+import type { AnnotationGesture } from './annotation-gesture.mjs';
 import { GROUP_NODES } from '../contract.mjs';
 import type { Core } from '../core.mjs';
 import type { Collection } from '../collection.mjs';
@@ -102,6 +103,8 @@ export interface DownState {
   shift: boolean;
   /** boxstart has been emitted for this gesture */
   boxStarted?: boolean;
+  /** Selected annotations accompanying a graph drag. */
+  annotationRows?: import('../store/annotation-table.mjs').AnnotationRecord[];
   /**
    * The press landed on a compound *parent*, whose body draws under the
    * edges crossing it (97.1) — so the grab, and the tap target with it,
@@ -134,6 +137,8 @@ export class PointerHandler {
   lastHoverAt: number;
   /** @internal */
   down: DownState | null;
+  /** Authored body gesture, separate from graph-element gestures. @internal */
+  annotationDown: AnnotationGesture | null = null;
   /** @internal */
   boxEl: HTMLDivElement | null;
   /** the active-bg indicator circle (round 13 A2; background grabs) @internal */

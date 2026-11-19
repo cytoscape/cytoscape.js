@@ -1,6 +1,10 @@
 // Box selection (round 130 split): the box element, its updates and the
 // selection it applies on end.
 
+import {
+  annotationBounds,
+  annotationGeometry,
+} from '../annotation-geometry.mjs';
 import type { Collection } from '../collection.mjs';
 import type { Position } from '../public-types.mjs';
 import { isMultSelKeyDown } from './pointer.mjs';
@@ -119,6 +123,8 @@ export function boxEnd(
     cy.elements({ selected: true }).difference(box).unselect();
   }
 
+  selectAnnotationsInBox(ph, p1, p2, additive);
+
   const toSelect = box.filter((ele) => ele.selectable() && !ele.selected());
 
   toSelect.select();
@@ -129,4 +135,31 @@ export function boxEnd(
       originalEvent: ph.domEvent ?? undefined,
     });
   }
+}
+
+/** Apply the same containment/intersection and label choice to authored objects. @internal */
+export function selectAnnotationsInBox(
+  ph: PointerHandler,
+  p1: Position,
+  p2: Position,
+  additive: boolean,
+): void {
+  const cy = ph.cy,
+    x1 = Math.min(p1.x, p2.x),
+    x2 = Math.max(p1.x, p2.x),
+    y1 = Math.min(p1.y, p2.y),
+    y2 = Math.max(p1.y, p2.y);
+  const included = cy.annotations({ visible: true }).filter((a) => {
+    const b = cy._boxSelectionIncludesLabels
+      ? annotationBounds(cy, a._rows[0])
+      : annotationGeometry(cy, a._rows[0]);
+    return cy._boxSelectionMode === 'contain'
+      ? b.x1 >= x1 && b.x2 <= x2 && b.y1 >= y1 && b.y2 <= y2
+      : b.x2 >= x1 && b.x1 <= x2 && b.y2 >= y1 && b.y1 <= y2;
+  });
+  if (!additive)
+    cy.annotations({ selected: true })
+      .filter((a) => !included._rows.includes(a._rows[0]))
+      .unselect();
+  included.select();
 }

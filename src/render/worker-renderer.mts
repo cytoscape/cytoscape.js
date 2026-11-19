@@ -1,3 +1,4 @@
+import { annotationViews } from '../annotation-view.mjs';
 import {
   DEFAULT_HIDE_PX,
   DEFAULT_NODE_LOD_PX,
@@ -909,9 +910,15 @@ export class WorkerRenderer implements ForceHostLike {
       opts,
       this.container.clientWidth,
       this.container.clientHeight,
-      () => this.cy._store.boundingBox(),
+      () => this.cy._boundsOf(),
       this.cy._viewport,
     );
+    // An export is a model snapshot, including an image/annotation added in
+    // this very turn. Post pending lifecycle and geometry before the request.
+    if (this.cy._store.hasDirty()) {
+      const batch = this.makeBatch(false);
+      this.post({ kind: 'batch', batch }, collectTransfers(batch));
+    }
     const id = this.nextRequestId++;
 
     return new Promise<ExportedImage>((resolve, reject) => {
@@ -982,7 +989,7 @@ export class WorkerRenderer implements ForceHostLike {
     const cy = this.cy;
     const pan = cy._viewport.pan();
 
-    return buildBatch(
+    const batch = buildBatch(
       cy._store,
       {
         ends: cy._styleEngine.arrowEnds,
@@ -992,6 +999,8 @@ export class WorkerRenderer implements ForceHostLike {
       this.batchState,
       full,
     );
+    batch.annotations = annotationViews(cy);
+    return batch;
   }
 
   /**

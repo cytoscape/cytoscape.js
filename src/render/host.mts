@@ -1,3 +1,5 @@
+import { annotationViews } from '../annotation-view.mjs';
+import type { AnnotationView } from '../annotation-view.mjs';
 import type { ModelView, GroupName } from '../contract.mjs';
 import type {
   GraphStore,
@@ -132,6 +134,10 @@ export interface ViewportView {
  * the worker host over mirrored state.
  */
 export interface RenderHost {
+  /** Authored CPU geometry, kept separate from graph-element columns. */
+  annotationViews?(): AnnotationView[];
+  /** Whole-graph visible bounds including authored objects. */
+  bounds?(): ReturnType<RenderStoreView['boundingBox']>;
   store: RenderStoreView;
   viewport: ViewportView;
   animations: AnimationClock;
@@ -184,6 +190,8 @@ export function coreRenderHost(
 ): RenderHost {
   return {
     store: cy._store,
+    annotationViews: () => annotationViews(cy),
+    bounds: () => cy._boundsOf(),
     viewport: cy._viewport,
     animations: cy._animations,
     arrowEnds: () => cy._styleEngine.arrowEnds,

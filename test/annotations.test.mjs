@@ -39,7 +39,9 @@ describe('authored annotations', () => {
       cy.add({ columnar: true, nodes: { count: 1, ids: ['a'] } }),
     ).to.throw(/second element.*a/);
     expect(() => cy.addAnnotation(shape('a'))).to.throw(/second object.*a/);
-    expect(() => cy.add(serializeElements([{ data: { id: 'a' } }]))).to.throw(/second element.*a/);
+    expect(() => cy.add(serializeElements([{ data: { id: 'a' } }]))).to.throw(
+      /second element.*a/,
+    );
     const b = cy.addAnnotation({ kind: 'text' });
     expect(b.id()).not.to.equal('a');
   });
@@ -168,6 +170,15 @@ describe('authored annotations', () => {
     ).to.throw(/constants or state conditionals only/);
     expect(() =>
       cy.addAnnotation(shape('a', { style: { fontSize: NaN } })),
+    ).to.throw(/Invalid annotation style value/);
+    expect(() =>
+      cy.addAnnotation(shape('a', { style: { fontSize: -1 } })),
+    ).to.throw(/Invalid annotation style value/);
+    expect(() =>
+      cy.addAnnotation(shape('a', { style: { opacity: 2 } })),
+    ).to.throw(/Invalid annotation style value/);
+    expect(() =>
+      cy.addAnnotation(shape('a', { style: { lineColor: 'not-a-color' } })),
     ).to.throw(/Invalid annotation style value/);
     const a = cy.addAnnotation(shape('a'));
     expect(() => a.update({ data: { id: 'other' } })).to.throw(
@@ -397,17 +408,47 @@ describe('authored annotations', () => {
   });
   it('picks foreground, graph paint then background, and attributes overflow to its owner', () => {
     const cy = make();
-    const bg = cy.addAnnotation(shape('bg', { height: 60, layer: 'background', position: { x: 100, y: 60 } }));
+    const bg = cy.addAnnotation(
+      shape('bg', {
+        height: 60,
+        layer: 'background',
+        position: { x: 100, y: 60 },
+      }),
+    );
     expect(cy.annotationAt({ x: 100, y: 60 })).to.equal(null);
     expect(cy.annotationAt({ x: 100, y: 80 })).to.equal(bg);
     const fg = cy.addAnnotation(shape('fg', { position: { x: 100, y: 60 } }));
     expect(cy.annotationAt({ x: 100, y: 60 })).to.equal(fg);
-    fg.update({ selectable: false, grabbable: false }); expect(cy.annotationAt({ x: 100, y: 60 })).to.equal(null);
-    const caption = cy.addAnnotation(shape('caption', { text: 'one two three four five six seven', position: { x: 500, y: 100 }, width: 30, height: 10 }));
+    fg.update({ selectable: false, grabbable: false });
+    expect(cy.annotationAt({ x: 100, y: 60 })).to.equal(null);
+    const caption = cy.addAnnotation(
+      shape('caption', {
+        text: 'one two three four five six seven',
+        position: { x: 500, y: 100 },
+        width: 30,
+        height: 10,
+      }),
+    );
     expect(cy.annotationAt({ x: 500, y: 125 })).to.equal(caption);
-    expect(cy.boundingBox().x2).to.be.greaterThan(cy.boundingBox({ includeAnnotations: false }).x2);
-    const pooled = cy.addAnnotation({ kind: 'image', image: 'test.png' }); expect(cy._store.images.liveCount()).to.equal(1);
-    pooled.image('second.png'); expect(cy._store.images.liveCount()).to.equal(1); pooled.remove(); expect(cy._store.images.liveCount()).to.equal(0);
+    expect(cy.boundingBox().x2).to.be.greaterThan(
+      cy.boundingBox({ includeAnnotations: false }).x2,
+    );
+    const pooled = cy.addAnnotation({ kind: 'image', image: 'test.png' });
+    expect(cy._store.images.liveCount()).to.equal(1);
+    pooled.image('second.png');
+    expect(cy._store.images.liveCount()).to.equal(1);
+    pooled.remove();
+    expect(cy._store.images.liveCount()).to.equal(0);
+  });
+
+  it('rejects malformed experimental wire annotation sections explicitly', () => {
+    const wire = serializeElements({ columnar: true, annotations: [] });
+    const bytes = new Uint8Array(wire);
+    bytes[bytes.length - 2] = 123;
+    bytes[bytes.length - 1] = 125;
+    expect(() => deserializeElements(wire)).to.throw(
+      /annotations section must be an array/,
+    );
   });
 
   it('publishes sidecar dirt independently to the renderer and a second consumer', () => {

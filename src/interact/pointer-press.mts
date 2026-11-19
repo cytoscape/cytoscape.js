@@ -325,6 +325,7 @@ export function tap(
   if (target == null) {
     if (selectionEnabled && !additive) {
       tapUnselect(cy.elements({ selected: true }));
+      cy.annotations({ selected: true }).unselect();
     }
 
     return;
@@ -339,6 +340,7 @@ export function tap(
   } else {
     if (!additive) {
       tapUnselect(cy.elements({ selected: true }).difference(target));
+      cy.annotations({ selected: true }).unselect();
     }
 
     target.select();

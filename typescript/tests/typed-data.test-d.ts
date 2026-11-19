@@ -14,6 +14,7 @@ import headless from '../../build/dts/headless.js';
 import headlessGpu from '../../build/dts/headless-gpu.js';
 import type {
   Collection,
+  AnnotationCollection,
   Core,
   ElementData,
   ElementDefinition,
@@ -48,8 +49,10 @@ exact<ReturnType<typeof plain.getElementById>, Collection>(true);
 exact<ReturnType<Collection['first']>, Collection>(true);
 exact<Mapper['data'], string>(true);
 exact<ElementDefinition['data'], ElementData | undefined>(true);
-exact<EventTarget, Core | Collection>(true);
-exact<Event['target'], Core | Collection | undefined>(true);
+exact<EventTarget, Core | Collection | AnnotationCollection>(true);
+exact<Event['target'], Core | Collection | AnnotationCollection | undefined>(
+  true,
+);
 exact<PatchDiff['added'], Collection>(true);
 
 const anyKey = plain.nodes().data('anything');

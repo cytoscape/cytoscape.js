@@ -1,3 +1,4 @@
+import { AnnotationPipeline } from '../annotation-pipeline.mjs';
 // The renderer's scene pass (round 130 split): the cull encodes and the
 // draw order.
 
@@ -45,6 +46,25 @@ export function drawScene(
   const curvedEdges = curved ? curvedEdgesImpl(rd) : null;
   const curvedArrows = curved ? curvedArrowsImpl(rd) : null;
 
+  const authored = rd.host.annotationViews?.() ?? [];
+  if (authored.length > 0 && rd.labelLayer != null) {
+    rd.annotationPipeline ??= new AnnotationPipeline(device, rd.format!);
+    rd.annotationPipeline.prepare(authored, rd.labelLayer.atlas);
+  }
+  const annotationFrame =
+    uniform === rd.exportUniform ? rd.exportFrameData : rd.frameData;
+  const drawAnnotations = (layer: 'background' | 'foreground'): void => {
+    if (rd.labelLayer != null && rd.imageArrays != null && authored.length > 0)
+      rd.annotationPipeline?.draw(
+        pass,
+        uniform,
+        annotationFrame,
+        layer,
+        rd.labelLayer.atlas,
+        rd.imageArrays,
+      );
+  };
+
   rd.nodePipeline?.drawDepthPrepass(
     pass,
     device,
@@ -53,6 +73,8 @@ export function drawScene(
     store.highWater(GROUP_NODES),
     cull.node,
   );
+
+  drawAnnotations('background');
 
   // compound parent bodies draw under everything (round 14.9): the
   // permuted stream is already shallow-under-deep, and parents are
@@ -310,6 +332,7 @@ export function drawScene(
   const labels = rd.degraded.has('labels') ? null : rd.labelLayer;
 
   if (labels == null) {
+    drawAnnotations('foreground');
     return;
   }
 
@@ -375,6 +398,7 @@ export function drawScene(
 
   drawPhase('outline');
   drawPhase('fill');
+  drawAnnotations('foreground');
 }
 
 /**

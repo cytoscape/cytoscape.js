@@ -60,22 +60,6 @@ export async function exportImage(
 
   const view = computeExportView(rd, opts);
 
-  // 15.6: a high-scale export can demand resolution the screen never
-  // did — re-raster vector images at the export scale and wait for
-  // the decodes (bounded), so the WYSIWYG figure is crisp
-  if (rd.store.imageCount() > 0) {
-    promoteVectors(rd, view.zoom, false);
-
-    if (rd.store.images.busy()) {
-      await Promise.race([
-        rd.store.images.whenSettled(),
-        new Promise<void>((resolve) => setTimeout(resolve, 2000)),
-      ]);
-      // let the fresh rasters upload before the export frame encodes
-      rd.imageArrays?.sync(rd.store.images);
-    }
-  }
-
   return rd.exportFromView(view);
 }
 
@@ -97,6 +81,22 @@ export async function exportFromView(
 
   if (rd.destroyed || rd.device == null) {
     throw new Error('Cannot export an image: the renderer is destroyed');
+  }
+
+  // 15.6: a high-scale export can demand resolution the screen never
+  // did — re-raster vector images at the export scale and wait for
+  // the decodes (bounded), so the WYSIWYG figure is crisp
+  if (rd.store.images.liveCount() > 0) {
+    promoteVectors(rd, view.zoom, false);
+
+    if (rd.store.images.busy()) {
+      await Promise.race([
+        rd.store.images.whenSettled(),
+        new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+      ]);
+      // let the fresh rasters upload before the export frame encodes
+      rd.imageArrays?.sync(rd.store.images);
+    }
   }
 
   const limit = rd.device.limits.maxTextureDimension2D;
@@ -134,7 +134,7 @@ export function computeExportView(
     opts,
     container.clientWidth,
     container.clientHeight,
-    () => rd.store.boundingBox(),
+    () => rd.host.bounds?.() ?? rd.store.boundingBox(),
     rd.host.viewport,
   );
 }

@@ -1,3 +1,10 @@
+import { color2tuple } from './util/colors.mjs';
+import { ARROW_ENUM } from './style/tables.mjs';
+import {
+  arrowSizeModel,
+  ARROW_MAX_BACK,
+  ARROW_MAX_FRONT,
+} from './shape-points.mjs';
 import { DATA_ID, DATA_SOURCE, DATA_TARGET } from './contract.mjs';
 import { PROP } from './style-props.mjs';
 import {
@@ -48,9 +55,6 @@ export const ANNOTATION_STYLE_KEYS = new Set<string>([
   PROP.BORDER_OPACITY,
   PROP.COLOR,
   PROP.FONT_SIZE,
-  PROP.FONT_FAMILY,
-  PROP.FONT_WEIGHT,
-  PROP.FONT_STYLE,
   PROP.LINE_HEIGHT,
   PROP.TEXT_HALIGN,
   PROP.TEXT_VALIGN,
@@ -66,6 +70,63 @@ export const ANNOTATION_STYLE_KEYS = new Set<string>([
   PROP.ARROW_SCALE,
   PROP.SHAPE,
 ]);
+const numericStyles = new Set<string>([
+  PROP.FONT_SIZE,
+  PROP.LINE_HEIGHT,
+  PROP.OPACITY,
+  PROP.BACKGROUND_OPACITY,
+  PROP.BORDER_WIDTH,
+  PROP.BORDER_OPACITY,
+  PROP.WIDTH,
+  PROP.LINE_OPACITY,
+  PROP.ARROW_SCALE,
+]);
+const colorStyles = new Set<string>([
+  PROP.BACKGROUND_COLOR,
+  PROP.BORDER_COLOR,
+  PROP.COLOR,
+  PROP.LINE_COLOR,
+  PROP.SOURCE_ARROW_COLOR,
+  PROP.TARGET_ARROW_COLOR,
+]);
+const validStyle = (key: string, value: unknown): boolean => {
+  if (numericStyles.has(key))
+    return (
+      typeof value === 'number' &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      (!key.endsWith('opacity') || value <= 1) &&
+      (!(key === PROP.FONT_SIZE || key === PROP.LINE_HEIGHT) || value > 0)
+    );
+  if (colorStyles.has(key))
+    return typeof value === 'string' && color2tuple(value) != null;
+  if (key === PROP.TARGET_ARROW_SHAPE || key === PROP.SOURCE_ARROW_SHAPE)
+    return typeof value === 'string' && value in ARROW_ENUM;
+  if (key === PROP.TEXT_HALIGN)
+    return ['left', 'center', 'right'].includes(String(value));
+  if (key === PROP.TEXT_VALIGN)
+    return ['top', 'center', 'bottom'].includes(String(value));
+  if (key === PROP.LINE_STYLE)
+    return ['solid', 'dashed', 'dotted'].includes(String(value));
+  if (key === PROP.SHAPE)
+    return [
+      'rectangle',
+      'round-rectangle',
+      'ellipse',
+      'triangle',
+      'pentagon',
+      'hexagon',
+      'heptagon',
+      'octagon',
+      'star',
+      'star5',
+      'star6',
+      'diamond',
+      'parallelogram',
+      'custom',
+    ].includes(String(value));
+  return false;
+};
 /** Normalize property spellings and reject unsupported/mapped style values. @internal */
 export function annotationStyle(style: AnnotationStyle = {}): AnnotationStyle {
   const out: AnnotationStyle = {};
@@ -90,10 +151,12 @@ export function annotationStyle(style: AnnotationStyle = {}): AnnotationStyle {
         throw new Error(
           `Annotation style '${name}' accepts constants or state conditionals only`,
         );
-    } else if (
-      !['string', 'number', 'boolean'].includes(typeof value) ||
-      (typeof value === 'number' && !Number.isFinite(value))
-    )
+    }
+    const outputs =
+      value != null && typeof value === 'object'
+        ? [value.else, ...value.case.map((c) => c.then)]
+        : [value];
+    if (outputs.some((v) => !validStyle(key, v)))
       throw new Error(`Invalid annotation style value for '${name}'`);
     out[key] = value;
   }
@@ -118,6 +181,8 @@ export function resolvedAnnotationStyle(
     [PROP.FONT_STYLE]: 'normal',
     [PROP.FONT_WEIGHT]: 'normal',
     [PROP.LINE_HEIGHT]: 1.2,
+    [PROP.TEXT_HALIGN]: 'center',
+    [PROP.TEXT_VALIGN]: 'center',
     [PROP.OPACITY]: 1,
     [PROP.LINE_COLOR]: '#444444',
     [PROP.WIDTH]: 2,
@@ -208,6 +273,10 @@ export function resolvedAttachment(
 /** Resolve caption center while retaining its authored size. @internal */
 export function annotationPosition(cy: Core, row: AnnotationRecord): Position {
   const d = row.definition;
+  if (d.kind === 'line' || d.kind === 'arrow') {
+    const b = annotationGeometry(cy, row);
+    return { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 };
+  }
   if ('attachment' in d && d.attachment != null) {
     const at = resolvedAttachment(cy, d.attachment);
     if (at != null) {
@@ -300,16 +369,23 @@ export function annotationCaption(
   const width = Math.max(0, ...lines.map((l) => l.width));
   const height = fontSize + (lines.length - 1) * fontSize * lineHeight;
   const p = annotationPosition(cy, row);
+  const left =
+    style[PROP.TEXT_HALIGN] === 'left'
+      ? p.x - d.width! / 2
+      : style[PROP.TEXT_HALIGN] === 'right'
+        ? p.x + d.width! / 2 - width
+        : p.x - width / 2;
+  const top =
+    style[PROP.TEXT_VALIGN] === 'top'
+      ? p.y - d.height! / 2
+      : style[PROP.TEXT_VALIGN] === 'bottom'
+        ? p.y + d.height! / 2 - height
+        : p.y - height / 2;
   return {
     lines,
     fontSize,
     lineHeight,
-    bounds: annotationBox(
-      p.x - width / 2,
-      p.y - height / 2,
-      p.x + width / 2,
-      p.y + height / 2,
-    ),
+    bounds: annotationBox(left, top, left + width, top + height),
   };
 }
 /** Visible body plus caption bounds, including strokes and arrow heads. @internal */
@@ -324,7 +400,10 @@ export function annotationBounds(
     d.kind === 'arrow'
       ? Math.max(
           Number(style[PROP.WIDTH]) / 2,
-          8 * Number(style[PROP.ARROW_SCALE]),
+          arrowSizeModel(
+            Number(style[PROP.WIDTH]),
+            Number(style[PROP.ARROW_SCALE]),
+          ) * Math.max(ARROW_MAX_BACK, ARROW_MAX_FRONT),
         )
       : d.kind === 'line'
         ? Number(style[PROP.WIDTH]) / 2

@@ -191,7 +191,7 @@ export const BROWSER_ONLY = [
  * site and still carries a reason.
  */
 export const UNREACHABLE = {
-  'src/wire.mts:103':
+  'src/wire.mts:106':
     'big-endian platform guard — every supported platform is little-endian',
   'src/store/patch.mts:677':
     'PatchPayload.miniatureSpecified is created only by toPatchPayload from the payload ids, with length at least memberNodes; columnar and wire converters omit it, so public patch input cannot make this internal mask shorter than the node-member count',

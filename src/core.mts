@@ -1720,13 +1720,18 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param eles — the elements to fit; omit for the whole graph
    * @param padding — rendered-space padding around the box
+   * @param options — set includeAnnotations false to fit graph elements alone
    * @returns this core, for chaining
    * @example
    * cy.fit(cy.nodes(), 20);
    * console.log(cy.zoom() > 0); // true
    */
-  fit(eles?: Collection, padding: number = 0): this {
-    return viewportImpl.fit(this, eles, padding) as this;
+  fit(
+    eles?: Collection,
+    padding: number = 0,
+    options: { includeAnnotations?: boolean } = {},
+  ): this {
+    return viewportImpl.fit(this, eles, padding, options) as this;
   }
 
   /**
@@ -3946,8 +3951,12 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * @example
    * console.log(cy.boundingBox({ includeAnnotations: false }).w > 0); // true
    */
-  boundingBox(options: { includeAnnotations?: boolean } = {}): ReturnType<Collection['boundingBox']> | null {
-    return options.includeAnnotations === false ? this._store.boundingBox() : this._boundsOf();
+  boundingBox(
+    options: { includeAnnotations?: boolean } = {},
+  ): ReturnType<Collection['boundingBox']> | null {
+    return options.includeAnnotations === false
+      ? this._store.boundingBox()
+      : this._boundsOf();
   }
 
   /** @internal */

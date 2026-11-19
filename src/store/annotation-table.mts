@@ -151,7 +151,10 @@ export class AnnotationTable {
   epoch = 0;
   private generation = 0;
   /** @param invalidate — use the store's existing invalidation channel */
-  constructor(private readonly invalidate: () => void, private readonly images: () => ImageRegistry) {}
+  constructor(
+    private readonly invalidate: () => void,
+    private readonly images: () => ImageRegistry,
+  ) {}
   /** Schedule a frame and mark the whole small population dirty. */
   touch(): void {
     this.epoch++;
@@ -169,7 +172,8 @@ export class AnnotationTable {
       ...def,
       data: { ...def.data, [DATA_ID]: id },
     } as AnnotationDefinition);
-    if ('attachment' in normalized && normalized.attachment == null) delete normalized.attachment;
+    if ('attachment' in normalized && normalized.attachment == null)
+      delete normalized.attachment;
     if (line) delete (normalized as { attachment?: unknown }).attachment;
     validateAnnotation(normalized);
     return normalized;

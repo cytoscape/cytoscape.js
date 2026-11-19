@@ -162,6 +162,8 @@ const edt1d = (
 };
 
 export class GlyphAtlas {
+  /** Bumped when glyph coordinates reset, independently of texture identity. @internal */
+  layoutGeneration = 0;
   /** the r8unorm shelf-packed atlas.  Its identity survives font
    * changes, but a tier promotion grows it (1024 → 2048) and replaces
    * the object — bind groups key on `generation` to follow the swap. */
@@ -181,8 +183,8 @@ export class GlyphAtlas {
    * SDF_FONT_SIZE × tier px into an ATLAS_SIZE × tier-edge texture;
    * metrics stay in base-tier SDF px */
   tier: number;
-  /** bumped whenever `texture` is replaced (tier growth), so cached
-   * bind groups holding a view of the old texture rebuild */
+  /** Bumped whenever the texture is replaced (tier growth), so cached
+   * texture views rebuild. */
   generation: number;
   /** some cached glyph was rastered while the page's FontFaceSet said a
    * face of the atlas font was still loading (round 75.2) — so it may be
@@ -358,6 +360,7 @@ export class GlyphAtlas {
   }
 
   private reset(): void {
+    this.layoutGeneration++;
     const tier = this.tier;
     const w = SDF_FONT_SIZE * 4 * tier;
     const h = ROW_HEIGHT * tier;

@@ -1,3 +1,4 @@
+import type { AnnotationPipeline } from './annotation-pipeline.mjs';
 import { loseDevice } from '../gpu-context.mjs';
 import { ColumnMirror } from './column-mirror.mjs';
 import { CulledGroup, CullKernels } from './cull.mjs';
@@ -194,6 +195,8 @@ export class Renderer {
   imagePipeline: ImagePipeline | null = null;
   /** @internal */
   chartPipeline: ChartPipeline | null = null;
+  /** Lazy authored-object pipeline; absent until an annotation exists. @internal */
+  annotationPipeline: AnnotationPipeline | null = null;
   /** @internal */
   imageArrays: ImageArrays | null = null;
   /** @internal */

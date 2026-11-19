@@ -31,6 +31,12 @@ With `full: true`, the exporter instead uses the model-space graph bounds and
 `scale`; if both are set, the smaller resulting scale is used so the full
 image fits within both dimensions. These limits are output pixels.
 
+Annotations participate in both tiers of raster export. Full exports include
+visible wrapped-caption overflow, line bends, strokes and arrowheads; viewport
+exports clip them at the viewport edge. Authored boxes and their nine anchors
+stay fixed when text wraps. SVG comparison will use the same authored fixtures
+when the separate SVG backend is implemented.
+
 An empty graph cannot be exported with `full: true`, and a viewport export
 requires a nonzero container size. The background color and scale are
 validated. Output larger than the GPU's maximum texture size rejects with

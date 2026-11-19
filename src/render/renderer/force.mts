@@ -52,7 +52,10 @@ export function startForce(
  * and the label atlas tier meter (round 94) share one settle timer —
  * both run shortly after the viewport settles, never per wheel tick. */
 export function schedulePromotionCheck(rd: Renderer): void {
-  if (rd.store.imageCount() === 0 && !(rd.labelLayer?.canPromote() ?? false)) {
+  if (
+    rd.store.images.liveCount() === 0 &&
+    !(rd.labelLayer?.canPromote() ?? false)
+  ) {
     return;
   }
 
@@ -101,7 +104,7 @@ export function promoteVectors(
   // round 145: nothing draws images once they degrade — and a worker
   // host's mirror decodes a ref past its 24-bit reach from the
   // saturated field, so it must not be read for demand either
-  if (store.imageCount() === 0 || rd.degraded.has('images')) {
+  if (store.images.liveCount() === 0 || rd.degraded.has('images')) {
     return;
   }
 
@@ -160,6 +163,23 @@ export function promoteVectors(
         demand.set(rec.entryId, sizePx);
       }
     }
+  }
+
+  for (const view of rd.host.annotationViews?.() ?? []) {
+    if (view.imageId == null) continue;
+    const entry = registry.get(view.imageId);
+    if (entry == null || !entry.vector) continue;
+    const b = view.geometry;
+    const sizePx = Math.max(b.w, b.h) * zoomDpr;
+    if (
+      checkViewport &&
+      (b.x2 * zoomDpr + panX < 0 ||
+        b.x1 * zoomDpr + panX > vw ||
+        b.y2 * zoomDpr + panY < 0 ||
+        b.y1 * zoomDpr + panY > vh)
+    )
+      continue;
+    demand.set(view.imageId, Math.max(demand.get(view.imageId) ?? 0, sizePx));
   }
 
   for (const [id, px] of demand) {

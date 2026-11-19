@@ -163,6 +163,7 @@ export function runRenderWorker(
 
         const host: RenderHost = {
           store: view,
+          annotationViews: () => view!.annotations,
           viewport: {
             pan: () => ({ x: viewport.panX, y: viewport.panY }),
             zoom: () => viewport.zoom,

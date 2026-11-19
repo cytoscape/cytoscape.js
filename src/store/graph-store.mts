@@ -140,7 +140,10 @@ export const ONE_SLOT = [0];
  */
 export class GraphStore implements ModelView {
   /** Authored annotations are a sidecar, never a third graph group. @internal */
-  readonly annotations = new AnnotationTable(() => this.dirty.markAnnotations(), () => this.images);
+  readonly annotations = new AnnotationTable(
+    () => this.dirty.markAnnotations(),
+    () => this.images,
+  );
   /** Detach annotation followers before removing a graph identity. @internal */
   beforeTargetRemove: ((id: string) => void) | null = null;
 

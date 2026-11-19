@@ -80,3 +80,19 @@ documents render as text; the site does not load the deleted plan record.
 
 - **A columnar payload can lose a whole column silently, and the page still looks plausible.**  Round 46.5 re-encoded the harness fixtures into the binary wire format, and the first reader treated a *dictionary* column (`{ dict, indices }`, 1-based, 0 = absent) as a plain array — so every string column in every fixture came back `undefined`.  The graph still rendered: right node count, right edges, right positions, no labels and no categorical colours.  Nothing throws on that.  When a format has more than one column encoding, the spec has to assert **each column still carries values after the round trip**, not that the payload parsed; the control (read the dict as an array) must fail on every fixture.
 
+
+## Authored annotation tiers
+
+`src/render/annotation-pipeline.mts` draws the small CPU-owned population directly:
+background follows the opaque-node depth prepass and precedes graph bodies;
+foreground follows labels. Keep insertion order within each tier. Shape SDFs,
+the existing global glyph face and the shared image registry/arrays stay common
+with the graph. CPU snapshots and a pure frustum predicate are the worker and
+future WebGL2 seam; no annotation draw depends on compute-only state.
+
+The feature gallery's annotations family has five bounded goldens. Run
+`ANNOTATION_CONTROL=disable` against their visual tests to demonstrate every
+scene detects absent draws; `ANNOTATION_CONTROL=flip` on the background scene
+must detect the reversed tier. Mouse/touch body and live-attachment behavior is
+in `playwright-tests/annotations-renderer.spec.js`, including the worker path.
+Interactive handle editors and the later SVG/WebGL2 ports remain separate work.

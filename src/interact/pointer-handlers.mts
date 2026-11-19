@@ -1,3 +1,11 @@
+import {
+  annotationPointerDown,
+  annotationPointerMove,
+  annotationPointerUp,
+  annotationDragRows,
+  beginAnnotationMovement,
+  moveAnnotationRows,
+} from './annotation-gesture.mjs';
 // The pointer handler's DOM entry points (round 130 split): wheel, down,
 // move, up and cancel, as functions over the handler.  See
 // `PointerHandler` in ./pointer.mts for the fields and the listener
@@ -144,6 +152,24 @@ export function onWheel(ph: PointerHandler, e: WheelEvent): void {
 /** The pointer-down handler: resolve the press target through the sync pick, open the down state as a pan, grab or box, arm taphold, and start the touch gestures. */
 export function onPointerDown(ph: PointerHandler, e: PointerEvent): void {
   if (e.pointerType === 'touch') {
+    if (
+      ph.annotationDown != null &&
+      ph.annotationDown.pointerId !== e.pointerId
+    ) {
+      const id = ph.annotationDown.pointerId;
+      const previous = ph.touches.get(id);
+      annotationPointerUp(
+        ph,
+        new PointerEvent('pointercancel', {
+          pointerId: id,
+          pointerType: 'touch',
+          clientX: e.clientX,
+          clientY: e.clientY,
+        }),
+        true,
+      );
+      if (previous != null) ph.touches.set(id, previous);
+    }
     ph.touches.set(e.pointerId, ph.eventPos(e));
 
     if (ph.touches.size === 2 && ph.pinch == null && ph.touchCxt == null) {
@@ -223,6 +249,14 @@ export function onPointerDown(ph: PointerHandler, e: PointerEvent): void {
   ph.capture(e.pointerId);
 
   const pos = ph.eventPos(e);
+
+  const annotationBoxing =
+    e.pointerType !== 'touch' &&
+    ph.cy.boxSelectionEnabled() === true &&
+    (isMultSelKeyDown(e) ||
+      ph.cy.panningEnabled() !== true ||
+      ph.cy.userPanningEnabled() !== true);
+  if (!annotationBoxing && annotationPointerDown(ph, e, pos)) return;
 
   // pan-vs-grab from a synchronous CPU node pick — current, with v3's
   // hit halo for ph pointer type (57.9)
@@ -331,6 +365,7 @@ export function onPointerDown(ph: PointerHandler, e: PointerEvent): void {
 /** The pointer-move handler: hover, drag (grab or pan) past the tap threshold, box update, and the touch gesture moves. */
 export function onPointerMove(ph: PointerHandler, e: PointerEvent): void {
   const pos = ph.eventPos(e);
+  if (annotationPointerMove(ph, e, pos)) return;
 
   // pointermove re-emits on every move (17.1); tapdrag — the
   // normalized drag — only while a press is active
@@ -421,6 +456,14 @@ export function onPointerMove(ph: PointerHandler, e: PointerEvent): void {
 
     down.moved = true;
     ph.clearTaphold();
+    if (down.mode === 'grab' && down.grabbed?.selected()) {
+      down.annotationRows = annotationDragRows(ph.cy);
+      beginAnnotationMovement(
+        ph.cy,
+        down.annotationRows,
+        down.dragSet ?? down.grabbed,
+      );
+    }
 
     if (down.mode === 'pan') {
       panStarted(ph, down);
@@ -467,6 +510,12 @@ export function onPointerMove(ph: PointerHandler, e: PointerEvent): void {
       down.grabbed.position({ x: p.x + dx / zoom, y: p.y + dy / zoom });
     }
 
+    if (down.annotationRows != null)
+      moveAnnotationRows(ph.cy, down.annotationRows, {
+        x: dx / zoom,
+        y: dy / zoom,
+      });
+
     // 'drag' fires per movement on every node the gesture moves (17.2)
     ph.emitDragState('drag', down.grabbed, down.dragSet, pos);
   }
@@ -474,6 +523,7 @@ export function onPointerMove(ph: PointerHandler, e: PointerEvent): void {
 
 /** The pointer-up handler: end the drag, box or touch gesture, then tap and multi-click. */
 export function onPointerUp(ph: PointerHandler, e: PointerEvent): void {
+  if (annotationPointerUp(ph, e)) return;
   hideActiveBg(ph);
   if (endTouch(ph, e)) {
     return;
@@ -569,6 +619,7 @@ export function onPointerUp(ph: PointerHandler, e: PointerEvent): void {
 
 /** The pointer-cancel handler: drop the press and every gesture without a tap. */
 export function onPointerCancel(ph: PointerHandler, e: PointerEvent): void {
+  if (annotationPointerUp(ph, e, true)) return;
   hideActiveBg(ph);
   if (endTouch(ph, e, true)) {
     return;

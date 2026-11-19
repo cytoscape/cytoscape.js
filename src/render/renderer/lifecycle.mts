@@ -45,6 +45,8 @@ export function destroy(rd: Renderer): void {
   countsImpl.destroyCounts(rd); // waiting viewport counts resolve null
   rd.gpuTimer?.destroy();
   rd.labelLayer?.destroy();
+  rd.annotationPipeline?.destroy();
+  rd.annotationPipeline = null;
   rd.imageArrays?.destroy();
   rd.imageArrays = null;
   rd.forceRuntime?.destroy();

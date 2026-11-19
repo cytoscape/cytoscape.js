@@ -1,3 +1,4 @@
+import type { AnnotationView } from '../annotation-view.mjs';
 import { GROUP_EDGES, GROUP_NODES, COLUMN_SPECS } from '../contract.mjs';
 import type {
   ColumnId,
@@ -110,6 +111,8 @@ export interface WireViewport {
  * write path.
  */
 export interface StoreBatch {
+  /** CPU-resolved authored objects, independent of column groups. */
+  annotations?: AnnotationView[];
   /** capacity per group; growth ⇒ the remote reallocs + expects full columns */
   capacity: { nodes: number; edges: number };
   highWater: { nodes: number; edges: number };

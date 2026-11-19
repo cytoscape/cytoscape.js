@@ -1,3 +1,4 @@
+import type { AnnotationView } from '../annotation-view.mjs';
 import { GROUP_EDGES, GROUP_NODES, COLUMN_SPECS, COL } from '../contract.mjs';
 import type {
   ColumnArray,
@@ -73,6 +74,9 @@ const applyBlob = (state: BlobState, wire: WireBlob | undefined): void => {
  */
 export class RemoteModelView implements RenderStoreView {
   /** the label font family, mirrored from the canonical store */
+  /** Resolved authored sidecar, transferred with each model batch. */
+  annotations: AnnotationView[] = [];
+  /** The instance's shared glyph face. */
   labelFont = 'sans-serif';
   /** the label CSS font-style, mirrored from the canonical store */
   labelFontStyle = 'normal';
@@ -228,6 +232,7 @@ export class RemoteModelView implements RenderStoreView {
     this.epoch = batch.compactEpoch;
     this.scalars = { ...batch.scalars };
     this.counts = { ...batch.counts };
+    this.annotations = batch.annotations ?? [];
     this.labelFont = batch.labelFont;
     this.labelFontStyle = batch.labelFontStyle;
     this.labelFontWeight = batch.labelFontWeight;

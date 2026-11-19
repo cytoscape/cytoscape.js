@@ -452,147 +452,345 @@
       "type": "object",
       "properties": {
         "background-color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "background-opacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "border-color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "border-width": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBorderWidthValue"
         },
         "border-opacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "font-size": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "font-family": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "font-weight": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "font-style": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleFontSizeValue"
         },
         "line-height": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleFontSizeValue"
         },
         "text-halign": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTextHalignValue"
         },
         "text-valign": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTextValignValue"
         },
         "opacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "line-color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "width": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBorderWidthValue"
         },
         "line-style": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleLineStyleValue"
         },
         "line-opacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "target-arrow-shape": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTargetArrowShapeValue"
         },
         "source-arrow-shape": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTargetArrowShapeValue"
         },
         "target-arrow-color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "source-arrow-color": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "arrow-scale": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBorderWidthValue"
         },
         "shape": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleShapeValue"
         },
         "backgroundColor": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "backgroundOpacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "borderColor": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "borderWidth": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBorderWidthValue"
         },
         "borderOpacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "fontSize": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "fontFamily": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "fontWeight": {
-          "$ref": "#/$defs/styleValue"
-        },
-        "fontStyle": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleFontSizeValue"
         },
         "lineHeight": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleFontSizeValue"
         },
         "textHalign": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTextHalignValue"
         },
         "textValign": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTextValignValue"
         },
         "lineColor": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "lineStyle": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleLineStyleValue"
         },
         "lineOpacity": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundOpacityValue"
         },
         "targetArrowShape": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTargetArrowShapeValue"
         },
         "sourceArrowShape": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleTargetArrowShapeValue"
         },
         "targetArrowColor": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "sourceArrowColor": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBackgroundColorValue"
         },
         "arrowScale": {
-          "$ref": "#/$defs/styleValue"
+          "$ref": "#/$defs/styleBorderWidthValue"
         }
       },
       "additionalProperties": false
     },
-    "styleValue": {
+    "styleBackgroundColorValue": {
       "anyOf": [
         {
-          "type": [
-            "string",
-            "number",
-            "boolean"
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleBackgroundOpacityValue": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleBorderWidthValue": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleFontSizeValue": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleTextHalignValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "left",
+            "center",
+            "right"
           ]
         },
         {
@@ -619,10 +817,10 @@
                     "additionalProperties": false
                   },
                   "then": {
-                    "type": [
-                      "string",
-                      "number",
-                      "boolean"
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
                     ]
                   }
                 },
@@ -634,10 +832,322 @@
               }
             },
             "else": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
+              "enum": [
+                "left",
+                "center",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleTextValignValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "top",
+            "center",
+            "bottom"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "enum": [
+                      "top",
+                      "center",
+                      "bottom"
+                    ]
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "enum": [
+                "top",
+                "center",
+                "bottom"
+              ]
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleLineStyleValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "enum": [
+                      "solid",
+                      "dashed",
+                      "dotted"
+                    ]
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ]
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleTargetArrowShapeValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "none",
+            "triangle",
+            "arrow",
+            "vee",
+            "chevron",
+            "circle",
+            "square",
+            "diamond",
+            "tee",
+            "triangle-tee",
+            "circle-triangle",
+            "triangle-backcurve"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "enum": [
+                      "none",
+                      "triangle",
+                      "arrow",
+                      "vee",
+                      "chevron",
+                      "circle",
+                      "square",
+                      "diamond",
+                      "tee",
+                      "triangle-tee",
+                      "circle-triangle",
+                      "triangle-backcurve"
+                    ]
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "enum": [
+                "none",
+                "triangle",
+                "arrow",
+                "vee",
+                "chevron",
+                "circle",
+                "square",
+                "diamond",
+                "tee",
+                "triangle-tee",
+                "circle-triangle",
+                "triangle-backcurve"
+              ]
+            }
+          },
+          "required": [
+            "case",
+            "else"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "styleShapeValue": {
+      "anyOf": [
+        {
+          "enum": [
+            "rectangle",
+            "round-rectangle",
+            "ellipse",
+            "triangle",
+            "pentagon",
+            "hexagon",
+            "heptagon",
+            "octagon",
+            "star",
+            "star5",
+            "star6",
+            "diamond",
+            "parallelogram",
+            "custom"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "case": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "when": {
+                    "type": "object",
+                    "properties": {
+                      "selected": {
+                        "type": "boolean"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "then": {
+                    "enum": [
+                      "rectangle",
+                      "round-rectangle",
+                      "ellipse",
+                      "triangle",
+                      "pentagon",
+                      "hexagon",
+                      "heptagon",
+                      "octagon",
+                      "star",
+                      "star5",
+                      "star6",
+                      "diamond",
+                      "parallelogram",
+                      "custom"
+                    ]
+                  }
+                },
+                "required": [
+                  "when",
+                  "then"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "else": {
+              "enum": [
+                "rectangle",
+                "round-rectangle",
+                "ellipse",
+                "triangle",
+                "pentagon",
+                "hexagon",
+                "heptagon",
+                "octagon",
+                "star",
+                "star5",
+                "star6",
+                "diamond",
+                "parallelogram",
+                "custom"
               ]
             }
           },

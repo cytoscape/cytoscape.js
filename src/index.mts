@@ -1,3 +1,5 @@
+import { annotationsFromCx, annotationsToCx } from './annotation-cx.mjs';
+export { annotationsFromCx, annotationsToCx } from './annotation-cx.mjs';
 import type { Core } from './core.mjs';
 import type { DefaultEdgeData, Untyped } from './data-typing.mjs';
 import { Renderer } from './render/renderer.mjs';
@@ -168,3 +170,6 @@ cytoscape.GpuUnfitError = GpuUnfitError;
 (
   cytoscape as unknown as { __resetAlgoWorkers__: unknown }
 ).__resetAlgoWorkers__ = _resetAlgoWorkers;
+
+cytoscape.annotationsFromCx = annotationsFromCx;
+cytoscape.annotationsToCx = annotationsToCx;

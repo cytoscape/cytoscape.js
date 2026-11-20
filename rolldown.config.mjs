@@ -233,6 +233,26 @@ export const fileKey = (file) =>
     .replace(/^cytoscape[.-]?/, '')
     .replace(/\.m?js$/, '');
 
+/**
+ * UMD and CommonJS keep returning the callable factory. ESM additionally
+ * exports the CX helpers by name; a virtual default-only facade keeps those
+ * named exports from turning legacy require()/script consumers into objects.
+ */
+const factoryFacade = () => ({
+  name: 'callable-factory-facade',
+  resolveId(source, _importer, options) {
+    if (options.isEntry)
+      return '\0callable-factory:' + path.resolve(__dirname, source);
+  },
+  load(id) {
+    if (id.startsWith('\0callable-factory:'))
+      return `export { default } from ${JSON.stringify(id.slice('\0callable-factory:'.length))};`;
+  },
+});
+for (const config of configs) {
+  if (config.output.format !== 'es') config.plugins.unshift(factoryFacade());
+}
+
 // Reference prose and executable examples belong in declarations and the
 // documentation site. Runtime bundles retain licenses and optimizer hints.
 for (const config of configs) {

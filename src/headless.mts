@@ -1,3 +1,5 @@
+import { annotationsFromCx, annotationsToCx } from './annotation-cx.mjs';
+export { annotationsFromCx, annotationsToCx } from './annotation-cx.mjs';
 /*
 `cytoscape/headless` (round 131): tiers T0 + T1 of round 100.1's ladder —
 the store, style, collections, the CPU algorithms, every layout,
@@ -102,3 +104,6 @@ cytoscape.GpuUnfitError = GpuUnfitError;
 (
   cytoscape as unknown as { __resetAlgoWorkers__: unknown }
 ).__resetAlgoWorkers__ = _resetAlgoWorkers;
+
+cytoscape.annotationsFromCx = annotationsFromCx;
+cytoscape.annotationsToCx = annotationsToCx;

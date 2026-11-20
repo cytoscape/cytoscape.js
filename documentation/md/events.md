@@ -57,6 +57,12 @@ these families:
   `boxend`, and `boxselect`.
 - Viewport/model notifications: `pan`, `zoom`, `viewport`, and `position`.
 
+Annotation gestures emit `annotationtap`, `annotationgrab`, `annotationdrag`,
+`annotationfree`, and `annotationcancel`. Listen on the core or qualify a
+listener to annotations with `cy.annotations(query).on(events, handler)`.
+The target is a one-annotation collection. `annotationPart` is `'body'` or
+`'label'`, including a hit on visible caption overflow.
+
 Other emitted core events include element/data changes (`add`, `remove`,
 `data`, `patch`), style and batch changes (`style`, `legendchange`,
 `batchstart`, `batchend`), layout lifecycle (`layoutstart`, `layoutready`,

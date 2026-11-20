@@ -806,10 +806,17 @@ test('introduction has project context and consistent public headings across for
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.locator('article.member')).toHaveCount(352);
+  await expect(page.locator('article.member')).toHaveCount(395);
   expect(
     await page.locator('article.member .expressive-code').count(),
-  ).toBeGreaterThanOrEqual(352);
+  ).toBeGreaterThanOrEqual(395);
+  await page.goto('/docs/core/annotations/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Authored annotations' }),
+  ).toBeVisible();
+  await expect(
+    page.locator('article.member[id="annotations.attachment"]'),
+  ).toContainText('targetPoint');
 });
 
 test('reviewed navigation, compact call forms and section hierarchy work on desktop and mobile', async ({

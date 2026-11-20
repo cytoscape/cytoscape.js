@@ -104,9 +104,9 @@ and options are called out where they lack a v4 counterpart.
 
 ## API entry audit
 
-The 352 generated entries cover the current v4 public API. The durable
-inventory makes the substance audit inspectable rather than equating counts
-with quality: it preserves the actual JSDoc summary and text-length evidence
+The 352 generated entries cover the v4 public API at the time of this audit.
+The annotation API added in round 81 lives in the current generated reference.
+The inventory preserves the JSDoc summary and text-length evidence
 for each overload, argument, return and exception, then flags 206 summaries
 below an 18-word review threshold. Short descriptions are not automatic
 failures; simple scalar readers may need only one sentence. Human review uses

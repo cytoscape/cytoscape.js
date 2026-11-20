@@ -73,7 +73,7 @@ void main() {
   vec2 corner = quadCorner();
   float t = (corner.x + 1.0) * 0.5;
   float halfWidth = widthPx * 0.5 * (triangleLine ? 1.0 - t : 1.0);
-  float across = corner.y * (halfWidth + 1.0);
+  float across = corner.y * (halfWidth + 1.0 + pickPadPx);
   float capShift = 0.0;
 
   if (layer && !triangleLine) {

@@ -1,9 +1,11 @@
+import type { FrameView } from './frame-view.mjs';
 import { COL } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
 import { CURVE_SEGS } from '../../curve-geometry.mjs';
 import { makeProgram } from './program.mjs';
 import type { Program } from './program.mjs';
-import { ARROW_FRAGMENT, arrowVertex } from './shaders/arrow.mjs';
+import { arrowFragment, arrowVertex } from './shaders/arrow.mjs';
+import { EDGE_PICK_FRAGMENT } from './shaders/pick.mjs';
 import {
   CURVED_LAYER_FRAGMENT,
   CURVED_LAYER_VERTEX,
@@ -46,16 +48,14 @@ const arrowColorColumns = [
 ] as const;
 
 /** View transform and conservative scene bounds used by edge passes. */
-export interface EdgeFrame {
-  panX: number;
-  panY: number;
-  zoomDpr: number;
+export interface EdgeFrame extends FrameView {
   edgeWidthFloor: number;
   edgeDim: number;
   haystackSlack: number;
   curveSlack: number;
   arrowScaleMax: number;
   arrowWidthMax: number;
+  pickPadPx?: number;
 }
 
 /** Indexed strokes, casing, edge layers and arrowhead quads. */
@@ -66,6 +66,8 @@ export class EdgePipeline {
   private arrows: (Program | null)[] = [null, null];
   private curvedLayer: Program | null = null;
   private curvedStrokes: (Program | null)[] = [null, null];
+  private pickStrokes: (Program | null)[] = [null, null];
+  private pickArrows: (Program | null)[] = [null, null];
 
   /** Create the instanced draw bindings, with programs linked on use. */
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -103,19 +105,18 @@ export class EdgePipeline {
     gl.useProgram(program.handle);
     gl.uniform1ui(loc('rowMask'), mirror.layout.rowWidth - 1);
     gl.uniform1ui(loc('rowShift'), mirror.layout.rowShift);
-    gl.uniform2f(
-      loc('viewportPx'),
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight,
-    );
+    gl.uniform2f(loc('viewportPx'), frame.width, frame.height);
     gl.uniform2f(loc('panPx'), frame.panX, frame.panY);
     gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
+    gl.uniform1i(loc('emphasisPass'), frame.emphasisPass);
     gl.uniform1f(loc('edgeWidthFloor'), frame.edgeWidthFloor);
     gl.uniform1f(loc('edgeDim'), frame.edgeDim);
     gl.uniform1f(loc('haystackSlack'), frame.haystackSlack);
     gl.uniform1f(loc('curveSlack'), frame.curveSlack);
     gl.uniform1f(loc('arrowScaleMax'), frame.arrowScaleMax);
     gl.uniform1f(loc('arrowWidthMax'), frame.arrowWidthMax);
+    gl.uniform1i(loc('pickMode'), Number(frame.pickPadPx != null));
+    gl.uniform1f(loc('pickPadPx'), frame.pickPadPx ?? 0);
 
     let unit = 0;
     const texture = (name: string, handle: WebGLTexture | null): void => {
@@ -131,11 +132,16 @@ export class EdgePipeline {
     texture('curveBlob', mirror.blob('curve').texture);
   }
 
-  private draw(count: number, steps = 1, writeDepth = false): void {
+  private draw(
+    count: number,
+    steps = 1,
+    writeDepth = false,
+    pick = false,
+  ): void {
     const { gl } = this;
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(writeDepth);
-    gl.depthFunc(gl.LESS);
+    gl.depthFunc(pick ? gl.LEQUAL : gl.LESS);
     gl.bindVertexArray(this.vao);
     gl.drawElementsInstanced(
       gl.TRIANGLES,
@@ -236,10 +242,12 @@ export class EdgePipeline {
   ): void {
     if (slots === 0) return;
     const { gl } = this;
-    const arrow = (this.arrows[Number(curved)] ??= makeProgram(
+    const pick = frame.pickPadPx != null;
+    const programs = pick ? this.pickArrows : this.arrows;
+    const arrow = (programs[Number(curved)] ??= makeProgram(
       gl,
       arrowVertex(curved),
-      ARROW_FRAGMENT,
+      arrowFragment(pick),
       curved ? 'curved arrows' : 'straight arrows',
     ));
     this.bind(arrow, mirror, frame, {
@@ -247,7 +255,27 @@ export class EdgePipeline {
       arrowColors: arrowColorColumns[end],
     });
     gl.uniform1ui(arrow.uniforms.get('arrowEnd') ?? null, end);
-    this.draw(slots);
+    this.draw(slots, 1, pick, pick);
+  }
+
+  /** Draw the same line intervals into the nearest-wins pick tile. */
+  drawPickStrokes(
+    mirror: TextureMirror,
+    frame: EdgeFrame,
+    slots: number,
+    curved: boolean,
+  ): void {
+    if (slots === 0) return;
+    const { gl } = this;
+    const program = (this.pickStrokes[Number(curved)] ??= makeProgram(
+      gl,
+      curved ? CURVED_STROKE_VERTEX : EDGE_VERTEX,
+      EDGE_PICK_FRAGMENT,
+      curved ? 'curved edge pick' : 'straight edge pick',
+    ));
+    this.bind(program, mirror, frame, geometryColumns);
+    gl.uniform1i(program.uniforms.get('edgePass') ?? null, 0);
+    this.draw(slots, curved ? CURVE_SEGS : 1, true, true);
   }
 
   /** Release the draw bindings and any programs linked on this context. */
@@ -256,9 +284,12 @@ export class EdgePipeline {
     this.gl.deleteBuffer(this.quad);
     this.gl.deleteProgram(this.line?.handle ?? null);
     this.gl.deleteProgram(this.curvedLayer?.handle ?? null);
-    for (const arrow of this.arrows)
-      this.gl.deleteProgram(arrow?.handle ?? null);
-    for (const stroke of this.curvedStrokes)
-      this.gl.deleteProgram(stroke?.handle ?? null);
+    for (const program of [
+      ...this.arrows,
+      ...this.curvedStrokes,
+      ...this.pickArrows,
+      ...this.pickStrokes,
+    ])
+      this.gl.deleteProgram(program?.handle ?? null);
   }
 }

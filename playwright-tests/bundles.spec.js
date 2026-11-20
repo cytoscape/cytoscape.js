@@ -52,6 +52,9 @@ per-transect split (2026-10-20): the bezier spec fails at both ends
 all three transects, and stability stays green.
 */
 
+const backend = () =>
+  test.info().project.name.startsWith('webgl2-') ? 'webgl2' : 'webgpu';
+
 const PARITY_PAGE = 'http://127.0.0.1:3333/playwright-page/parity.html';
 // v3's mouse halos, which the gesture layer passes (MOUSE_PADS)
 const EDGE_PAD = 8;
@@ -94,7 +97,7 @@ const TRANSECTS = [
  */
 const probeBundle = (page, curve, X, step = 2) =>
   page.evaluate(
-    async ({ curve, members, width, pad, X, step }) => {
+    async ({ curve, members, width, pad, X, step, backend, control }) => {
       const els = [
         { data: { id: 'a' }, position: { x: 60, y: 150 } },
         { data: { id: 'b' }, position: { x: 340, y: 150 } },
@@ -127,6 +130,7 @@ const probeBundle = (page, curve, X, step = 2) =>
         pan: { x: 0, y: 0 },
       });
       const cy4 = window.makeV4({
+        renderer: { backend },
         elements: JSON.parse(JSON.stringify(els)),
         style: { nodes: { width: 30, height: 30 }, edges: edgeStyle },
         layout: { name: 'preset', fit: false },
@@ -135,6 +139,14 @@ const probeBundle = (page, curve, X, step = 2) =>
       });
 
       await cy4.ready;
+      if (cy4.stats().backend !== backend)
+        throw new Error(`Expected ${backend}`);
+      if (control && backend === 'webgl2') {
+        const { gl } = cy4.renderer();
+        const depthFunc = gl.depthFunc.bind(gl);
+        gl.depthFunc = (mode) =>
+          depthFunc(mode === gl.LEQUAL ? gl.ALWAYS : mode);
+      }
       // model = rendered coordinates on both sides, whatever a layout did
       for (const cy of [cy3, cy4]) {
         cy.zoom(1);
@@ -191,7 +203,7 @@ const probeBundle = (page, curve, X, step = 2) =>
         const n3 = cy3.renderer().findNearestElement(cx, cyy, true, false);
         const r = cy4._renderer;
 
-        r.picking.invalidateCache();
+        r.picking?.invalidateCache();
 
         const n4 = cy4._decodePick(
           await r.pick(X, y, { edgePadPx: pad, nodePadPx: 2 }),
@@ -209,7 +221,16 @@ const probeBundle = (page, curve, X, step = 2) =>
 
       return probes;
     },
-    { curve, members: MEMBERS, width: WIDTH, pad: EDGE_PAD, X, step },
+    {
+      curve,
+      members: MEMBERS,
+      width: WIDTH,
+      pad: EDGE_PAD,
+      X,
+      step,
+      backend: backend(),
+      control: process.env.WEBGL2_PICK_CONTROL === 'last-draw',
+    },
   );
 
 /** The id a nearest-wins pick with the halo must answer, or undefined
@@ -252,7 +273,10 @@ test.describe('picking in a wide bundle (round 105)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(PARITY_PAGE);
     await page.waitForFunction(() => window.makeV3 != null);
-    test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
+    test.skip(
+      backend() === 'webgpu' && !(await hasAdapter(page)),
+      'no WebGPU adapter available',
+    );
   });
 
   for (const { x: X, where, contested: least } of TRANSECTS) {
@@ -338,7 +362,7 @@ test.describe('picking in a wide bundle (round 105)', () => {
             await new Promise((res) => requestAnimationFrame(res));
             // the pick draws its tile in the next frame, at the view put back
             cy4.panBy({ x: -7, y: 3 });
-            r.picking.invalidateCache();
+            r.picking?.invalidateCache();
 
             const hit = cy4._decodePick(
               await r.pick(x, y, { edgePadPx: 8, nodePadPx: 2 }),

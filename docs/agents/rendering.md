@@ -260,9 +260,7 @@ neighbours to compute the same coverage at even and odd viewport sizes.
 
 The three focused fixture checks passed on Chromium, Firefox and WebKit.
 The two live Chromium pairs differed at zero pixels. Skipping the glyph
-outline phase moved 1,957 pixels (0.6923%). The neutral emphasis scene's
-live pair temporarily uses dim opacity 0.55 to expose its pending
-emphasis pass.
+outline phase moved 1,957 pixels (0.6923%).
 
 ### WebGL2 images and charts
 
@@ -284,3 +282,28 @@ or chart drawing moved 25,596 or 17,592 pixels respectively. All three
 engines passed the drawing, growth, zoom promotion and recovery checks.
 The existing Chromium inventory now has 158 live pairs within the
 common bound, including the compound miniature.
+
+### WebGL2 interaction and remaining scene passes
+
+Both backends use the same annotation instance records, caption layout,
+and viewport cull. WebGL2 draws background annotations under the node
+depth, and foreground annotations after the four graph label streams.
+Its emphasis pass filters the existing flag in each vertex shader. A
+fullscreen blend dims the lower tier before a fresh depth pass for the
+raised tier. The backends share the scale controller. Below native scale,
+WebGL2 renders into a smaller framebuffer and resamples it with the same
+nine-tap Catmull-Rom filter. GPU timing samples are optional and are
+discarded when the extension reports a disjoint clock.
+
+Node picking remains synchronous. The edge lane draws lines and arrows
+into a 64 by 64 `R32UI` tile with distance-ranked depth and a three-buffer
+asynchronous readback ring. Pan, resize and model changes invalidate the
+cached tile. The CPU scans the same cull inputs for `viewportCounts()`.
+
+The 168 existing live visual pairs are now enabled in Chromium. The
+annotation image pair differs by 136 pixels (0.0283%). Chromium's shared
+gesture replay matched hit IDs and parts, joint drag, solo detachment,
+the snapped attachment and final pixels. The nine original bundle hit
+and stability checks passed in Chromium, Firefox and WebKit. A
+last-draw-wins control failed the source-end bezier probe on 60 points.
+Omitting the emphasis veil changed 9,239 pixels (3.2809%).

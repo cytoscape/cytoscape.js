@@ -1,3 +1,4 @@
+import type { FrameView } from './frame-view.mjs';
 import { COL } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
 import type { DataTexture } from './data-texture.mjs';
@@ -21,10 +22,7 @@ const edgeColumns: Record<string, ColumnId> = {
   curveParams: COL.EDGE_CURVE_PARAMS,
 };
 
-interface LabelFrame {
-  panX: number;
-  panY: number;
-  zoomDpr: number;
+interface LabelFrame extends FrameView {
   labelFadePx: number;
   labelMinPx: number;
 }
@@ -89,13 +87,10 @@ export class LabelPipeline {
         gl.useProgram(program.handle);
         gl.uniform1ui(loc('rowMask'), mirror.layout.rowWidth - 1);
         gl.uniform1ui(loc('rowShift'), mirror.layout.rowShift);
-        gl.uniform2f(
-          loc('viewportPx'),
-          gl.drawingBufferWidth,
-          gl.drawingBufferHeight,
-        );
+        gl.uniform2f(loc('viewportPx'), frame.width, frame.height);
         gl.uniform2f(loc('panPx'), frame.panX, frame.panY);
         gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
+        gl.uniform1i(loc('emphasisPass'), frame.emphasisPass);
         gl.uniform1f(loc('labelFadePx'), frame.labelFadePx);
         gl.uniform1f(loc('labelMinPx'), frame.labelMinPx);
 

@@ -1,3 +1,4 @@
+import type { FrameView } from './frame-view.mjs';
 import { COL, GROUP_NODES } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
 import type { RenderStoreView } from '../host.mjs';
@@ -43,10 +44,7 @@ const surfaceTextures = {
   opacities: COL.NODE_OPACITY,
 };
 
-interface NodeFrame {
-  panX: number;
-  panY: number;
-  zoomDpr: number;
+interface NodeFrame extends FrameView {
   hidePx: number;
   nodeLodPx: number;
   imageMinPx: number;
@@ -106,13 +104,10 @@ export class NodePipeline {
     gl.bindVertexArray(this.vao);
     gl.uniform1ui(loc('rowMask'), mirror.layout.rowWidth - 1);
     gl.uniform1ui(loc('rowShift'), mirror.layout.rowShift);
-    gl.uniform2f(
-      loc('viewportPx'),
-      gl.drawingBufferWidth,
-      gl.drawingBufferHeight,
-    );
+    gl.uniform2f(loc('viewportPx'), frame.width, frame.height);
     gl.uniform2f(loc('panPx'), frame.panX, frame.panY);
     gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
+    gl.uniform1i(loc('emphasisPass'), frame.emphasisPass);
     gl.uniform1f(loc('hidePx'), frame.hidePx);
     gl.uniform1f(loc('nodeLodPx'), frame.nodeLodPx);
     gl.uniform1f(loc('imageMinPx'), frame.imageMinPx);

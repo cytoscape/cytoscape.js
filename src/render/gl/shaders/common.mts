@@ -1,4 +1,4 @@
-import { FLAG_ALIVE, FLAG_DRAWN } from '../../../contract.mjs';
+import { FLAG_ALIVE, FLAG_DRAWN, FLAG_EMPHASIZED } from '../../../contract.mjs';
 import { glsl } from '../glsl.mjs';
 
 /** GLSL ES 3.00 header with precision matching the storage columns. */
@@ -26,9 +26,15 @@ uniform vec2 panPx;
 uniform float zoomDpr;
 uniform float hidePx;
 uniform float nodeLodPx;
+uniform int emphasisPass;
 
 const uint SHOWN = ${FLAG_ALIVE | FLAG_DRAWN}u;
 const float NODE_Z = 0.0; // window depth 0.5 in WebGL's [-1, 1] clip interval
+bool shownInTier(uint flags) {
+  return (flags & SHOWN) == SHOWN && (emphasisPass == 0 ||
+    ((flags & ${FLAG_EMPHASIZED}u) != 0u) == (emphasisPass == 2));
+}
+
 
 vec2 modelToPx(vec2 p) {
   return p * zoomDpr + panPx;

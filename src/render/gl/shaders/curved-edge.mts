@@ -103,7 +103,7 @@ void main() {
 
   float along = 0.0;
   float total = 0.0;
-  if (!casing) {
+  if (!casing && !pickMode) {
     vec2 previous = pathPoint(path, 0u);
     for (uint i = 1u; i <= CURVE_STEPS; i++) {
       vec2 q = pathPoint(path, i);
@@ -115,7 +115,7 @@ void main() {
   }
 
   float halfWidth = width * 0.5;
-  float across = corner.y * (halfWidth + 1.0);
+  float across = corner.y * (halfWidth + 1.0 + pickPadPx);
   float depth = ${CURVED_STROKE_DEPTH} - float(instance % ${CURVED_STROKE_DEPTH_SPAN}u) * ${CURVED_STROKE_DEPTH_STEP};
   gl_Position = vec4(pxToClip(modelToPx(p) + normal * across * miter), depth * 2.0 - 1.0, 1.0);
   vAlong = along;

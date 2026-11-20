@@ -204,7 +204,7 @@ void main() {
     edge
       ? `
     uint owner = g.owner & 0x7fffffffu;
-    if ((texelFetch(edgeFlags, address(owner), 0).x & SHOWN) != SHOWN ||
+    if (!shownInTier(texelFetch(edgeFlags, address(owner), 0).x) ||
         (texelFetch(nodeFlags, address(g.ends.x), 0).x & SHOWN) != SHOWN ||
         (texelFetch(nodeFlags, address(g.ends.y), 0).x & SHOWN) != SHOWN) return;
     vec4 frame = edgeLabelAnchor(g, owner);
@@ -218,7 +218,7 @@ void main() {
   `
       : `
     ivec2 at = address(g.owner);
-    if ((texelFetch(nodeFlags, at, 0).x & SHOWN) != SHOWN) return;
+    if (!shownInTier(texelFetch(nodeFlags, at, 0).x)) return;
     float gate = texelFetch(labelGate, at, 0).x;
     if (gate <= 0.0) return;
     fadeBand *= gate;

@@ -3,6 +3,7 @@ import {
   ARROW_SHIFT_TGT_SHOWS_LINE,
   FLAG_CURVED,
   FLAG_CURVED_BOX,
+  FLAG_NO_EVENTS,
   SHAPE_CONCAVE_HULL,
   SHAPE_CONVEX_HULL,
   SHAPE_POLYGON_CUSTOM,
@@ -20,6 +21,8 @@ export const EDGE_INPUTS = glsl`
 uniform float edgeWidthFloor;
 uniform float haystackSlack;
 uniform float curveSlack;
+uniform float pickPadPx;
+uniform bool pickMode;
 uniform usampler2D edgeEndpoints;
 uniform usampler2D edgeWidths;
 uniform usampler2D edgeFlags;
@@ -80,7 +83,9 @@ struct EdgeInput {
 bool readEdge(uint slot, bool curved, out EdgeInput edge) {
   ivec2 at = address(slot);
   uint flag = texelFetch(edgeFlags, at, 0).x;
-  if ((flag & SHOWN) != SHOWN || curved != ((flag & ${FLAG_CURVED}u) != 0u)) return false;
+  if (!shownInTier(flag) || curved != ((flag & ${FLAG_CURVED}u) != 0u)) return false;
+
+  if (pickMode && (flag & ${FLAG_NO_EVENTS}u) != 0u) return false;
 
   edge.ends = texelFetch(edgeEndpoints, at, 0).xy;
   ivec2 a = address(edge.ends.x);
@@ -102,7 +107,7 @@ bool readEdge(uint slot, bool curved, out EdgeInput edge) {
   float chord = length(deviceB - deviceA);
   if (!curved && chord < 1e-4) return false;
   float slack = curved ? curveSlack : haystackSlack;
-  float marginPx = edge.widthPx * 0.5 + 1.0 + slack * zoomDpr;
+  float marginPx = edge.widthPx * 0.5 + 1.0 + pickPadPx + slack * zoomDpr;
   if (curved && (flag & ${FLAG_CURVED_BOX}u) != 0u) {
     vec2 margin = vec2(marginPx + chord);
     return all(greaterThanEqual(max(deviceA, deviceB) + margin, vec2(0.0))) &&

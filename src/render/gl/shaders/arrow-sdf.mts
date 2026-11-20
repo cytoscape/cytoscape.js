@@ -73,7 +73,7 @@ float teeSD(vec2 p, float size, float widthPx, float frontY) {
   return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0)));
 }
 
-float circleSD(vec2 p, float size) {
+float arrowCircleSD(vec2 p, float size) {
   return length(p) - ${ARROW_CIRCLE_TRIANGLE_RADIUS} * size;
 }
 
@@ -83,8 +83,8 @@ float arrowSD(uint shape, vec2 p, float size, float widthPx) {
     case ${ARROW_TEE}u: return teeSD(p, size, widthPx, 0.0);
     case ${ARROW_TRIANGLE_TEE}u:
       return min(triangleTeeSD(p, size), teeSD(p, size, widthPx, -${ARROW_TRIANGLE_TEE_BAR_FRONT} * size));
-    case ${ARROW_CIRCLE_TRIANGLE}u: return min(circleTriangleSD(p, size), circleSD(p, size));
-    case ${ARROW_CIRCLE}u: return circleSD(p, size);
+    case ${ARROW_CIRCLE_TRIANGLE}u: return min(circleTriangleSD(p, size), arrowCircleSD(p, size));
+    case ${ARROW_CIRCLE}u: return arrowCircleSD(p, size);
     default: return 1e6;
   }
 }
@@ -101,7 +101,7 @@ float shadeArrow(uint shape, vec2 p, float size, float widthPx, bool hollow, flo
   }
   if (hollow && shape == ${ARROW_CIRCLE_TRIANGLE}u) {
     return max(arrowCoverage(circleTriangleSD(p, size), true, strokePx),
-      arrowCoverage(circleSD(p, size), true, strokePx));
+      arrowCoverage(arrowCircleSD(p, size), true, strokePx));
   }
   return arrowCoverage(arrowSD(shape, p, size, widthPx), hollow, strokePx);
 }

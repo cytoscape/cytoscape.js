@@ -30,7 +30,7 @@ void main() {
   uint slot = parentPass ? parentSlot : uint(gl_InstanceID);
   ivec2 at = address(slot);
   uint flag = texelFetch(flags, at, 0).x;
-  if ((flag & SHOWN) != SHOWN || (((flag & ${FLAG_PARENT}u) != 0u) != parentPass)) return;
+  if (!shownInTier(flag) || (((flag & ${FLAG_PARENT}u) != 0u) != parentPass)) return;
   uint ref = texelFetch(${reference}, at, 0).x;
   if (ref == 0u) return;
   vec2 extent = texelFetch(sizes, at, 0).xy * 0.5;

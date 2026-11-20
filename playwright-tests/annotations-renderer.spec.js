@@ -1,6 +1,12 @@
 import { test, expect } from './lib/shared-page.mjs';
 const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
+const webgl2Project = () => test.info().project.name.startsWith('webgl2-');
 const setup = async (page, worker = false) => {
+  const backend = webgl2Project() ? 'webgl2' : 'webgpu';
+  test.skip(
+    backend === 'webgl2' && worker,
+    'WebGL2 worker arrives in round 137.9',
+  );
   await page.setViewportSize({ width: 800, height: 600 });
   await page.goto(PAGE);
   const available = await page.evaluate(async () => ({
@@ -10,46 +16,54 @@ const setup = async (page, worker = false) => {
       typeof OffscreenCanvas !== 'undefined' &&
       HTMLCanvasElement.prototype.transferControlToOffscreen != null,
   }));
-  test.skip(!available.adapter, 'no WebGPU adapter available');
+  test.skip(
+    backend === 'webgpu' && !available.adapter,
+    'no WebGPU adapter available',
+  );
   test.skip(worker && !available.workerCanvas, 'no OffscreenCanvas workers');
-  await page.evaluate(async (worker) => {
-    const cy = window.makeCy({
-      renderer: { worker },
-      elements: [
-        { data: { id: 'n' }, position: { x: 150, y: 150 } },
-        { data: { id: 'm' }, position: { x: 400, y: 150 } },
-        { data: { id: 'e', source: 'n', target: 'm' } },
-      ],
-      annotations: [
-        {
-          kind: 'shape',
-          data: { id: 'box' },
-          position: { x: 550, y: 400 },
-          width: 80,
-          height: 40,
-          text: 'box',
-          style: { backgroundColor: '#90c3ff' },
-        },
-        {
-          kind: 'text',
-          data: { id: 'overflow' },
-          position: { x: 120, y: 380 },
-          width: 90,
-          height: 10,
-          text: 'Visible overflow caption belongs to its annotation',
-          style: { fontSize: 22 },
-        },
-      ],
-      zoom: 1,
-      pan: { x: 0, y: 0 },
-    });
-    await cy.ready;
-    await new Promise((r) => {
-      cy.one('render', r);
-      cy.panBy({ x: 1, y: 0 });
-    });
-    cy.panBy({ x: -1, y: 0 });
-  }, worker);
+  await page.evaluate(
+    async ({ backend, worker }) => {
+      const cy = window.makeCy({
+        renderer: { worker, backend },
+        elements: [
+          { data: { id: 'n' }, position: { x: 150, y: 150 } },
+          { data: { id: 'm' }, position: { x: 400, y: 150 } },
+          { data: { id: 'e', source: 'n', target: 'm' } },
+        ],
+        annotations: [
+          {
+            kind: 'shape',
+            data: { id: 'box' },
+            position: { x: 550, y: 400 },
+            width: 80,
+            height: 40,
+            text: 'box',
+            style: { backgroundColor: '#90c3ff' },
+          },
+          {
+            kind: 'text',
+            data: { id: 'overflow' },
+            position: { x: 120, y: 380 },
+            width: 90,
+            height: 10,
+            text: 'Visible overflow caption belongs to its annotation',
+            style: { fontSize: 22 },
+          },
+        ],
+        zoom: 1,
+        pan: { x: 0, y: 0 },
+      });
+      await cy.ready;
+      if (cy.stats().backend !== backend)
+        throw new Error(`Expected ${backend}`);
+      await new Promise((r) => {
+        cy.one('render', r);
+        cy.panBy({ x: 1, y: 0 });
+      });
+      cy.panBy({ x: -1, y: 0 });
+    },
+    { backend, worker },
+  );
 };
 const state = (page) =>
   page.evaluate(() => {
@@ -87,9 +101,7 @@ for (const worker of [false, true])
       await drag(page, { x: 550, y: 400 }, { x: 610, y: 450 });
       expect((await state(page)).position).toEqual({ x: 610, y: 450 });
     });
-    test('every authored kind drags in both tiers, and full exports include offscreen image and caption bounds', async ({
-      page,
-    }) => {
+    test('every authored kind drags in both tiers', async ({ page }) => {
       await setup(page, worker);
       const kinds = ['shape', 'text', 'image', 'line', 'arrow'];
       for (const layer of ['background', 'foreground'])
@@ -128,6 +140,12 @@ for (const worker of [false, true])
             await page.evaluate(() => cy.annotations().position()),
           ).toEqual({ x: 600, y: 450 });
         }
+    });
+    test('full exports include offscreen image and caption bounds', async ({
+      page,
+    }) => {
+      test.skip(webgl2Project(), 'WebGL2 export arrives in round 137.9');
+      await setup(page, worker);
       const exported = await page.evaluate(async () => {
         cy.addAnnotation({
           kind: 'image',
@@ -215,10 +233,13 @@ for (const worker of [false, true])
       await page.mouse.down();
       await page.mouse.move(200, 200);
       await page.evaluate(() => {
+        const pointer = cy._pointer;
+        const pointerId =
+          pointer.annotationDown?.pointerId ?? pointer.down?.pointerId;
         cy.$id('n').remove();
-        cy._pointer.canvas.dispatchEvent(
+        pointer.canvas.dispatchEvent(
           new PointerEvent('pointercancel', {
-            pointerId: 1,
+            pointerId,
             clientX: 200,
             clientY: 200,
             pointerType: 'mouse',
@@ -257,17 +278,18 @@ for (const worker of [false, true])
       await page.mouse.move(150, 150);
       await page.mouse.down();
       await page.mouse.move(220, 230);
-      await page.evaluate(() =>
-        cy._pointer.canvas.dispatchEvent(
+      await page.evaluate(() => {
+        const pointer = cy._pointer;
+        pointer.canvas.dispatchEvent(
           new PointerEvent('pointercancel', {
-            pointerId: 1,
+            pointerId: pointer.annotationDown.pointerId,
             clientX: 220,
             clientY: 230,
             pointerType: 'mouse',
             bubbles: true,
           }),
-        ),
-      );
+        );
+      });
       await page.mouse.up();
       expect((await state(page)).attachment?.targetId).toBe('n');
       expect((await state(page)).position).toEqual({ x: 150, y: 150 });

@@ -56,7 +56,7 @@ void main() {
   uint flag = texelFetch(flags, at, 0).x;
   // Degenerate primitive before fetching any other columns.
   gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-  if ((flag & SHOWN) != SHOWN ||
+  if (!shownInTier(flag) ||
       (!ghost && ((flag & ${FLAG_PARENT}u) != 0u) != parent)) return;
 
   vec4 g = ghost ? texelFetch(ghosts, at, 0) : vec4(0.0, 0.0, 1.0, 1.0);

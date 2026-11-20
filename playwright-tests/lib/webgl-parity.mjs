@@ -140,6 +140,16 @@ async function waitForSceneImages(page, instance) {
 // Add a scene when the families it exercises have been ported and its
 // corresponding broken-port control exceeds the shared bound.
 const readyScenes = new Set([
+  'emphasis-tiers',
+  'feature-emphasis-declutter',
+  'feature-emphasis-declutter-dimOpacity-0',
+  'feature-emphasis-declutter-dimOpacity-1',
+  'feature-emphasis-declutter-labelDeclutter-none',
+  'feature-annotations-arrows',
+  'feature-annotations-background',
+  'feature-annotations-foreground',
+  'feature-annotations-images',
+  'feature-annotations-text',
   'charts-heat-bars',
   'charts-pie-stripes',
   'feature-charts-bars',
@@ -322,7 +332,7 @@ export async function compareExistingScene(
   for (const backend of ['webgpu', 'webgl2']) {
     try {
       await page.evaluate(
-        async ({ source, backend, selector, showEmphasis }) => {
+        async ({ source, backend, selector }) => {
           const reference = window[source];
           const box = reference.container().getBoundingClientRect();
           const mount = document.createElement('div');
@@ -340,12 +350,6 @@ export async function compareExistingScene(
           const graph = reference.json(true);
           // The original dim-opacity: 1 scene is visually neutral.
           // Make its pending emphasis pass observable in the live pair.
-          if (showEmphasis) {
-            graph.style = {
-              ...graph.style,
-              core: { ...graph.style.core, 'dim-opacity': 0.55 },
-            };
-          }
           const emphasis = reference
             .elements()
             .filter((ele) => ele.emphasized())
@@ -378,7 +382,6 @@ export async function compareExistingScene(
           source,
           backend,
           selector,
-          showEmphasis: name === 'feature-emphasis-declutter-dimOpacity-1',
         },
       );
       await waitForSceneImages(page, '__backendParityCy');

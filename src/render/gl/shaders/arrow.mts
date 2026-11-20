@@ -1,3 +1,4 @@
+import { PICK_OUTPUT } from './pick.mjs';
 import {
   ARROW_SHIFT_HOLLOW_SOURCE,
   ARROW_SHIFT_HOLLOW_TARGET,
@@ -72,8 +73,8 @@ void main() {
   float reach = arrowWidthMax * zoomDpr * 0.5;
   float back = max(size * ${ARROW_MAX_BACK}, arrowBackW(shape, edge.widthModel, scaleMax) * zoomDpr) + reach;
   vec2 corner = quadCorner();
-  float lateral = corner.x * (size * ${ARROW_BAR_HALF_WIDTH} + reach + 1.0);
-  float axis = mix(-back - 1.0, size * ${ARROW_MAX_FRONT} + reach + 1.0, (corner.y + 1.0) * 0.5);
+  float lateral = corner.x * (size * ${ARROW_BAR_HALF_WIDTH} + reach + 1.0 + pickPadPx);
+  float axis = mix(-back - 1.0 - pickPadPx, size * ${ARROW_MAX_FRONT} + reach + 1.0 + pickPadPx, (corner.y + 1.0) * 0.5);
 
   vLocal = vec2(lateral, axis);
   vSlot = slot;
@@ -155,7 +156,7 @@ vec4 arrowAxis(uint slot, EdgeInput edge) {
 `;
 
 /** Filled and hollow arrowheads, including the compound SDF parts. */
-export const ARROW_FRAGMENT = glsl`${HEADER}
+export const arrowFragment = (pick = false): string => glsl`${HEADER}
 ${DATA_ADDRESS}
 ${PAINT}
 ${ARROW_GEOMETRY}
@@ -167,7 +168,9 @@ uniform float edgeDim;
 uniform usampler2D arrowColors;
 uniform usampler2D arrowShapes;
 uniform sampler2D arrowWidths;
-out vec4 colorOut;
+
+${pick ? PICK_OUTPUT : 'out vec4 colorOut;'}
+
 
 void main() {
   ivec2 at = address(vSlot);
@@ -178,9 +181,19 @@ void main() {
   vec2 strokes = texelFetch(arrowWidths, at, 0).xy * zoomDpr;
   float stroke = arrowEnd == 1u ? strokes.x : strokes.y;
   float size = arrowSizeW(vWidthModel, scaleOfWord(word)) * zoomDpr;
+  ${
+    pick
+      ? `
+  float distance = arrowSD(shape, vLocal, size, vWidthModel * zoomDpr);
+  if (distance > pickPadPx) discard;
+  writePick(vSlot, max(distance, 0.0));
+  `
+      : `
   float coverage = shadeArrow(shape, vLocal, size, vWidthModel * zoomDpr, hollow, stroke);
   vec4 rgba = unpackColor(texelFetch(arrowColors, at, 0).x);
   float alpha = rgba.a * vAlphaComp * (1.0 - edgeDim) * coverage;
   colorOut = vec4(rgba.rgb * alpha, alpha);
+  `
+  }
 }
 `;

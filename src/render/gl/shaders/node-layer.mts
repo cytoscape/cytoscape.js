@@ -18,7 +18,7 @@ void main() {
   ivec2 at = address(uint(gl_InstanceID));
   uint flag = texelFetch(flags, at, 0).x;
   gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
-  if ((flag & SHOWN) != SHOWN) return;
+  if (!shownInTier(flag)) return;
 
   paint = texelFetch(layers, at, 0);
   if ((paint.x >> 24u) == 0u) return;

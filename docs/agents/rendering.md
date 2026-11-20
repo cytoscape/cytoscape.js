@@ -197,3 +197,32 @@ and the stroke scene differed at 16 pixels (0.0052%). The existing inventory
 now has 55 drawing checks within the common bound.
 Running the midpoint scene with `WEBGL2_STRAIGHT_CONTROL=skip-mid` moved
 14,698 pixels (4.8033%). Firefox and WebKit run the framebuffer assertions.
+
+### Curved line and casing compositing
+
+The curved stroke stream uses a separate depth rank for each casing and
+line when it contains translucent paint. Overlapping quads of one stroke
+share a rank and blend once. Zero-alpha fragments leave the pixel
+available for later parts of the same stroke. The paired draw still
+composites in slot order. Opaque-only streams use the original paint
+path. The decision follows dirty paint and visibility records, with a
+conservative depth path for paint columns owned by GPU mappers or tweens.
+
+The depth band fits four million stroke instances before wrapping. A
+paired draw can spend two instances per edge. At a fold, the first
+covered fragment supplies the antialiased edge coverage. The depth-band
+spec checks the separation from underlays, arrows, overlays, and opaque
+node interiors.
+
+The curved-line and casing regression changes authored opacity at runtime
+and restores the original opaque image. Before the correction the two
+folds darkened 1,863 and 1,560 pixels, respectively. Afterward neither
+region had a pixel darker than one blend. The pinned WebGPU visual and
+v3 parity inventories passed without updating their PNGs.
+
+On the AMD GCN-4 adapter with Chromium at 1280×800, DPR 2 and render
+scale 1, the translucent `gen-25k-curved` benchmark's fit-all device p50
+rose from 14.08 to 18.89 ms and its wall p99 from 16.8 to 33.5 ms. The
+hover-while-panning pick p50 rose from 19.4 to 28.2 ms and p99 from
+20.5 to 38.4 ms. The zoomed-in device p50 rose from 3.78 to 7.88 ms,
+and the far-zoom device p50 moved from 14.90 to 14.08 ms.

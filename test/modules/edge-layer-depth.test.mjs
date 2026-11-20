@@ -41,10 +41,24 @@ describe('edge layer depth bands (round 88.2)', () => {
   const STEP = constant('LAYER_Z_STEP');
   const FRINGE = constant('LAYER_Z_FRINGE');
   const SPAN = constant('LAYER_Z_SPAN');
+  const STROKE = constant('CURVED_STROKE_Z');
+  const STROKE_STEP = constant('CURVED_STROKE_STEP');
+  const STROKE_SPAN = constant('CURVED_STROKE_SPAN');
   const lowest = (base) => base - (SPAN - 1) * STEP;
 
   it('parses every constant it reasons about', () => {
-    for (const v of [NODE_Z, EDGE_Z, UNDER, OVER, STEP, FRINGE, SPAN]) {
+    for (const v of [
+      NODE_Z,
+      EDGE_Z,
+      UNDER,
+      OVER,
+      STEP,
+      FRINGE,
+      SPAN,
+      STROKE,
+      STROKE_STEP,
+      STROKE_SPAN,
+    ]) {
       expect(Number.isFinite(v) && v > 0).to.equal(true);
     }
   });
@@ -61,6 +75,22 @@ describe('edge layer depth bands (round 88.2)', () => {
   it('keeps both bands above NODE_Z', () => {
     expect(lowest(OVER)).to.be.above(NODE_Z);
     expect(lowest(UNDER)).to.be.above(NODE_Z);
+  });
+
+  it('draws curved strokes over underlays and below arrows and overlays', () => {
+    const lastStroke = STROKE - (STROKE_SPAN - 1) * STROKE_STEP;
+    expect(STROKE).to.be.below(lowest(UNDER));
+    expect(lastStroke).to.be.above(EDGE_Z);
+    expect(OVER + FRINGE).to.be.below(EDGE_Z);
+  });
+
+  it('keeps neighboring curved casing and line ranks distinct in depth24', () => {
+    const quantize = (z) => Math.round(z * (2 ** 24 - 1));
+    for (const rank of [0, 1, 100_000, STROKE_SPAN - 2]) {
+      const current = Math.fround(STROKE - rank * STROKE_STEP);
+      const next = Math.fround(STROKE - (rank + 1) * STROKE_STEP);
+      expect(quantize(current) - quantize(next)).to.equal(1);
+    }
   });
 
   it('separates every instance, and its fringe, by more than a depth24 unit', () => {

@@ -44,12 +44,14 @@ const FRAGMENT_COLUMNS: ColumnId[] = [
 
 export class CurvedEdgePipeline {
   private pipeline: GPURenderPipeline;
+  private foldPipeline: () => GPURenderPipeline;
   private pickPipeline: () => GPURenderPipeline;
   /** the layer strokes (round 13 A2), one per layer since round 88 */
   private underlayPipeline: () => GPURenderPipeline;
   private overlayPipeline: () => GPURenderPipeline;
   /** the paired casing-then-line draw (round 124.4) */
   private casedPipeline: () => GPURenderPipeline;
+  private casedFoldPipeline: () => GPURenderPipeline;
   private layerBindLayout: GPUBindGroupLayout;
   /** the cased draw's layout: the fused vertex set plus the paint set */
   private casedBindLayout: GPUBindGroupLayout;
@@ -224,23 +226,29 @@ export class CurvedEdgePipeline {
       bindGroupLayouts: [this.casedBindLayout, visibleLayout],
     });
 
-    this.pipeline = device.createRenderPipeline({
-      label: 'cy-gpu:curved-edge-pipeline',
-      layout,
-      vertex: { module, entryPoint: 'vsCurvedEdge' },
+    const descriptor = (
+      cased: boolean,
+      fold: boolean,
+    ): GPURenderPipelineDescriptor => ({
+      label: `cy-gpu:curved-edge${cased ? '-cased' : ''}${fold ? '-fold' : ''}-pipeline`,
+      layout: cased ? casedLayout : layout,
+      vertex: { module, entryPoint: cased ? 'vsCurvedCased' : 'vsCurvedEdge' },
       fragment: {
         module,
-        entryPoint: 'fsCurvedEdge',
+        entryPoint: `fsCurved${fold ? '' : 'Opaque'}${cased ? 'Cased' : 'Edge'}`,
         targets: [{ format, blend: PREMULTIPLIED_BLEND }],
       },
       primitive: { topology: 'triangle-list' },
-      // early-z against opaque node interiors, like the straight edges
+      // Overlapping quads of one edge share a depth and blend once.
       depthStencil: {
         format: DEPTH_FORMAT,
-        depthWriteEnabled: false,
+        depthWriteEnabled: fold,
         depthCompare: 'less',
       },
     });
+
+    this.pipeline = device.createRenderPipeline(descriptor(false, false));
+    this.foldPipeline = lazyRenderPipeline(device, descriptor(false, true));
 
     this.pickPipeline = lazyRenderPipeline(device, {
       label: 'cy-gpu:curved-edge-pick-pipeline',
@@ -257,8 +265,8 @@ export class CurvedEdgePipeline {
 
     // the layer strokes (round 88.2): capsule steps that overlap at every
     // joint, so the pass *writes* depth — each instance at its own depth
-    // (between EDGE_Z and the clear value, the overlay's band under the
-    // underlay's), and a fragment of the same edge fails 'less' where an
+    // (on either side of the stroke and arrow bands), and a fragment of
+    // the same edge fails 'less' where an
     // earlier quad of it already drew: v3's stroke-once compositing,
     // with separate edges still blending over each other
     const layerPipeline = (label: string, entryPoint: string) =>
@@ -288,22 +296,8 @@ export class CurvedEdgePipeline {
       'vsCurvedOverlay',
     );
 
-    this.casedPipeline = lazyRenderPipeline(device, {
-      label: 'cy-gpu:curved-edge-cased-pipeline',
-      layout: casedLayout,
-      vertex: { module, entryPoint: 'vsCurvedCased' },
-      fragment: {
-        module,
-        entryPoint: 'fsCurvedCased',
-        targets: [{ format, blend: PREMULTIPLIED_BLEND }],
-      },
-      primitive: { topology: 'triangle-list' },
-      depthStencil: {
-        format: DEPTH_FORMAT,
-        depthWriteEnabled: false,
-        depthCompare: 'less',
-      },
-    });
+    this.casedPipeline = lazyRenderPipeline(device, descriptor(true, false));
+    this.casedFoldPipeline = lazyRenderPipeline(device, descriptor(true, true));
 
     this.bindGroups = new Map();
   }
@@ -424,7 +418,13 @@ export class CurvedEdgePipeline {
       return;
     }
 
-    pass.setPipeline(pick ? this.pickPipeline() : this.pipeline);
+    pass.setPipeline(
+      pick
+        ? this.pickPipeline()
+        : mirror.hasTranslucentCurvePaint()
+          ? this.foldPipeline()
+          : this.pipeline,
+    );
     pass.setBindGroup(0, this.ensureBindGroup(device, uniform, mirror));
     pass.setBindGroup(1, cull.visibleBindGroup());
     pass.setIndexBuffer(this.stripIndex, 'uint16');
@@ -456,7 +456,11 @@ export class CurvedEdgePipeline {
       return;
     }
 
-    pass.setPipeline(this.casedPipeline());
+    pass.setPipeline(
+      mirror.hasTranslucentCurvePaint()
+        ? this.casedFoldPipeline()
+        : this.casedPipeline(),
+    );
     pass.setBindGroup(
       0,
       this.ensureBindGroup(device, uniform, mirror, 'cased'),

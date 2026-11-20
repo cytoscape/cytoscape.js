@@ -2013,6 +2013,57 @@ test.describe('WebGPU visual goldens', () => {
     );
   });
 
+  for (const stroke of ['line', 'casing']) {
+    test(`a translucent curved ${stroke} blends once at folds`, async ({
+      page,
+    }) => {
+      test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
+      await useViewport(page, 700, 210);
+      await makeReadyCy(page, {
+        elements: [
+          { data: { id: 'a' }, position: { x: 100, y: 130 } },
+          { data: { id: 'b' }, position: { x: 600, y: 130 } },
+          { data: { id: 'e', source: 'a', target: 'b' } },
+        ],
+        style: {
+          nodes: { width: 7, height: 7, 'background-color': '#337ab7' },
+          edges: {
+            width: 30,
+            'curve-style': 'segments',
+            'segment-distances': '60 -60 60 -60',
+            'segment-weights': '0.39 0.46 0.53 0.60',
+            'line-color': stroke === 'line' ? '#000' : '#fff',
+            ...(stroke === 'casing'
+              ? { 'line-outline-color': '#000', 'line-outline-width': 26 }
+              : {}),
+          },
+        },
+      });
+
+      const opaque = decodePng(await exportPng(page, { bg: '#fff' }));
+      await page.evaluate(() => window.cy.$id('e').style('line-opacity', 0.5));
+      const { width, data } = decodePng(await exportPng(page, { bg: '#fff' }));
+      let body = 0;
+      let tooDark = 0;
+      for (let y = 40; y < 209; y++) {
+        for (let x = 200; x < 450; x++) {
+          const red = data[(y * width + x) * 4];
+          if (red < 126) tooDark++;
+          if (red >= 126 && red <= 130) body++;
+        }
+      }
+      expect(body, `${stroke} at its authored opacity`).toBeGreaterThan(6000);
+      expect(tooDark, `${stroke} fragments blending more than once`).toBe(0);
+
+      await page.evaluate(() => window.cy.$id('e').style('line-opacity', 1));
+      const restored = decodePng(await exportPng(page, { bg: '#fff' }));
+      expect(
+        restored.data.equals(opaque.data),
+        `${stroke} restored to opaque`,
+      ).toBe(true);
+    });
+  }
+
   test('golden: label visuals (outline, background, margins)', async ({
     page,
   }, testInfo) => {

@@ -6,6 +6,16 @@ import {
 import { COMMON, BOUNDARY_WGSL, DASH_WGSL, PICK_OUT_WGSL } from './common.mjs';
 import { CURVE_WGSL, ROUTE_WGSL } from './curve.mjs';
 import { ARROW_GAP_WGSL } from './sdf.mjs';
+import {
+  CURVED_LAYER_DEPTH_FRINGE,
+  CURVED_LAYER_DEPTH_SPAN,
+  CURVED_LAYER_DEPTH_STEP,
+  CURVED_OVERLAY_DEPTH,
+  CURVED_STROKE_DEPTH,
+  CURVED_STROKE_DEPTH_SPAN,
+  CURVED_STROKE_DEPTH_STEP,
+  CURVED_UNDERLAY_DEPTH,
+} from '../edge-depth.mjs';
 
 // Which ends of an *underlay* keep a flat end (round 88.3): v3 strokes
 // the underlay before the heads, then erases each head's footprint out
@@ -589,6 +599,18 @@ struct CurvedVSOut {
 
 @group(1) @binding(0) var<storage, read> visible: array<u32>;
 
+// Closed, binary-aligned depth ranks give each casing and line a distinct
+// depth24 value in painter order. The line, casing and any overlapping
+// quads at one rank share exactly the same depth. The band sits between
+// the curved underlays and the arrow heads.
+const CURVED_STROKE_Z: f32 = ${CURVED_STROKE_DEPTH};
+const CURVED_STROKE_STEP: f32 = ${CURVED_STROKE_DEPTH_STEP};
+const CURVED_STROKE_SPAN: u32 = ${CURVED_STROKE_DEPTH_SPAN}u;
+
+fn curvedStrokeDepth(instance: u32) -> f32 {
+  return CURVED_STROKE_Z - f32(instance % CURVED_STROKE_SPAN) * CURVED_STROKE_STEP;
+}
+
 @vertex
 fn vsCurvedEdge(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> CurvedVSOut {
   var out: CurvedVSOut;
@@ -703,7 +725,7 @@ fn vsCurvedEdge(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32
   // strip by v3's hit halo (edgeThreshold) and is 0 in scene frames
   let s = corner.y * (halfW + frame.pickPadPx + 1.0);
 
-  out.position = vec4f(pxToClip(frame, modelToPx(frame, p) + n * s * miterScale), EDGE_Z, 1.0);
+  out.position = vec4f(pxToClip(frame, modelToPx(frame, p) + n * s * miterScale), curvedStrokeDepth(ii), 1.0);
   out.v = s;
   out.halfWidth = halfW;
   out.alphaComp = alphaComp;
@@ -750,13 +772,25 @@ fn shadeCurved(in: CurvedVSOut) -> vec4f {
   return vec4f(c.rgb * alpha, alpha); // premultiplied
 }
 
-@fragment
-fn fsCurvedEdge(in: CurvedVSOut) -> @location(0) vec4f {
-  return shadeCurved(in);
+fn curvedStrokePixel(color: vec4f) -> vec4f {
+  // Transparent padding must leave the pixel available to the rest of the
+  // stroke, including other dash segments in the same edge.
+  if (color.a <= 0.0) { discard; }
+
+  return color;
 }
 
 @fragment
-fn fsCurvedCased(in: CurvedVSOut) -> @location(0) vec4f {
+fn fsCurvedEdge(in: CurvedVSOut) -> @location(0) vec4f {
+  return curvedStrokePixel(shadeCurved(in));
+}
+
+@fragment
+fn fsCurvedOpaqueEdge(in: CurvedVSOut) -> @location(0) vec4f {
+  return shadeCurved(in);
+}
+
+fn shadeCurvedCased(in: CurvedVSOut) -> vec4f {
   if (in.casing == 1u) {
     let cc = unpack4x8unorm(edgeLayer[in.instance].x);
     let ca = cc.a * (1.0 - smoothstep(in.halfWidth - 0.75, in.halfWidth + 0.75, abs(in.v)));
@@ -765,6 +799,16 @@ fn fsCurvedCased(in: CurvedVSOut) -> @location(0) vec4f {
   }
 
   return shadeCurved(in);
+}
+
+@fragment
+fn fsCurvedCased(in: CurvedVSOut) -> @location(0) vec4f {
+  return curvedStrokePixel(shadeCurvedCased(in));
+}
+
+@fragment
+fn fsCurvedOpaqueCased(in: CurvedVSOut) -> @location(0) vec4f {
+  return shadeCurvedCased(in);
 }
 
 @fragment
@@ -801,20 +845,19 @@ fn fsCurvedEdgePick(in: CurvedVSOut) -> PickOut {
 //   still passes and blends over an earlier one — v3 composites
 //   separate edges separately too.  Zero-coverage fragments discard so
 //   the AA margin never claims a pixel.
-// - Every layer depth sits between EDGE_Z and the clear value, so the
-//   lines and heads drawn after the underlay pass over it, the node
-//   prepass still kills layer fragments under opaque bodies, and the
-//   overlay's band sits under the underlay's so it passes over it.
+// - The layer bands surround the line and heads so that the underlay
+//   draws behind them and the overlay draws in front. The depth prepass
+//   still kills layer fragments under opaque nodes.
 //   LAYER_Z_SPAN instances fit each band at four depth units apiece
 //   (a fringe fragment takes the half step between — see the fragment
 //   stage); a visible list longer than that wraps, and two layer
 //   strokes that many instances apart lose their blend where they
 //   cross.
-const LAYER_Z_UNDERLAY: f32 = 0.999;
-const LAYER_Z_OVERLAY: f32 = 0.94;
-const LAYER_Z_STEP: f32 = 2.3841858e-7; // 2^-22: four depth24 units
-const LAYER_Z_FRINGE: f32 = 1.1920929e-7; // 2^-23: half a step
-const LAYER_Z_SPAN: u32 = 200000u;
+const LAYER_Z_UNDERLAY: f32 = ${CURVED_UNDERLAY_DEPTH};
+const LAYER_Z_OVERLAY: f32 = ${CURVED_OVERLAY_DEPTH};
+const LAYER_Z_STEP: f32 = ${CURVED_LAYER_DEPTH_STEP};
+const LAYER_Z_FRINGE: f32 = ${CURVED_LAYER_DEPTH_FRINGE};
+const LAYER_Z_SPAN: u32 = ${CURVED_LAYER_DEPTH_SPAN}u;
 
 struct CurvedLayerOut {
   @builtin(position) position: vec4f,
@@ -1009,7 +1052,7 @@ fn vsCurvedOverlay(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: 
 // the paired casing draw (124.4) and its line instance share it.
 // withLen walks the polyline for the dash distance and the full
 // length, which only the line instance needs.
-fn curvedVertexFused(slot: u32, ends: vec2u, vi: u32, widthPx: f32, alphaComp: f32, pad: f32, withLen: bool) -> CurvedVSOut {
+fn curvedVertexFused(slot: u32, ends: vec2u, vi: u32, widthPx: f32, alphaComp: f32, pad: f32, withLen: bool, depth: f32) -> CurvedVSOut {
   var out: CurvedVSOut;
   let seg = vi >> 2u;
   let corner = quadCorner(vi & 3u);
@@ -1111,7 +1154,7 @@ fn curvedVertexFused(slot: u32, ends: vec2u, vi: u32, widthPx: f32, alphaComp: f
   let halfW = widthPx * 0.5;
   let s = corner.y * (halfW + pad + 1.0);
 
-  out.position = vec4f(pxToClip(frame, modelToPx(frame, p) + n * s * miterScale), EDGE_Z, 1.0);
+  out.position = vec4f(pxToClip(frame, modelToPx(frame, p) + n * s * miterScale), depth, 1.0);
   out.v = s;
   out.halfWidth = halfW;
   out.alphaComp = alphaComp;
@@ -1140,7 +1183,7 @@ fn vsCurvedCased(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u3
       return out;
     }
 
-    var out = curvedVertexFused(slot, rec.zw, vi, f32(rec.y) / 256.0 * frame.zoomDpr, 1.0, 0.0, false);
+    var out = curvedVertexFused(slot, rec.zw, vi, f32(rec.y) / 256.0 * frame.zoomDpr, 1.0, 0.0, false, curvedStrokeDepth(ii));
 
     out.casing = 1u;
     return out;
@@ -1150,7 +1193,7 @@ fn vsCurvedCased(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u3
   let alphaComp = min(widths[slot].x * frame.zoomDpr / max(frame.edgeWidthFloor, 1e-4), 1.0);
   let rec = edgeLayer[slot];
 
-  return curvedVertexFused(slot, rec.zw, vi, widthPx, alphaComp, frame.pickPadPx, true);
+  return curvedVertexFused(slot, rec.zw, vi, widthPx, alphaComp, frame.pickPadPx, true, curvedStrokeDepth(ii));
 }
 
 // distance from p to the segment a -> b (a point when a == b)

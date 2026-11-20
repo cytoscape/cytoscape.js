@@ -15,6 +15,10 @@ import type {
 } from '../contract.mjs';
 import type { WidestColumn } from '../device-fit.mjs';
 import { BUFFER_USAGE } from '../gpu/webgpu-constants.mjs';
+import {
+  CurveStrokePaint,
+  CURVE_STROKE_PAINT_COLUMNS,
+} from './curve-stroke-paint.mjs';
 
 /*
 GPU storage-buffer mirror of the CPU-canonical columns.
@@ -142,6 +146,7 @@ export class ColumnMirror {
   private destroyed: boolean;
   private gpuOwned: ReadonlySet<ColumnId>;
   private tweenOwned: ReadonlySet<ColumnId>;
+  private readonly curvePaint: CurveStrokePaint;
   /** round 144: per tween-owned column, the slots the kernel writes */
   private tweenMasks: ReadonlyMap<ColumnId, Uint16Array> | null = null;
   /** the four blob buffers (curve 12b, poly 13 C3, image 15.3, chart 23) */
@@ -174,6 +179,7 @@ export class ColumnMirror {
   ) {
     this.device = device;
     this.view = view;
+    this.curvePaint = new CurveStrokePaint(view);
     this.version = 0;
     this.uploadedBytes = 0;
     this.buffers = new Map();
@@ -383,6 +389,12 @@ export class ColumnMirror {
       return;
     }
 
+    this.curvePaint.update(
+      delta,
+      delta.resized[GROUP_EDGES] ||
+        this.view.capacity(GROUP_EDGES) !== this.capacities.edges,
+    );
+
     for (const group of [GROUP_NODES, GROUP_EDGES] as GroupName[]) {
       if (
         delta.resized[group] ||
@@ -483,6 +495,15 @@ export class ColumnMirror {
       );
       this.uploadedBytes += byteLength;
     }
+  }
+
+  /** Whether the current curved stroke stream needs single-blend compositing. */
+  hasTranslucentCurvePaint(): boolean {
+    for (const id of CURVE_STROKE_PAINT_COLUMNS) {
+      if (this.gpuOwned.has(id) || this.tweenOwned.has(id)) return true;
+    }
+
+    return this.curvePaint.translucent();
   }
 
   /** Upload a span's runs of slots no tween entry moves (round 144). */

@@ -1,4 +1,5 @@
 import { wgsl } from '../../gpu/wgsl.mjs';
+import { EDGE_DEPTH } from '../edge-depth.mjs';
 import {
   SHAPE_POLYGON_CUSTOM,
   SHAPE_CONVEX_HULL,
@@ -86,7 +87,7 @@ fn emphasisKeeps(tier: f32, flags: u32) -> bool {
 // under opaque nodes are killed before blending.  A future z-index pass
 // generalizes this to depth = f(z-rank) with more batches.
 const NODE_Z = 0.5;
-const EDGE_Z = 0.9;
+const EDGE_Z = ${EDGE_DEPTH};
 
 fn modelToPx(frame: Frame, p: vec2f) -> vec2f {
   return p * frame.zoomDpr + frame.panPx;

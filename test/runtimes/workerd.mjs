@@ -15,12 +15,13 @@ CI's `ci-workerd` job and by hand.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import workerd from 'workerd';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CONFIG = fileURLToPath(new URL('./workerd.capnp', import.meta.url));
-const BIN = fileURLToPath(
-  new URL('../../node_modules/.bin/workerd', import.meta.url),
-);
+// Use the package's platform resolver. The npm shim can spawn a server of
+// its own, which outlives the shim when the runner terminates it.
+const BIN = workerd.default;
 
 /** A port nothing is listening on. */
 const freePort = () =>

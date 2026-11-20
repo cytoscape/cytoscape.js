@@ -1993,6 +1993,7 @@ test.describe('WebGPU renderer', () => {
           container: box(),
           elements: [{ data: { id: 'a' } }],
           style: { nodes: { 'background-color': color } },
+          renderer: { backend: 'webgpu' },
         });
 
         await cy.ready;

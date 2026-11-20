@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { decodePng } from './lib/image-diff.mjs';
-import { captureBackend, compareBackends } from './lib/webgl-parity.mjs';
+import {
+  captureBackend,
+  compareBackends,
+  mountBackend,
+} from './lib/webgl-parity.mjs';
 
 const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
 const node = (id, x, y, data = {}) => ({
@@ -186,23 +190,70 @@ async function captureNodes(page, scene, testInfo) {
       return false;
     }
   });
-  const gl = await captureBackend(page, scene, 'webgl2');
-  const status = await page.evaluate(() => ({
-    backend: window.cy.stats().backend,
-    error: window.cy.renderer().gl.getError(),
-  }));
-  expect(status).toEqual({ backend: 'webgl2', error: 0 });
   if (gpuAvailable) {
+    const gl = await captureBackend(page, scene, 'webgl2');
+    const error = await page.evaluate(() => window.cy.renderer().gl.getError());
+    expect(error).toBe(0);
     const gpu = await captureBackend(page, scene, 'webgpu');
     const result = await compareBackends(gl, gpu, testInfo);
     console.log(`[node parity] ${testInfo.title}: ${result.mismatched} px`);
-  } else {
-    testInfo.annotations.push({
-      type: 'coverage gap',
-      description: 'WebGPU unavailable; WebGL2 pixel checks still ran',
-    });
+    return decodePng(gl);
   }
-  return decodePng(gl);
+
+  testInfo.annotations.push({
+    type: 'coverage gap',
+    description: 'WebGPU unavailable; WebGL2 framebuffer checks still ran',
+  });
+  await mountBackend(page, scene, 'webgl2');
+  return decodePng(await readWebglFrame(page));
+}
+
+// Read before the swap clears the default framebuffer. In WebKit the
+// headless screenshot compositor can capture a previous blank frame.
+async function readWebglFrame(page) {
+  return await page.evaluate(async () => {
+    const cy = window.cy;
+    const renderer = cy.renderer();
+    const { gl, canvas } = renderer;
+    return await new Promise((resolve, reject) => {
+      cy.one('render', () => {
+        const w = gl.drawingBufferWidth;
+        const h = gl.drawingBufferHeight;
+        const source = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR) {
+          reject(new Error(`WebGL2 framebuffer read returned ${error}`));
+          return;
+        }
+
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let y = 0; y < height; y++) {
+          // Sample the CSS-pixel centres from the bottom-up drawing buffer.
+          const row = (h - 1 - Math.floor(((y + 0.5) * h) / height)) * w;
+          for (let x = 0; x < width; x++) {
+            const from = (row + Math.floor(((x + 0.5) * w) / width)) * 4;
+            const to = (y * width + x) * 4;
+            const white = 255 - source[from + 3];
+            data[to] = source[from] + white;
+            data[to + 1] = source[from + 1] + white;
+            data[to + 2] = source[from + 2] + white;
+            data[to + 3] = 255;
+          }
+        }
+        const out = document.createElement('canvas');
+        out.width = width;
+        out.height = height;
+        out
+          .getContext('2d')
+          .putImageData(new ImageData(data, width, height), 0, 0);
+        resolve(out.toDataURL());
+      });
+      renderer.requestRender();
+    });
+  });
 }
 
 test.beforeEach(async ({ page }) => {

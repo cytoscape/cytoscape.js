@@ -82,9 +82,8 @@ async function settleFrame(page, instance) {
   }, instance);
 }
 
-/** Draw the same graph fixture on a requested backend and capture its container. */
-export async function captureBackend(page, options, backend) {
-  const cyBox = page.locator('#cytoscape');
+/** Mount the graph fixture on the requested backend and verify its identity. */
+export async function mountBackend(page, options, backend) {
   await page.evaluate(
     async ({ options, backend }) => {
       await document.fonts.load('12px "Open Sans"');
@@ -106,8 +105,15 @@ export async function captureBackend(page, options, backend) {
     },
     { options, backend },
   );
+}
+
+/** Draw the same graph fixture on a requested backend and capture its container. */
+export async function captureBackend(page, options, backend) {
+  await mountBackend(page, options, backend);
   await settleFrame(page, 'cy');
-  return await cyBox.screenshot({ animations: 'disabled', scale: 'css' });
+  return await page
+    .locator('#cytoscape')
+    .screenshot({ animations: 'disabled', scale: 'css' });
 }
 
 // Add a scene when the families it exercises have been ported and its

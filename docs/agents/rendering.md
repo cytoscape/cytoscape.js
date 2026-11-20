@@ -166,3 +166,9 @@ On the Chromium hardware pair, all 22 enabled node and gesture-chrome
 fixtures met the unchanged bound. The largest mismatch was 12 pixels
 (0.0100%). Omitting the underlay moved 2,800 pixels (1.0167%) in the
 focused decorations fixture.
+
+The standalone WebGL2 checks read the default framebuffer inside
+`render` on browsers without WebGPU. The headless WebKit screenshot
+occasionally returned a blank surface. The framebuffer checks passed
+eight repetitions of all five scenarios. Chromium's paired comparisons
+continue to capture the displayed canvas.

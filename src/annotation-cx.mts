@@ -251,7 +251,13 @@ export function annotationsFromCx(
       for (const end of ['start', 'end'] as const) {
         const a = d.attachments?.[end];
         const target = a == null ? undefined : byId.get(a.targetId);
-        if (target != null) d[end] = { ...target.position! };
+        if (target?.position == null) continue;
+        const prefix = end === 'start' ? 'source' : 'target';
+        const point = d[end]!;
+        d[end] = {
+          x: d.foreign?.[prefix + 'X'] == null ? target.position.x : point.x,
+          y: d.foreign?.[prefix + 'Y'] == null ? target.position.y : point.y,
+        };
       }
   return parsed.map(({ d }) => d);
 }
@@ -287,7 +293,8 @@ export function annotationsToCx(
     // Preserve those as foreign, while replacing the fields this kind reads.
     for (const key of d.kind === 'line' || d.kind === 'arrow'
       ? ['lineColor', 'lineThickness', 'targetSize']
-      : BOX_STYLE_FIELDS) delete fields[key];
+      : BOX_STYLE_FIELDS)
+      delete fields[key];
     if (d.kind === 'image') delete fields.opacity;
     if (hasFill) delete fields.fillOpacity;
     const zoom = numeric(fields, 'zoom', 1);

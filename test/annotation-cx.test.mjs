@@ -101,6 +101,17 @@ describe('Desktop CX annotations', () => {
     expect(line.json().bends).to.deep.equal([{ x: 50, y: 50 }]);
     expect(line.attachment('end').targetId).to.equal('target');
   });
+  it('preserves explicit arrow fallback coordinates and fills missing Desktop coordinates from the referenced annotation', () => {
+    const [arrow] = annotationsFromCx([
+      'type=x.ArrowAnnotation|uuid=arrow|sourceAnnotation=box|targetAnnotation=box|sourceX=17|sourceY=19|targetY=23',
+      'type=x.ShapeAnnotation|uuid=box|x=100|y=200|width=20|height=10',
+    ]);
+    expect(arrow.start).to.deep.equal({ x: 17, y: 19 });
+    expect(arrow.end).to.deep.equal({ x: 110, y: 23 });
+    const [round] = annotationsFromCx(annotationsToCx([arrow]));
+    expect(round.start).to.deep.equal(arrow.start);
+    expect(round.end).to.deep.equal(arrow.end);
+  });
   it('honors verified Desktop image URL and opacity fields, and preserves unsupported custom/group containers', () => {
     const warnings = [];
     const warn = console.warn;

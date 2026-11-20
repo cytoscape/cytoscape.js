@@ -43,7 +43,11 @@ const noteText = new Map(
 function pathsIn(md) {
   const out = new Set();
 
-  for (const [, span] of md.matchAll(/`([^`\n]+)`/g)) {
+  // A branch name can contain a slash. Match the explicit prose label so an
+  // unlabelled occurrence of the same name still has to resolve as a path.
+  const spans = /(\bGit branch(?:[ \t]+|[ \t]*\r?\n[ \t]*))?`([^`\n]+)`/g;
+  for (const [, branch, span] of md.matchAll(spans)) {
+    if (branch != null) continue;
     const path = span.trim().replace(/[,.;:]$/, '');
 
     if (!/^[a-zA-Z0-9._-]+\//.test(path) && !/^[A-Z_]+\.md$/.test(path)) {
@@ -136,6 +140,15 @@ describe('the agent docs', () => {
     );
 
     expect([...linked].filter((f) => !notes.includes(f))).to.eql([]);
+  });
+
+  it('distinguishes a named Git branch from an ordinary path', () => {
+    expect(pathsIn('On the Git branch\n`example/branch`.')).to.eql([]);
+    expect(pathsIn('On the Git branch `example/branch`.')).to.eql([]);
+    expect(pathsIn('Read `example/branch` and `docs/agents/typo.md`.')).to.eql([
+      'example/branch',
+      'docs/agents/typo.md',
+    ]);
   });
 
   it('names only paths that resolve', () => {

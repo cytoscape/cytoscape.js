@@ -201,7 +201,7 @@ export const UNREACHABLE = {
   // Round 36.4 classified the browser-only tier. User-reachable
   // cases have Playwright specs. The remaining invariants here cannot
   // be reached through public input.
-  'src/render/column-mirror.mts:296':
+  'src/render/column-mirror.mts:302':
     'column spec/group mismatch — an internal invariant; every caller ' +
     'passes a ColumnId the mirror was built from, and no public input ' +
     'chooses the id',

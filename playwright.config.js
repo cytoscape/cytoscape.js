@@ -135,8 +135,8 @@ export default defineConfig({
   },
 
   projects: [
-    // Chromium's live scene pairs gate in CI. Firefox and WebKit remain
-    // available for the focused native tests through WEBGL2_MATRIX.
+    // Chromium's live scene pairs and Firefox's model and native checks
+    // gate in CI. WEBGL2_MATRIX also enables the focused local projects.
     ...(process.env.WEBGL2_MATRIX || process.env.WEBGL2_SCENES
       ? [
           ['chromium', devices['Desktop Chrome']],
@@ -144,6 +144,11 @@ export default defineConfig({
           ['webkit', devices['Desktop Safari']],
         ].map(([engine, device]) => ({
           name: `webgl2-${engine}`,
+          // A live pair initializes both backends and settles their rasters.
+          timeout:
+            engine === 'chromium' && process.env.WEBGL2_SCENES
+              ? 60_000
+              : undefined,
           testMatch: [
             /webgl2-(foundation|parity|nodes|straight|curves|labels|images|interaction|export|limits)\.spec\.js/,
             /(annotations-renderer|bundles|gestures|soak)\.spec\.js/,

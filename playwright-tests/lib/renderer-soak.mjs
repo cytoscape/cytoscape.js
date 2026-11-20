@@ -90,6 +90,19 @@ export async function soakInPage(o) {
 
   await cy.ready;
 
+  // Let the atlas reach its larger tier before sampling. A slow frame
+  // can let the debounced zoom promotion fire during churn, adding
+  // exactly 3 MiB of live storage unrelated to the leak control.
+  const viewport = { zoom: cy.zoom(), pan: cy.pan() };
+  cy.zoom(8);
+  const atlasDeadline = performance.now() + 30_000;
+  while (cy.renderer().stats().glyphAtlasTier < 2) {
+    if (performance.now() >= atlasDeadline)
+      throw new Error('The label atlas did not reach its higher raster tier');
+    await frame();
+  }
+  cy.viewport(viewport);
+
   const samples = [];
   let next = N;
   const sample = async (cycle) => {

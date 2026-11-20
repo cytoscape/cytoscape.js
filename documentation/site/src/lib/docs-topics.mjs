@@ -677,6 +677,8 @@ const groupHomes = {
   'Core/Graph manipulation': 'core/graph-manipulation/mutation',
   'Core/Collections': 'core/accessing-elements',
   'Core/Emphasis': 'core/emphasis',
+  'Core/Annotations': 'core/annotations',
+  'Annotations/General': 'core/annotations',
   'Core/Events': 'core/events',
   'Core/Viewport': 'core/viewport/bounds',
   'Core/Animation (viewport)': 'core/viewport/bounds',
@@ -718,6 +720,11 @@ const groupHomes = {
   'Event/What happened': 'events/object/payload',
   'Event/Controlling propagation': 'events/object/propagation',
 };
+topic(
+  'core/annotations',
+  'Authored annotations',
+  'Keep explanatory graphics separate from graph elements, with live attachments and two paint tiers.',
+);
 const memberHomes = {};
 function assign(prefix, names, home) {
   for (const name of names.split(' ')) {
@@ -733,6 +740,7 @@ assign(
   'core/exports/data',
 );
 assign('cytoscape', 'CancelledError GpuUnfitError', 'getting-started/errors');
+assign('cytoscape', 'annotationsFromCx annotationsToCx', 'core/annotations');
 assign('cy', 'load', 'core/graph-manipulation/loading');
 assign('cy', 'animate animation animated stop', 'core/animation');
 assign('cy', 'pick nodeAt viewportCounts', 'core/viewport/picking');
@@ -839,6 +847,7 @@ export const proseHomes = {
   'recipes/attach-and-remove-a-delegated-listener': 'recipes',
   'recipes/save-graph-data-and-recreate-a-core': 'recipes',
   core: 'core',
+  'core/authored-annotations': 'core/annotations',
   'core/construction-and-readiness': 'core/lifecycle',
   'core/loading-mutation-and-batching': 'core/graph-manipulation/mutation',
   'core/progressive-loading': 'core/graph-manipulation/loading',

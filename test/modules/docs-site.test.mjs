@@ -457,7 +457,7 @@ describe('the documentation site model', () => {
 
     expect(availability.title).to.equal('Feature availability');
     expect(text).to.contain('A node can have at most one compound parent');
-    expect(text).to.contain('There is no separate annotation collection');
+    expect(text).to.contain('Core annotations now provide separate shapes');
     expect(text).to.contain('Persistent edge bundles are not supported');
     expect(text).to.contain(
       'Completion does not include a constraint assessment report',
@@ -652,6 +652,6 @@ describe('distinct call forms', () => {
       'eles.removeScratch()',
       'eles.removeScratch(namespace)',
     ]);
-    expect(calls('cy.fit')).to.eql(['cy.fit(eles?, padding?)']);
+    expect(calls('cy.fit')).to.eql(['cy.fit(eles?, padding?, options?)']);
   });
 });

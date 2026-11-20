@@ -37,6 +37,8 @@ export const PUBLIC_API = [
   'src/headless-gpu.mts',
   'src/core.mts',
   'src/collection.mts',
+  'src/annotations.mts',
+  'src/annotation-cx.mts',
   // Round 90: `src/viewport.mts` left this list — nothing hands a consumer
   // a Viewport (`cy._viewport` is internal), every member duplicates cy's
   // own viewport surface under another spelling, and the class is stripped

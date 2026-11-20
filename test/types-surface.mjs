@@ -25,6 +25,23 @@ import ts from 'typescript-compiler-api';
 
 /** The v4 public type surface, as exported from `cytoscape`. */
 const EXPECTED_EXPORTS = new Set([
+  'AnnotationLayer', // authored annotations
+  'AnnotationPoint', // authored annotations
+  'AnnotationTargetPoint', // authored annotations
+  'AnnotationAttachment', // authored annotations
+  'AnnotationStyleValue', // authored annotations
+  'AnnotationStyle', // authored annotations
+  'AnnotationStylesheet', // authored annotations
+  'AnnotationBase', // authored annotations
+  'AnnotationDefinition', // authored annotations
+  'AnnotationPatch', // authored annotations
+  'AnnotationQuery', // authored annotations
+  'AnnotationResize', // authored annotations
+  'AnnotationCollection', // authored annotations
+  'AnnotationPredicate', // authored annotations
+  'annotationsFromCx', // authored annotations
+  'annotationsToCx', // authored annotations
+
   'BoxSelectionMode', // round 39.1
   'CytoscapeOptions',
   'HeadlessOptions', // round 131
@@ -112,6 +129,8 @@ const EXPECTED_EXPORTS = new Set([
 
 /** Statics hung off the factory function (the UMD-friendly shape). */
 const EXPECTED_STATICS = [
+  'annotationsFromCx',
+  'annotationsToCx',
   'toColumnarElements',
   'serializeElements',
   'deserializeElements',

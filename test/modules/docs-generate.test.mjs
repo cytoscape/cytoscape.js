@@ -174,6 +174,8 @@ describe('docs generator: factoryStatics', () => {
     expect([...statics].sort()).to.deep.equal([
       'CancelledError', // round 128: the cancellation class, for instanceof
       'GpuUnfitError', // round 138: the device-fit class, for instanceof
+      'annotationsFromCx',
+      'annotationsToCx',
       'deserializeElements',
       'serializeElements',
       'toColumnarElements',
@@ -209,7 +211,7 @@ describe('typed documentation contracts', () => {
     );
     if (process.env.DOCS_CONTRACT_CONTROL === 'missing-type')
       delete members[0].formats[0].args[0].type;
-    expect(members).to.have.lengthOf(352);
+    expect(members).to.have.lengthOf(395);
     for (const member of members)
       for (const format of member.formats) {
         expect(format.returnType, member.name)

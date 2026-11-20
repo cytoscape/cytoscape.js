@@ -12,9 +12,16 @@ memberships as edges. They do not create additional compound parents.
 
 ## Annotations and editing
 
-Use node labels and compound nodes to describe parts of a graph. There is no
-separate annotation collection for leaders, background regions, dividers or
-legends. Build editing controls and legends in your application.
+Core annotations now provide separate shapes, captions, images and lines/arrows
+with two structural tiers, selection, body dragging and live attachments.
+See [Authored annotations](core.md#authored-annotations). Box-shaped annotations
+have plain rectangular geometry. Handle editors, in-place label editors,
+viewport anchors and multi-target enclosures remain later work.
+
+Rendering uses the instance's one global label face. Desktop font family/style
+fields survive CX round trips as foreign properties. Custom Desktop paths are
+preserved without drawing. Group containers remain inert and members remain
+individual annotations. Rotation and gradients remain later work.
 
 <span id="rendering-and-style-proposals"></span>
 

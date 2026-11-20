@@ -21,7 +21,8 @@ update a v3 application and which behaviour to re-check after porting.
 7. [Constructor options](#constructor-options)
 8. [Layouts and extensions](#layouts-and-extensions)
 9. [Worth adopting once you have ported](#worth-adopting-once-you-have-ported)
-10. [Not ported](#not-ported)
+10. [Authored annotations](#authored-annotations)
+11. [Not ported](#not-ported)
 
 ---
 
@@ -785,6 +786,39 @@ instances are not emitters.
 
 ---
 
+## Authored annotations
+
+v3 had no core annotations. Applications can now keep explanatory shapes, text,
+images and lines/arrows in `annotations`, add them with `cy.addAnnotation()`, and
+read the separate `cy.annotations()` collection. Annotation metadata lives in
+`data()`, while geometry, content and built-in kind have dedicated accessors.
+Whole-row data writes accept existing IDs for nodes, edges and annotations.
+Changing the ID throws. Matching edge endpoints and node parents are also
+accepted. Use `move()` to change those relationships.
+
+```js
+const note = cy.addAnnotation({
+  kind: 'shape',
+  data: { id: 'release-note', status: 'draft' },
+  position: { x: 80, y: 120 },
+  width: 160,
+  height: 40,
+  text: 'Release notes',
+});
+note.data({ ...note.data(), status: 'published' });
+
+const desktopValues = cytoscape.annotationsToCx(cy.annotations().jsons());
+const reopened = cytoscape({
+  annotations: cytoscape.annotationsFromCx(desktopValues),
+});
+console.log(reopened.annotations().data('status')); // published
+```
+
+The v4 documentation covers live attachments, drag snapping, bounds and saved
+metadata. [Authored annotations](documentation/md/core.md#authored-annotations)
+
+---
+
 ## Not ported
 
 These v3 APIs are unavailable or have different replacements:
@@ -822,13 +856,3 @@ Also unavailable:
 
 See the [v4 documentation](documentation/md/intro.md) for task guides and the
 complete API reference.
-
-### Authored annotations
-
-v3 had no core annotations. Applications can now keep explanatory shapes, text,
-images and lines/arrows in `annotations`, add them with `cy.addAnnotation()`, and
-read the separate `cy.annotations()` collection. Annotation metadata lives in
-`data()`, while geometry, content and built-in kind have dedicated accessors.
-Existing IDs in whole-row data writes are accepted for nodes, edges and annotations;
-changed identities still throw. Matching edge endpoints and node parents are
-also accepted, and changes still use `move()`.

@@ -121,6 +121,29 @@ type AnnotationResize = {
   h: number;
 });
 //#endregion
+//#region src/annotation-cx.d.mts
+/** Parse Cytoscape Desktop CX __Annotations strings, sorting each canvas by descending z.
+ * Unsupported custom geometry and group containers survive in foreign fields;
+ * group members remain individual authored objects. Imported fonts retain their
+ * Desktop spelling in foreign, while rendering uses the instance's global face.
+ * @param records — the __Annotations network attribute's list of key=value strings
+ * @returns authored declarations suitable for options.annotations
+ * @throws for missing/unknown types, malformed fields, numeric geometry or extension metadata
+ * @example
+ * console.log(cytoscape.annotationsFromCx([]).length); // 0
+ */
+declare function annotationsFromCx(records: readonly string[]): AnnotationDefinition[];
+/** Serialize authored declarations into Desktop's two canvases and synthesized z order.
+ * Foreign keys and authored metadata/live links are preserved; cyjs-prefixed
+ * extension values are percent-encoded JSON that Desktop treats as foreign.
+ * @param annotations — saved declarations (use cy.annotations().jsons())
+ * @returns the __Annotations network attribute's list of strings
+ * @throws for metadata that cannot round-trip or raw fields containing CX's pipe separator
+ * @example
+ * console.log(cytoscape.annotationsToCx([]).length); // 0
+ */
+declare function annotationsToCx(annotations: readonly AnnotationDefinition[]): string[];
+//#endregion
 //#region src/image-registry.d.mts
 /** What a decoder yields: an opaque raster handle plus its dimensions.
  * `data` is an ImageBitmap in the browser; tests pass anything. */
@@ -8962,7 +8985,10 @@ declare class Event<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * console.log(event.cy === cy); // true
    */
   cy?: Core<NodeData, EdgeData>;
-  /** Hit part on an authored annotation event. */
+  /** Hit part on an authored annotation event.
+   * @example
+   * console.log(event.annotationPart); // undefined
+   */
   annotationPart?: 'body' | 'label';
   /**
    * model-space position, on pointer-derived events
@@ -9169,18 +9195,6 @@ declare class Emitter<TContext = unknown, TQualifier = unknown> {
   private emitOne;
 }
 //#endregion
-//#region src/store/annotation-table.d.mts
-/** CPU-owned record. Handles retain this identity, never a reusable slot. */
-interface AnnotationRecord {
-  definition: AnnotationDefinition;
-  alive: boolean;
-  selected: boolean;
-  active: boolean;
-  generation: number;
-  imageId?: number;
-  imageUrl?: string;
-}
-//#endregion
 //#region src/annotation-geometry.d.mts
 /** An axis-aligned model-space box. */
 interface AnnotationBounds {
@@ -9197,103 +9211,417 @@ interface AnnotationBounds {
 type AnnotationPredicate = (annotation: AnnotationCollection, index: number) => boolean;
 /** Separate ordered collection of authored annotations, with first-item reads and atomic bulk writes. */
 declare class AnnotationCollection implements Iterable<AnnotationCollection> {
-  readonly _cy: Core;
-  readonly _rows: AnnotationRecord[];
   [index: number]: AnnotationCollection;
-  /** Number of identities, including terminally removed handles in a retained collection. */
+  /** Number of identities, including terminally removed handles in a retained collection.
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.length); // 1
+   */
   readonly length: number;
   /** Iterate one annotation at a time. @returns an iterator */
   [Symbol.iterator](): Iterator<AnnotationCollection>;
-  /** Apply a callback in paint order. @param callback — receives handle and index @returns this collection */
+  /** Apply a callback in paint order.
+   * @param callback — receives handle and index
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * let count = 0;
+   * annotations.forEach(() => count++);
+   * console.log(count); // 1
+   */
   forEach(callback: (annotation: AnnotationCollection, index: number) => void): this;
-  /** Materialize callback results. @param callback — receives handle and index @returns mapped values */
+  /** Materialize callback results.
+   * @param callback — receives handle and index
+   * @returns mapped values
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.map(a => a.id())); // ["note"]
+   */
   map<T>(callback: (annotation: AnnotationCollection, index: number) => T): T[];
-  /** The first handle or an empty collection. @returns a collection */
+  /** The first handle or an empty collection.
+   * @returns a collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.first().id()); // 'note'
+   */
   first(): AnnotationCollection;
-  /** Whether this collection contains no identities. @returns true when empty */
+  /** Whether this collection contains no identities.
+   * @returns true when empty
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.empty()); // false
+   */
   empty(): boolean;
-  /** Immutable identity, retained after removal. @returns the first ID or undefined */
+  /** Immutable identity, retained after removal.
+   * @returns the first ID or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.id()); // 'note'
+   */
   id(): string | undefined;
-  /** Built-in kind; metadata named kind is independent. @returns first built-in kind or undefined */
+  /** Built-in kind; metadata named kind is independent.
+   * @returns first built-in kind or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.kind()); // 'shape'
+   */
   kind(): AnnotationDefinition['kind'] | undefined;
-  /** First structural paint tier. @returns the layer or undefined */
+  /** First structural paint tier.
+   * @returns the layer or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.layer()); // 'foreground'
+   */
   layer(): 'background' | 'foreground' | undefined;
-  /** Whether the first identity is terminally removed. @returns true for removed or empty */
+  /** Whether the first identity is terminally removed.
+   * @returns true for removed or empty
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.removed()); // false
+   */
   removed(): boolean;
-  /** Filter by predicate or structured kind, layer, state and metadata query. @param query — filter, preserving order @returns matching identities @throws for unknown query keys */
+  /** Filter by predicate or structured kind, layer, state and metadata query.
+   * @param query — filter, preserving order
+   * @returns matching identities
+   * @throws for unknown query keys
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.filter({ kind: 'shape' }).length); // 1
+   */
   filter(query: AnnotationPredicate | AnnotationQuery): AnnotationCollection;
-  /** Read application metadata plus immutable id. @returns a shallow snapshot or undefined */
+  /** Read application metadata plus immutable id.
+   * @returns a shallow snapshot or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.data().id); // 'note'
+   */
   data(): Record<string, unknown> | undefined;
-  /** Read one application field. @param key — field name @returns value or undefined */
+  /** Read one application field.
+   * @param key — field name
+   * @returns value or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.data('id')); // 'note'
+   */
   data(key: string): unknown;
-  /** Replace one application field on every live identity. @param key — field name @param value — undefined removes a field @returns this collection @throws for a changed identity */
+  /** Replace one application field on every live identity.
+   * @param key — field name
+   * @param value — undefined removes a field
+   * @returns this collection
+   * @throws for a changed identity
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.data('score', 9);
+   * console.log(annotations.data('score')); // 9
+   */
   data(key: string, value: unknown): this;
-  /** Merge application fields once per annotation, suppressing unchanged values by identity. @param patch — fields to replace @returns this collection @throws for changed identities, before any writes */
+  /** Merge application fields once per annotation, suppressing unchanged values by identity.
+   * @param patch — fields to replace
+   * @returns this collection
+   * @throws for changed identities, before any writes
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.data({ score: 9 });
+   * console.log(annotations.data('score')); // 9
+   */
   data(patch: Record<string, unknown>): this;
-  /** Clear application fields while preserving identity. @param names — optional whitespace-separated keys @returns this collection @throws when explicitly removing id */
+  /** Clear application fields while preserving identity.
+   * @param names — optional whitespace-separated keys
+   * @returns this collection
+   * @throws when explicitly removing id
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.data('score', 9);
+   * annotations.removeData('score');
+   * annotations.removeData();
+   * console.log(annotations.data('score')); // undefined
+   */
   removeData(names?: string): this;
-  /** Read the resolved center in model pixels. @returns first position or undefined */
+  /** Read the resolved center in model pixels.
+   * @returns first position or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.position({ x: 20, y: 10 });
+   * console.log(annotations.position().x); // 20
+   */
   position(): Position | undefined;
-  /** Move every unlocked annotation, detaching its live attachment. @param position — model center @returns this collection @throws for invalid geometry before mutation */
+  /** Move every unlocked annotation, detaching its live attachment.
+   * @param position — model center
+   * @returns this collection
+   * @throws for invalid geometry before mutation
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.position({ x: 20, y: 10 });
+   * console.log(annotations.position().x); // 20
+   */
   position(position: Position): this;
-  /** Authored width, unaffected by text wrapping. @returns first width or undefined */
+  /** Authored width, unaffected by text wrapping.
+   * @returns first width or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.width()); // 40
+   */
   width(): number | undefined;
-  /** Authored height, unaffected by text wrapping. @returns first height or undefined */
+  /** Authored height, unaffected by text wrapping.
+   * @returns first height or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.height()); // 20
+   */
   height(): number | undefined;
-  /** Read authored caption text. @returns first text or undefined */
+  /** Read authored caption text.
+   * @returns first text or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.text('new caption');
+   * console.log(annotations.text()); // 'new caption'
+   */
   text(): string | undefined;
-  /** Replace authored text on text-bearing annotations. @param text — displayed caption @returns this collection @throws on kinds with no authored text */
+  /** Replace authored text on text-bearing annotations.
+   * @param text — displayed caption
+   * @returns this collection
+   * @throws on kinds with no authored text
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.text('new caption');
+   * console.log(annotations.text()); // 'new caption'
+   */
   text(text: string): this;
-  /** Read the first image resource URL. @returns URL or undefined */
+  /** Read the first image resource URL.
+   * @returns URL or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'image' });
+   * annotations.image('image.png');
+   * console.log(annotations.image()); // 'image.png'
+   */
   image(): string | undefined;
-  /** Replace the image resource independently of metadata. @param image — resource URL @returns this collection @throws on non-image kinds */
+  /** Replace the image resource independently of metadata.
+   * @param image — resource URL
+   * @returns this collection
+   * @throws on non-image kinds
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'image' });
+   * annotations.image('image.png');
+   * console.log(annotations.image()); // 'image.png'
+   */
   image(image: string): this;
-  /** Read a caption or line-end attachment. @param end — start/end for lines and arrows @returns a copied attachment or undefined */
+  /** Read a caption or line-end attachment.
+   * @param end — start/end for lines and arrows
+   * @returns a copied attachment or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.attachment({ targetId: 'a', targetPoint: 'center', ownPoint: 'center' });
+   * console.log(annotations.attachment().targetId); // 'a'
+   * const arrow = cy.addAnnotation({ kind: 'arrow' });
+   * arrow.attachment('start');
+   */
   attachment(end?: 'start' | 'end'): AnnotationAttachment | undefined;
-  /** Replace caption attachment. @param attachment — validated live link @returns this collection @throws for invalid targets, points or cycles, leaving prior links intact */
+  /** Replace caption attachment.
+   * @param attachment — validated live link
+   * @returns this collection
+   * @throws for invalid targets, points or cycles, leaving prior links intact
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.attachment({ targetId: 'a', targetPoint: 'center', ownPoint: 'center' });
+   * console.log(annotations.attachment().targetId); // 'a'
+   */
   attachment(attachment: AnnotationAttachment): this;
-  /** Replace one line-end attachment. @param end — endpoint @param attachment — validated live link @returns this collection @throws for invalid links */
+  /** Replace one line-end attachment.
+   * @param end — endpoint
+   * @param attachment — validated live link
+   * @returns this collection
+   * @throws for invalid links
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * const arrow = cy.addAnnotation({ kind: 'arrow' });
+   * arrow.attachment('start', { targetId: 'a', targetPoint: 'center', ownPoint: 'center' });
+   * console.log(arrow.attachment('start').targetId); // 'a'
+   */
   attachment(end: 'start' | 'end', attachment: AnnotationAttachment): this;
-  /** Release a caption or line end at its last resolved position. @param end — start/end, or omit to release all links @returns this collection */
+  /** Release a caption or line end at its last resolved position.
+   * @param end — start/end, or omit to release all links
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.attachment({ targetId: 'a', targetPoint: 'center', ownPoint: 'center' });
+   * annotations.detach();
+   * const arrow = cy.addAnnotation({ kind: 'arrow' });
+   * arrow.detach('start');
+   * console.log(annotations.attachment()); // undefined
+   */
   detach(end?: 'start' | 'end'): this;
-  /** Validate all authored changes and attachments before replacing anything. @param patch — immutable kind/identity cannot change @returns this collection @throws for invalid updates or removed handles */
+  /** Validate all authored changes and attachments before replacing anything.
+   * @param patch — immutable kind/identity cannot change
+   * @returns this collection
+   * @throws for invalid updates or removed handles
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.update({ text: 'updated' });
+   * console.log(annotations.text()); // 'updated'
+   */
   update(patch: AnnotationPatch): this;
-  /** Resize by corners or top-left/dimensions; line bends scale, stroke and head size stay fixed. @param box — non-negative model rectangle @returns this collection @throws before any mutation for invalid rectangles */
+  /** Resize by corners or top-left/dimensions; line bends scale, stroke and head size stay fixed.
+   * @param box — non-negative model rectangle
+   * @returns this collection
+   * @throws before any mutation for invalid rectangles
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.resize({ x1: 0, y1: 0, w: 80, h: 40 });
+   * console.log(annotations.width()); // 80
+   */
   resize(box: AnnotationResize): this;
-  /** Read first authored bypasses. @returns a copy or undefined */
+  /** Read first authored bypasses.
+   * @returns a copy or undefined
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.style({ backgroundColor: '#ff0000' });
+   * console.log(annotations.style()['background-color']); // '#ff0000'
+   */
   style(): AnnotationStyle | undefined;
-  /** Merge constants/state-conditionals into every object's bypasses. @param style — applicable properties @returns this collection @throws for unsupported style names or values */
+  /** Merge constants/state-conditionals into every object's bypasses.
+   * @param style — applicable properties
+   * @returns this collection
+   * @throws for unsupported style names or values
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.style({ backgroundColor: '#ff0000' });
+   * console.log(annotations.style()['background-color']); // '#ff0000'
+   */
   style(style: AnnotationStyle): this;
-  /** First selection state, local to this view. @returns selected state */
+  /** First selection state, local to this view.
+   * @returns selected state
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.selected()); // false
+   */
   selected(): boolean;
-  /** First selection permission. @returns selectable state */
+  /** First selection permission.
+   * @returns selectable state
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.selectable()); // true
+   */
   selectable(): boolean;
-  /** First lock state, including the instance gate. @returns locked state */
+  /** First lock state, including the instance gate.
+   * @returns locked state
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.locked()); // false
+   */
   locked(): boolean;
-  /** First body-drag permission. @returns grabbable state */
+  /** First body-drag permission.
+   * @returns grabbable state
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.grabbable()); // true
+   */
   grabbable(): boolean;
-  /** Select every eligible annotation; application bulk selection remains explicit. @returns this collection */
+  /** Select every eligible annotation; application bulk selection remains explicit.
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.select();
+   * console.log(annotations.selected()); // true
+   */
   select(): this;
-  /** Clear selection. @returns this collection */
+  /** Clear selection.
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.select().unselect();
+   * console.log(annotations.selected()); // false
+   */
   unselect(): this;
-  /** Lock authored geometry. @returns this collection */
+  /** Lock authored geometry.
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.lock();
+   * console.log(annotations.locked()); // true
+   */
   lock(): this;
-  /** Unlock authored geometry. @returns this collection */
+  /** Unlock authored geometry.
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.lock().unlock();
+   * console.log(annotations.locked()); // false
+   */
   unlock(): this;
-  /** Remove every identity and detach followers at their current positions. @returns this collection */
+  /** Remove every identity and detach followers at their current positions.
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * annotations.remove();
+   * console.log(annotations.removed()); // true
+   */
   remove(): this;
-  /** Visible bounds, including wrapped overflow, stroke and arrow heads. @param options — omit captions with includeLabels:false @returns union, or an empty box */
+  /** Visible bounds, including wrapped overflow, stroke and arrow heads.
+   * @param options — omit captions with includeLabels:false
+   * @returns union, or an empty box
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.boundingBox({ includeLabels: false }).w); // 40
+   * annotations.boundingBox();
+   */
   boundingBox(options?: {
     includeLabels?: boolean;
   }): AnnotationBounds;
-  /** Save first authored declaration and resolved fallback, excluding per-view selection. @returns deep JSON snapshot or undefined @throws with annotation ID/key for metadata that cannot round-trip */
+  /** Save first authored declaration and resolved fallback, excluding per-view selection.
+   * @returns deep JSON snapshot or undefined
+   * @throws with annotation ID/key for metadata that cannot round-trip
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.json().data.id); // 'note'
+   */
   json(): AnnotationDefinition | undefined;
-  /** Save all live annotations in collection order. @returns independent JSON declarations @throws for unsavable metadata */
+  /** Save all live annotations in collection order.
+   * @returns independent JSON declarations
+   * @throws for unsavable metadata
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * console.log(annotations.jsons().length); // 1
+   */
   jsons(): AnnotationDefinition[];
-  /** Listen only to these identities, through the shared core emitter. @param events — space-separated names @param callback — handler @returns this collection */
+  /** Listen only to these identities, through the shared core emitter.
+   * @param events — space-separated names
+   * @param callback — handler
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * let count = 0;
+   * annotations.on('data', () => count++);
+   * annotations.data('score', 9);
+   * console.log(count); // 1
+   */
   on(events: string, callback: EventHandler): this;
-  /** Remove annotation-qualified handlers. @param events — optional names @param callback — optional handler @returns this collection */
+  /** Remove annotation-qualified handlers.
+   * @param events — optional names
+   * @param callback — optional handler
+   * @returns this collection
+   * @example
+   * const annotations = cy.addAnnotation({ kind: 'shape', data: { id: 'note' }, text: 'caption', width: 40, height: 20 });
+   * let count = 0;
+   * const handler = () => count++;
+   * annotations.on('data', handler).off('data', handler);
+   * annotations.off('data');
+   * annotations.off();
+   * annotations.data('score', 9);
+   * console.log(count); // 0
+   */
   off(events?: string, callback?: EventHandler): this;
+}
+//#endregion
+//#region src/store/annotation-table.d.mts
+/** CPU-owned record. Handles retain this identity, never a reusable slot. */
+interface AnnotationRecord {
+  definition: AnnotationDefinition;
+  alive: boolean;
+  selected: boolean;
+  active: boolean;
+  generation: number;
+  imageId?: number;
+  imageUrl?: string;
 }
 //#endregion
 //#region src/events.d.mts
@@ -11404,12 +11732,15 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    *
    * @param eles — the elements to fit; omit for the whole graph
    * @param padding — rendered-space padding around the box
+   * @param options — set includeAnnotations false to fit graph elements alone
    * @returns this core, for chaining
    * @example
    * cy.fit(cy.nodes(), 20);
    * console.log(cy.zoom() > 0); // true
    */
-  fit(eles?: Collection, padding?: number): this;
+  fit(eles?: Collection, padding?: number, options?: {
+    includeAnnotations?: boolean;
+  }): this;
   /**
    * Pan so the given elements are centred, leaving the zoom alone.
    * Bounds include labels, as in `fit()`.
@@ -12972,6 +13303,8 @@ declare namespace cytoscape {
   export { deserializeElements };
   export { CancelledError };
   export { GpuUnfitError };
+  export { annotationsFromCx };
+  export { annotationsToCx };
 }
 //#endregion
-export { type AlgoRun, type AnnotationAttachment, type AnnotationBase, type AnnotationCollection, type AnnotationDefinition, type AnnotationLayer, type AnnotationPatch, type AnnotationPoint, type AnnotationPredicate, type AnnotationQuery, type AnnotationResize, type AnnotationStyle, type AnnotationStyleValue, type AnnotationStylesheet, type AnnotationTargetPoint, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, cytoscape as default };
+export { type AlgoRun, type AnnotationAttachment, type AnnotationBase, type AnnotationCollection, type AnnotationDefinition, type AnnotationLayer, type AnnotationPatch, type AnnotationPoint, type AnnotationPredicate, type AnnotationQuery, type AnnotationResize, type AnnotationStyle, type AnnotationStyleValue, type AnnotationStylesheet, type AnnotationTargetPoint, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, annotationsFromCx, annotationsToCx, cytoscape as default };

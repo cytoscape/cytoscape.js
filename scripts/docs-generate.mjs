@@ -56,6 +56,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const NAMESPACES = {
   Core: 'cy',
   Collection: 'eles',
+  AnnotationCollection: 'annotations',
   // Round 90: `ani` documents the handle a caller actually holds.  The
   // `Animation` class is machinery (every member @internal since round 90)
   // and left the shipped declaration with the demotion; the impl class
@@ -503,6 +504,7 @@ const TITLES = {
   cytoscape: 'The cytoscape factory',
   cy: 'Core',
   eles: 'Collection',
+  annotations: 'Annotations',
   ani: 'Animation',
   layout: 'Layout',
   ctx: 'Layout context',

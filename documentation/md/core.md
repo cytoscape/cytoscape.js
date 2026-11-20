@@ -131,8 +131,8 @@ edges. IDs share the graph's namespace and live in immutable `data.id`.
 Annotation metadata is independent of built-in kind, authored geometry and
 content. Use `kind()`, `position()`, `resize()`, `text()` and `image()` for those
 properties, and `data()` for application values. A complete data row can include
-its existing ID; changing it throws. Matching node/edge structural fields are
-also accepted in complete data rows; use `move()` to change topology.
+its existing ID. Changing the ID throws. Complete node and edge data rows also
+accept matching structural fields. Use `move()` to change topology.
 
 Metadata writes compare primitives and reference identity, without deep equality.
 A changed row emits one `data` event after applying all fields. Use replacement
@@ -142,14 +142,34 @@ naming the annotation and key. `removeData()` preserves identity.
 
 Attachments use `{ targetId, targetPoint, ownPoint, offset? }`. Node and
 annotation geometry has nine points (`top-left` through `bottom-right`, with
-`center`); edges expose `source`, `midpoint`, and `target`. Offsets use model
+`center`). Edges expose `source`, `midpoint`, and `target`. Offsets use model
 pixels. Use `attachment(object)` for a caption, `attachment('start', object)`
 or `attachment('end', object)` for a line end, and `detach()` to preserve its
 resolved position while releasing a link. Acyclic chains follow layout/moves.
-Removing a target detaches followers; adding its ID later never reattaches.
+Removing a target detaches followers. Adding its ID later leaves them detached.
 
 JSON and the experimental binary annotations section preserve metadata, authored
 geometry, content, paint order and live links. Missing imported targets warn and
 load detached at the saved fallback. Selection stays local to each view, including
-following clones. Text wraps to authored width with visible overflow; its visible
-bounds count in whole-graph fit, while authored geometry/anchors remain fixed.
+following clones. Text wraps to authored width and can overflow its box. The
+visible caption counts in whole-graph fit and raster exports. Authored geometry
+and anchor points stay fixed.
+
+Body drags keep an attachment while its target moves with the selected group. A
+solo drag detaches after the tap movement threshold, shows nearby valid anchors,
+and rechecks on release. `annotationSnapDistance` sets the per-instance CSS-pixel
+radius (a number or `{ desktop, touch }`, with defaults of 4 and 8). Invalid drop targets
+leave a free annotation at the drop position. Cancel restores the authored state.
+Events identify the owner, and `annotationPart` distinguishes body from caption.
+
+`cy.boundingBox()` includes annotations by default. Use
+`cy.boundingBox({ includeAnnotations: false })` or
+`cy.fit(undefined, 20, { includeAnnotations: false })` for graph elements alone.
+Graph collection bounds remain scoped to the elements in that collection.
+
+`cytoscape.annotationsFromCx(strings)` imports Desktop's `__Annotations` values.
+`cytoscape.annotationsToCx(cy.annotations().jsons())` exports them. ESM also
+exports the two helpers by name. Unknown Desktop keys survive in `foreign`.
+cyjs-prefixed percent-encoded JSON fields preserve application metadata and live
+links. Raw pipes in authored Desktop field values fail explicitly because the
+Desktop dialect uses that character as its separator.

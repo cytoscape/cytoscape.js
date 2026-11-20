@@ -1,0 +1,64 @@
+{
+  "golden": "feature-annotations-images",
+  "pixels": 480000,
+  "pairs": {
+    "nodes/background-color": {
+      "moved": 8346,
+      "elements": 3
+    },
+    "nodes/border-color": {
+      "moved": 728,
+      "elements": 3
+    },
+    "nodes/border-width": {
+      "moved": 947,
+      "elements": 3
+    },
+    "nodes/color": {
+      "moved": 1361,
+      "elements": 3
+    },
+    "nodes/font-family": {
+      "moved": 1977,
+      "elements": 3,
+      "via": "sheet"
+    },
+    "nodes/font-size": {
+      "moved": 1694,
+      "elements": 3
+    },
+    "nodes/height": {
+      "moved": 4107,
+      "elements": 3
+    },
+    "nodes/label": {
+      "moved": 1364,
+      "elements": 3
+    },
+    "nodes/shape": {
+      "moved": 2813,
+      "elements": 3
+    },
+    "nodes/text-valign": {
+      "moved": 2718,
+      "elements": 3
+    },
+    "nodes/width": {
+      "moved": 5832,
+      "elements": 3
+    },
+    "edges/line-color": {
+      "moved": 558,
+      "elements": 1
+    },
+    "edges/target-arrow-color": {
+      "moved": 60,
+      "elements": 1
+    },
+    "edges/target-arrow-shape": {
+      "moved": 200,
+      "elements": 1
+    }
+  },
+  "keywords": []
+}

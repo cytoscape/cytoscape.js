@@ -134,11 +134,11 @@ for (const worker of [false, true])
         });
         cy.addAnnotation({
           kind: 'text',
-          position: { x: 900, y: 750 },
+          position: { x: 900, y: 880 },
           width: 70,
           height: 5,
           text: 'overflow caption extends the raster bounds',
-          style: { fontSize: 30 },
+          style: { fontSize: 30, color: '#6c22a7' },
         });
         const bounds = cy.boundingBox(),
           graph = cy.boundingBox({ includeAnnotations: false });
@@ -150,8 +150,9 @@ for (const worker of [false, true])
         const ctx = canvas.getContext('2d');
         ctx.drawImage(image, 0, 0);
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        let red = 0;
-        for (let i = 0; i < pixels.length; i += 4)
+        let red = 0,
+          purple = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
           if (
             pixels[i] > 200 &&
             pixels[i + 1] < 50 &&
@@ -159,14 +160,31 @@ for (const worker of [false, true])
             pixels[i + 3] > 200
           )
             red++;
-        return { bounds, graph, width: image.width, height: image.height, red };
+          if (
+            pixels[i] > 90 &&
+            pixels[i] < 130 &&
+            pixels[i + 1] < 60 &&
+            pixels[i + 2] > 140 &&
+            pixels[i + 3] > 200
+          )
+            purple++;
+        }
+        return {
+          bounds,
+          graph,
+          width: image.width,
+          height: image.height,
+          red,
+          purple,
+        };
       });
       expect(exported.bounds.x2).toBeGreaterThan(1100);
-      expect(exported.bounds.y2).toBeGreaterThan(800);
+      expect(exported.bounds.y2).toBeGreaterThan(900);
       expect(exported.graph.x2).toBeLessThan(500);
       expect(exported.width).toBeGreaterThan(900);
       expect(exported.height).toBeGreaterThan(600);
       expect(exported.red).toBeGreaterThan(1000);
+      expect(exported.purple).toBeGreaterThan(100);
     });
     test('box selection includes annotations, and cancel after target removal cannot restore the link', async ({
       page,

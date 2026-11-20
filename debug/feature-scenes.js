@@ -601,6 +601,21 @@
         'Node fill and size, edge width and color resolve from data; the slider changes the mapped value.',
       views: [{ id: 'scales', label: 'Continuous and case mappers' }],
     },
+    {
+      id: 'annotations',
+      label: 'Authored annotations',
+      purpose:
+        'Inspect two structural paint tiers, wrapped captions, independent lines/arrows and pooled images.',
+      expected:
+        'Background graphics sit below nodes and edges; foreground graphics cover labels. Captions overflow fixed geometry and drag with their owner.',
+      views: [
+        { id: 'background', label: 'Translucent background' },
+        { id: 'foreground', label: 'Foreground over labels' },
+        { id: 'text', label: 'Wrapped overflowing caption' },
+        { id: 'arrows', label: 'Bent arrow and dashed line' },
+        { id: 'images', label: 'Pooled image clipped at the viewport edge' },
+      ],
+    },
   ];
 
   const goldenCases = catalog.flatMap((family) =>
@@ -971,6 +986,132 @@
     },
   ];
 
+  const authoredAnnotations = (view) => {
+    const elements = {
+      nodes: [
+        node('left', -140, 0),
+        node('middle', 0, 0),
+        node('right', 140, 0),
+      ],
+      edges: [edge('lr', 'left', 'right')],
+    };
+    const annotations =
+      view === 'background'
+        ? [
+            {
+              kind: 'shape',
+              data: { id: 'background-note' },
+              position: { x: 0, y: 0 },
+              width: 440,
+              height: 150,
+              layer: 'background',
+              text: 'Background',
+              style: {
+                backgroundColor: '#ed6767',
+                backgroundOpacity: 0.42,
+                borderColor: '#9a2536',
+                borderWidth: 3,
+                fontSize: 24,
+              },
+            },
+          ]
+        : view === 'foreground'
+          ? [
+              {
+                kind: 'shape',
+                data: { id: 'foreground-note' },
+                position: { x: 0, y: 0 },
+                width: 250,
+                height: 130,
+                shape: 'ellipse',
+                text: 'Foreground',
+                style: {
+                  backgroundColor: '#527ee8',
+                  backgroundOpacity: 0.58,
+                  borderWidth: 3,
+                  fontSize: 24,
+                },
+              },
+            ]
+          : view === 'text'
+            ? [
+                {
+                  kind: 'text',
+                  data: { id: 'standalone-caption' },
+                  position: { x: 0, y: -92 },
+                  width: 180,
+                  height: 42,
+                  text: 'Standalone caption',
+                  style: { fontSize: 24 },
+                },
+                {
+                  kind: 'shape',
+                  data: { id: 'wrapped-note' },
+                  position: { x: 0, y: 120 },
+                  width: 180,
+                  height: 22,
+                  text: 'A wrapped caption visibly overflows its fixed authored box',
+                  style: {
+                    backgroundColor: '#faf0c0',
+                    borderWidth: 2,
+                    fontSize: 24,
+                    color: '#54216c',
+                  },
+                },
+              ]
+            : view === 'arrows'
+              ? [
+                  {
+                    kind: 'line',
+                    data: { id: 'line-note' },
+                    start: { x: -230, y: -95 },
+                    end: { x: 230, y: -95 },
+                    style: {
+                      lineColor: '#3d4351',
+                      lineStyle: 'dashed',
+                      width: 4,
+                    },
+                  },
+                  {
+                    kind: 'arrow',
+                    data: { id: 'arrow-note' },
+                    start: { x: -200, y: 110 },
+                    end: { x: 210, y: 110 },
+                    bends: [{ x: 0, y: 180 }],
+                    style: { lineColor: '#087a47', width: 5, arrowScale: 2 },
+                  },
+                ]
+              : [
+                  {
+                    kind: 'image',
+                    data: { id: 'image-note' },
+                    position: { x: 430, y: 125 },
+                    width: 130,
+                    height: 100,
+                    image: image('#c54e8c'),
+                    style: { opacity: 0.75 },
+                  },
+                ];
+    return {
+      elements,
+      style: baseStyle({
+        nodes: {
+          'font-size': 24,
+          'font-family': 'Open Sans',
+          'background-color': '#f5d279',
+        },
+      }),
+      coverage: coverage(),
+      notes: [],
+      options: {
+        layout: { name: 'preset', fit: false },
+        annotations,
+        zoom: 1,
+        pan: { x: 400, y: 270 },
+      },
+    };
+  };
+
   const builder = (id, view) => {
     switch (id) {
       case 'paint':
@@ -1008,6 +1149,8 @@
         )
           return labels(view);
         break;
+      case 'annotations':
+        return authoredAnnotations(view);
       case 'images':
         if (view === 'layers') return images();
         break;
@@ -1973,6 +2116,13 @@
         root.appendChild(fullReadout);
         readout();
       }
+    }
+
+    if (sceneId === 'annotations' && cy != null) {
+      button('Toggle annotations', () => {
+        const hidden = cy.annotations().first().json()?.visible === false;
+        cy.annotations().update({ visible: hidden });
+      });
     }
 
     if (sceneId === 'mappers' && cy != null) {

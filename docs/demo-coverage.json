@@ -548,6 +548,51 @@
       "source": "feature scene"
     },
     {
+      "id": "feature-annotations-background",
+      "route": "debug/index.html?network=features&scene=annotations&view=background",
+      "label": "Authored annotations: Translucent background",
+      "family": "annotations",
+      "stateId": null,
+      "params": {},
+      "source": "feature scene"
+    },
+    {
+      "id": "feature-annotations-foreground",
+      "route": "debug/index.html?network=features&scene=annotations&view=foreground",
+      "label": "Authored annotations: Foreground over labels",
+      "family": "annotations",
+      "stateId": null,
+      "params": {},
+      "source": "feature scene"
+    },
+    {
+      "id": "feature-annotations-text",
+      "route": "debug/index.html?network=features&scene=annotations&view=text",
+      "label": "Authored annotations: Wrapped overflowing caption",
+      "family": "annotations",
+      "stateId": null,
+      "params": {},
+      "source": "feature scene"
+    },
+    {
+      "id": "feature-annotations-arrows",
+      "route": "debug/index.html?network=features&scene=annotations&view=arrows",
+      "label": "Authored annotations: Bent arrow and dashed line",
+      "family": "annotations",
+      "stateId": null,
+      "params": {},
+      "source": "feature scene"
+    },
+    {
+      "id": "feature-annotations-images",
+      "route": "debug/index.html?network=features&scene=annotations&view=images",
+      "label": "Authored annotations: Pooled image clipped at the viewport edge",
+      "family": "annotations",
+      "stateId": null,
+      "params": {},
+      "source": "feature scene"
+    },
+    {
       "id": "node-types",
       "route": "debug/index.html?network=node-types",
       "label": "Node types (v3 demo)",
@@ -818,6 +863,11 @@
   "runnableRoutes": [
     "debug/index.html?network=edge-arrows",
     "debug/index.html?network=edge-types",
+    "debug/index.html?network=features&scene=annotations&view=arrows",
+    "debug/index.html?network=features&scene=annotations&view=background",
+    "debug/index.html?network=features&scene=annotations&view=foreground",
+    "debug/index.html?network=features&scene=annotations&view=images",
+    "debug/index.html?network=features&scene=annotations&view=text",
     "debug/index.html?network=features&scene=arrows&view=scalars",
     "debug/index.html?network=features&scene=arrows&view=shapes",
     "debug/index.html?network=features&scene=charts&view=bars",
@@ -2926,20 +2976,20 @@
           "moved": 569
         },
         {
-          "golden": "feature-arrows-scalars",
+          "golden": "feature-annotations-arrows",
           "values": [
             "rgb(23,36,50)"
           ],
           "valueCount": 1,
-          "moved": 1251
+          "moved": 1361
         },
         {
-          "golden": "feature-arrows-shapes",
+          "golden": "feature-annotations-background",
           "values": [
             "rgb(23,36,50)"
           ],
           "valueCount": 1,
-          "moved": 19880
+          "moved": 1361
         }
       ]
     },
@@ -3099,20 +3149,20 @@
           "moved": 901
         },
         {
-          "golden": "feature-arrows-scalars",
+          "golden": "feature-annotations-arrows",
           "values": [
-            "12"
+            "24"
           ],
           "valueCount": 1,
-          "moved": 2668
+          "moved": 1694
         },
         {
-          "golden": "feature-arrows-shapes",
+          "golden": "feature-annotations-background",
           "values": [
-            "14"
+            "24"
           ],
           "valueCount": 1,
-          "moved": 35309
+          "moved": 1694
         }
       ]
     },
@@ -3515,24 +3565,24 @@
           "moved": 585
         },
         {
-          "golden": "feature-arrows-scalars",
+          "golden": "feature-annotations-arrows",
           "values": [
-            "line 1px",
-            "line 4px",
-            "line 8px"
+            "left",
+            "middle",
+            "right"
           ],
           "valueCount": 3,
-          "moved": 1252
+          "moved": 1364
         },
         {
-          "golden": "feature-arrows-shapes",
+          "golden": "feature-annotations-background",
           "values": [
-            "mid-source\nchevron",
-            "mid-source\ncircle",
-            "mid-source\ncircle-triangle"
+            "left",
+            "middle",
+            "right"
           ],
-          "valueCount": 33,
-          "moved": 20113
+          "valueCount": 3,
+          "moved": 1364
         }
       ]
     },
@@ -5267,20 +5317,20 @@
           "moved": 1293
         },
         {
-          "golden": "feature-arrows-scalars",
+          "golden": "feature-annotations-arrows",
           "values": [
             "center"
           ],
           "valueCount": 1,
-          "moved": 2489
+          "moved": 2718
         },
         {
-          "golden": "feature-charts-bars",
+          "golden": "feature-annotations-background",
           "values": [
             "center"
           ],
           "valueCount": 1,
-          "moved": 11722
+          "moved": 2718
         }
       ]
     },
@@ -15366,12 +15416,12 @@
           "targets": []
         },
         {
-          "golden": "feature-arrows-scalars",
+          "golden": "feature-annotations-arrows",
           "readback": true,
           "targets": []
         },
         {
-          "golden": "feature-charts-bars",
+          "golden": "feature-annotations-background",
           "readback": true,
           "targets": []
         }

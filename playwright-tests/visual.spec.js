@@ -4539,6 +4539,23 @@ test.describe('WebGPU visual goldens', () => {
         elements: scene.elements,
         style: scene.style,
       });
+      if (
+        sceneCase.familyId === 'annotations' &&
+        process.env.ANNOTATION_CONTROL
+      ) {
+        await page.evaluate((mode) => {
+          if (mode === 'disable')
+            window.cy._renderer.annotationPipeline.draw = () => {};
+          else {
+            const first = window.cy.annotations().first();
+            first.update({
+              layer:
+                first.layer() === 'background' ? 'foreground' : 'background',
+            });
+          }
+          window.cy._renderer.requestRender();
+        }, process.env.ANNOTATION_CONTROL);
+      }
       await page.evaluate(
         ({ name, style, elements }) => {
           // Preserve the uncompiled authored declarations for strict keyword
@@ -4635,6 +4652,20 @@ test.describe('WebGPU visual goldens', () => {
       }
       await waitFrames(page, 3);
       await expectGraphFits(page, name);
+      if (name === 'feature-annotations-images') {
+        const { left, right, width } = await page.evaluate(() => {
+          const { x1, x2 } = window.cy.annotations().boundingBox();
+          const { x } = window.cy.pan();
+          const zoom = window.cy.zoom();
+          return {
+            left: x1 * zoom + x,
+            right: x2 * zoom + x,
+            width: window.cy.width(),
+          };
+        });
+        expect(left).toBeLessThan(width);
+        expect(right).toBeGreaterThan(width);
+      }
 
       const uri = await exportPng(page, { bg: '#ffffff' });
 

@@ -1,0 +1,63 @@
+{
+  "golden": "feature-annotations-images",
+  "elements": {
+    "nodes": 3,
+    "parents": 0,
+    "edges": 1
+  },
+  "nodes": {
+    "background-color": [
+      "rgb(245,210,121)"
+    ],
+    "border-color": [
+      "rgb(83,103,122)"
+    ],
+    "border-width": [
+      "1"
+    ],
+    "color": [
+      "rgb(23,36,50)"
+    ],
+    "font-family": [
+      "Open Sans"
+    ],
+    "font-size": [
+      "24"
+    ],
+    "height": [
+      "46"
+    ],
+    "label": [
+      "left",
+      "middle",
+      "right"
+    ],
+    "shape": [
+      "round-rectangle"
+    ],
+    "text-valign": [
+      "center"
+    ],
+    "width": [
+      "66"
+    ]
+  },
+  "parents": {},
+  "edges": {
+    "line-color": [
+      "rgb(83,103,122)"
+    ],
+    "target-arrow-color": [
+      "rgb(153,153,153)"
+    ],
+    "target-arrow-shape": [
+      "triangle"
+    ]
+  },
+  "core": {},
+  "featureCoverage": {
+    "properties": [],
+    "keywords": [],
+    "exceptions": []
+  }
+}

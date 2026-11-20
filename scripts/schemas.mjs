@@ -188,6 +188,16 @@ export function* fixtureDocuments(networks = [...debugNetworks()]) {
           featureCase.params,
         );
         const sceneElements = scene.elements;
+        for (const [index, annotation] of (
+          scene.options?.annotations ?? []
+        ).entries()) {
+          for (const layer of ['background', 'foreground'])
+            yield {
+              file: 'annotation.schema.json',
+              what: `features/${featureCase.name}: annotation ${index} ${layer}`,
+              doc: { ...annotation, layer },
+            };
+        }
         const what = `features/${featureCase.name}`;
 
         yield {

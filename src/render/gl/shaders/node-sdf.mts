@@ -196,13 +196,18 @@ vec2 outlineWO(uint word, float zoomDpr) {
 }
 `;
 
-/** Node body distance fields, including streamed custom and compound polygons. */
-export const NODE_SDF = glsl`
+/** Read the shared custom-polygon blob from the model's texture mirror. */
+export const POLYGON_TEXTURE = glsl`
 uniform sampler2D polyBlob;
 
 float polyPointWord(uint word) {
   return texelFetch(polyBlob, address(word), 0).x;
 }
+`;
+
+/** Node body distance fields, including streamed custom and compound polygons. */
+export const NODE_SDF = glsl`
+${POLYGON_TEXTURE}
 
 float circleSD(vec2 p, float r) {
   return length(p) - r;

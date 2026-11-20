@@ -4,11 +4,15 @@ import { emptyGpuStats } from '../../gpu/gpu-ledger.mjs';
 import type { RendererOptions, RendererStats } from '../../public-types.mjs';
 import { mountCanvas, sizeCanvas } from '../canvas.mjs';
 import type { RenderHost } from '../host.mjs';
-import { MAX_IN_FLIGHT_FRAMES } from '../renderer.mjs';
+import {
+  DEFAULT_EDGE_WIDTH_FLOOR,
+  MAX_IN_FLIGHT_FRAMES,
+} from '../renderer.mjs';
 import { cpuPickNodeTier } from '../renderer/pick.mjs';
 import { DEFAULT_HIDE_PX, DEFAULT_NODE_LOD_PX } from '../../cpu-pick.mjs';
 import { NodePipeline } from './node-pipeline.mjs';
 import { RecordTextures } from './record-textures.mjs';
+import { StraightEdgePipeline } from './straight-edge-pipeline.mjs';
 import { TextureMirror } from './texture-mirror.mjs';
 
 /** The same-thread WebGL2 renderer. The store is canonical across context loss. */
@@ -31,6 +35,7 @@ export class WebGL2Renderer implements RendererLike {
   /** Textures reserved for renderer-owned record streams. */
   records: RecordTextures | null = null;
   private nodes: NodePipeline | null = null;
+  private straight: StraightEdgePipeline | null = null;
   private readonly observer: ResizeObserver | null;
   private readonly offInvalidate: () => void;
   private readonly offViewport: () => void;
@@ -236,11 +241,52 @@ export class WebGL2Renderer implements RendererLike {
     nodes.drawDepth(mirror, frame, store);
     if (store.parentCount() > 0)
       nodes.drawBodies(mirror, frame, store, 'parents');
+    this.drawStraightEdges(mirror, frame);
     if (store.ghostCount() > 0)
       nodes.drawBodies(mirror, frame, store, 'ghosts');
     if (store.underlayCount() > 0) nodes.drawLayer(mirror, frame, store, true);
     nodes.drawBodies(mirror, frame, store, 'leaf');
     if (store.overlayCount() > 0) nodes.drawLayer(mirror, frame, store, false);
+  }
+
+  private drawStraightEdges(
+    mirror: TextureMirror,
+    viewport: { panX: number; panY: number; zoomDpr: number },
+  ): void {
+    const { host, store } = this;
+    const slots = store.highWater(GROUP_EDGES);
+    if (slots === 0) return;
+    const straight = (this.straight ??= new StraightEdgePipeline(this.gl));
+    const zoom = host.viewport.zoom();
+    const frame = {
+      ...viewport,
+      edgeWidthFloor: this.opts.edgeWidthFloor ?? DEFAULT_EDGE_WIDTH_FLOOR,
+      edgeDim: this.opts.edgeDimming
+        ? Math.min(0.85, Math.max(0, 1 - zoom) * 0.85)
+        : 0,
+      haystackSlack: store.haystackSlack(),
+      arrowScaleMax: store.arrowScaleMax(),
+      arrowWidthMax: store.arrowWidthMax(),
+    };
+
+    if (store.edgeUnderlayCount() > 0)
+      straight.drawStrokes(mirror, frame, slots, 'underlay');
+    straight.drawStrokes(
+      mirror,
+      frame,
+      slots,
+      store.casingCount() > 0 ? 'cased' : 'line',
+    );
+    const ends = host.arrowEnds();
+    if (ends.target) straight.drawArrows(mirror, frame, slots, 0);
+    if (ends.source) straight.drawArrows(mirror, frame, slots, 1);
+    if (store.midArrowCount() > 0) {
+      const mids = host.midArrowEnds();
+      if (mids.target) straight.drawArrows(mirror, frame, slots, 2);
+      if (mids.source) straight.drawArrows(mirror, frame, slots, 3);
+    }
+    if (store.edgeOverlayCount() > 0)
+      straight.drawStrokes(mirror, frame, slots, 'overlay');
   }
 
   /** Use the CPU node pick shared with WebGPU and the worker host. */
@@ -313,6 +359,8 @@ export class WebGL2Renderer implements RendererLike {
     this.records = null;
     this.nodes?.destroy();
     this.nodes = null;
+    this.straight?.destroy();
+    this.straight = null;
   }
 
   /** Release browser listeners and renderer resources. */

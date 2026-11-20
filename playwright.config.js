@@ -144,7 +144,7 @@ export default defineConfig({
         ].map(([engine, device]) => ({
           name: `webgl2-${engine}`,
           testMatch: [
-            /webgl2-(foundation|parity|nodes)\.spec\.js/,
+            /webgl2-(foundation|parity|nodes|straight)\.spec\.js/,
             ...(process.env.WEBGL2_SCENES ? [/visual\.spec\.js/] : []),
           ],
           use: {

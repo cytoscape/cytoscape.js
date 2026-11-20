@@ -148,19 +148,19 @@ the node high-water mark. The vertex shader collapses hidden and
 offscreen instances. Parent bodies draw in the store's shallow-to-deep
 permutation, passed as an instanced integer attribute and uploaded only
 when its identity changes. The depth pass writes window depth 0.5 for
-opaque leaf interiors, then parents, ghosts, underlays, leaves, and
-overlays draw in that order. Future background annotation and edge
-passes have insertion points after depth and after parents.
+opaque leaf interiors, then parents, edges, ghosts, underlays, leaves,
+and overlays draw in that order. Background annotations will follow the
+depth prepass.
 
 `webgl2-nodes.spec.js` checks built-in and authored polygons, all three
 compound hulls, parent order, strokes, gradient stops, ghosts, layers,
 and depth using a fragment drawn behind the prepass. Run the underlay
 case with `WEBGL2_NODE_CONTROL=skip-underlay` to prove it detects a missed
 pass. The live comparison also covers the node-only golden and v3 parity
-fixtures. The mixed selection and paint-fill fixtures enlarge their
-pending edge or label only for the live pair. The line-gradient fixture
-keeps its edge inside the replay viewport. WebGL2 image, chart, label,
-edge and emphasis passes have their own fixtures as they land.
+fixtures. The mixed mapper and paint-fill fixtures enlarge their pending
+labels only for the live pair. The line-gradient fixture keeps its edge
+inside the replay viewport. WebGL2 image, chart, label, curved edge and
+emphasis passes have their own fixtures as they land.
 
 On the Chromium hardware pair, all 22 enabled node and gesture-chrome
 fixtures met the unchanged bound. The largest mismatch was 12 pixels
@@ -172,3 +172,28 @@ The standalone WebGL2 checks read the default framebuffer inside
 occasionally returned a blank surface. The framebuffer checks passed
 eight repetitions of all five scenarios. Chromium's paired comparisons
 continue to capture the displayed canvas.
+
+### WebGL2 straight edges and arrows
+
+Straight, haystack and straight-triangle edges draw from the shared store
+columns using indexed, instanced quads. The vertex shader resolves the
+node boundary and arrow trim, culls against the viewport and applies the
+shared width floor and decimation rule. The fragment shader shades dash
+caps and line gradients. The paired casing draw preserves the order of
+each casing and its line, including where they cross other edges.
+
+The end and midpoint heads use the same arrow point tables and packed
+shape and width fields as WebGPU. The node outer geometry mirror uses
+integer texels so the embedded polygon reference retains all its bits.
+The straight vertex stage reads the endpoint visibility columns directly
+and fits within WebGL2's 16 vertex texture units. Layers are drawn on
+either side of the stroke and arrow passes, with the matching gap or
+draw-trim span.
+
+`webgl2-straight.spec.js` checks the shape tables, casing order, gradients,
+dash caps, triangles and haystacks in the framebuffer. On Chromium the two
+arrow scenes matched at every pixel within the shared per-pixel threshold,
+and the stroke scene differed at 16 pixels (0.0052%). The existing inventory
+now has 55 drawing checks within the common bound.
+Running the midpoint scene with `WEBGL2_STRAIGHT_CONTROL=skip-mid` moved
+14,698 pixels (4.8033%). Firefox and WebKit run the framebuffer assertions.

@@ -19,7 +19,11 @@ const blobKinds = ['curve', 'poly', 'image', 'chart'] as const;
 type BlobKind = (typeof blobKinds)[number];
 
 function usesInteger(spec: ColumnSpec): boolean {
-  return spec.ctor !== Float32Array || spec.id === COL.EDGE_WIDTH;
+  return (
+    spec.ctor !== Float32Array ||
+    spec.id === COL.EDGE_WIDTH ||
+    spec.id === COL.NODE_OUTER_GEOM
+  );
 }
 
 function columnWords(spec: ColumnSpec, view: ModelView): TextureWords {

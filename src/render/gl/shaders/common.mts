@@ -73,3 +73,31 @@ float dashInsideSd(float u, vec4 pattern, float offset) {
   return max(sd, min(wrapped, pattern.x - wrapped));
 }
 `;
+
+/** sRGB interpolation over an eight-word packed gradient record. */
+export const GRADIENT_STOPS = glsl`
+float gradientStopPos(uvec4 stops, uint i) {
+  if (i == 4u) return float(stops.w & 0xffu) / 255.0;
+  return float((stops.z >> (i * 8u)) & 0xffu) / 255.0;
+}
+
+vec4 gradientColorAt(uvec4 first, uvec4 last, float t) {
+  uint count = (first.x >> 5u) & 7u;
+  if (count == 0u) return vec4(0.0);
+  float prevPos = gradientStopPos(last, 0u);
+  vec4 prevColor = unpackColor(first.y);
+  if (count == 1u || t <= prevPos) return prevColor;
+
+  for (uint i = 1u; i < count; i++) {
+    float pos = gradientStopPos(last, i);
+    uint word = i < 3u ? first[1u + i] : last[i - 3u];
+    vec4 color = unpackColor(word);
+    if (t <= pos) {
+      return mix(prevColor, color, (t - prevPos) / max(pos - prevPos, 1e-5));
+    }
+    prevPos = pos;
+    prevColor = color;
+  }
+  return prevColor;
+}
+`;

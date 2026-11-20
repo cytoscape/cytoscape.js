@@ -44,3 +44,28 @@ export function linkProgram(
 
   return program;
 }
+
+/** Linked WebGL program and its active uniform locations. */
+export interface Program {
+  handle: WebGLProgram;
+  uniforms: Map<string, WebGLUniformLocation>;
+}
+
+/** Link a shader pair and cache only the uniforms the driver kept. */
+export function makeProgram(
+  gl: WebGL2RenderingContext,
+  vertex: string,
+  fragment: string,
+  label: string,
+): Program {
+  const handle = linkProgram(gl, vertex, fragment, label);
+  const uniforms = new Map<string, WebGLUniformLocation>();
+  const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number;
+  for (let i = 0; i < count; i++) {
+    const name = gl.getActiveUniform(handle, i)?.name;
+    if (name == null) continue;
+    const location = gl.getUniformLocation(handle, name);
+    if (location != null) uniforms.set(name, location);
+  }
+  return { handle, uniforms };
+}

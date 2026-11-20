@@ -1,7 +1,8 @@
 import { COL, GROUP_NODES } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
 import type { RenderStoreView } from '../host.mjs';
-import { linkProgram } from './program.mjs';
+import { makeProgram } from './program.mjs';
+import type { Program } from './program.mjs';
 import { LAYER_FRAGMENT, LAYER_VERTEX } from './shaders/node-layer.mjs';
 import {
   NODE_DEPTH_FRAGMENT,
@@ -37,29 +38,6 @@ interface NodeFrame {
   zoomDpr: number;
   hidePx: number;
   nodeLodPx: number;
-}
-
-interface Program {
-  handle: WebGLProgram;
-  uniforms: Map<string, WebGLUniformLocation>;
-}
-
-function program(
-  gl: WebGL2RenderingContext,
-  vertex: string,
-  fragment: string,
-  label: string,
-): Program {
-  const handle = linkProgram(gl, vertex, fragment, label);
-  const uniforms = new Map<string, WebGLUniformLocation>();
-  const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < count; i++) {
-    const name = gl.getActiveUniform(handle, i)?.name;
-    if (name == null) continue;
-    const location = gl.getUniformLocation(handle, name);
-    if (location != null) uniforms.set(name, location);
-  }
-  return { handle, uniforms };
 }
 
 /** Instanced node body, depth and node-layer passes over the model mirror. */
@@ -152,7 +130,7 @@ export class NodePipeline {
     const slots = store.highWater(GROUP_NODES);
     if (slots === 0) return;
     const { gl } = this;
-    const depth = (this.depth ??= program(
+    const depth = (this.depth ??= makeProgram(
       gl,
       NODE_VERTEX,
       NODE_DEPTH_FRAGMENT,
@@ -182,7 +160,7 @@ export class NodePipeline {
     const order = kind === 'parents' ? store.parentOrder() : null;
     const slots = order?.length ?? store.highWater(GROUP_NODES);
     if (slots === 0) return;
-    const body = (this.body ??= program(
+    const body = (this.body ??= makeProgram(
       gl,
       NODE_VERTEX,
       NODE_FRAGMENT,
@@ -222,7 +200,7 @@ export class NodePipeline {
     const slots = store.highWater(GROUP_NODES);
     if (slots === 0) return;
     const { gl } = this;
-    const layer = (this.layer ??= program(
+    const layer = (this.layer ??= makeProgram(
       gl,
       LAYER_VERTEX,
       LAYER_FRAGMENT,

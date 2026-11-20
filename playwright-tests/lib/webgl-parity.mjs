@@ -1,4 +1,5 @@
 import { PNG } from 'pngjs';
+import { expect } from '@playwright/test';
 import { decodePng, diffPngs } from './image-diff.mjs';
 
 /**
@@ -119,35 +120,68 @@ export async function captureBackend(page, options, backend) {
 // Add a scene when the families it exercises have been ported and its
 // corresponding broken-port control exceeds the shared bound.
 const readyScenes = new Set([
+  'arrow-gap',
+  'arrow-scalars',
+  'arrow-shapes',
   'border-styles',
+  'compounds',
   'core-active-bg',
   'core-selection-box',
+  'far-zoom-lod',
   'ghost',
+  'haystack',
+  'line-styles',
+  'mapped-colors',
   'node-layers',
+  'nodes-edges-arrows',
+  'parity-arrow-alpha',
+  'parity-arrow-gap',
+  'parity-arrow-hollow',
+  'parity-arrow-size',
   'parity-barrel',
+  'parity-basic',
   'parity-border-dashed',
   'parity-border-dotted-double',
   'parity-border-ellipse',
   'parity-border-geom',
   'parity-border-poly',
+  'parity-closeup-edges',
+  'parity-closeup-gap',
+  'parity-closeup-heads',
+  'parity-closeup-hollow',
+  'parity-closeup-layers',
+  'parity-closeup-midarrow',
+  'parity-compound-arrows',
+  'parity-compounds',
+  'parity-dash-props',
+  'parity-edge-layers',
   'parity-ghost',
+  'parity-gradients',
+  'parity-haystack0',
   'parity-node-layers',
+  'parity-opacity-split',
   'parity-outline',
   'parity-outline-style',
   'parity-polygon',
   'parity-round-shapes',
+  'parity-selection',
+  'parity-selection-named',
+  'parity-transform',
+  'parity-triangle',
   'polygon-shapes',
+  'selection-accent',
   'selection-overridden',
   'shape-polygon',
   'shapes-27',
   'shapes-27-round',
+  'straight-triangle',
 ]);
 
 // Keep the captured PNG goldens at their established sizes. Enlarge the
 // small pending features in the live pair so omitting them exceeds the bound.
 const parityMagnification = {
+  'feature-mappers-scales': { fontSize: 22 },
   'feature-paint-fills': { fontSize: 24 },
-  'selection-accent': { edgeWidth: 8 },
 };
 
 export function isBackendParity(testInfo) {
@@ -207,8 +241,6 @@ export async function compareExistingScene(
           });
           if (magnify?.fontSize != null)
             replay.nodes().style('font-size', magnify.fontSize);
-          if (magnify?.edgeWidth != null)
-            replay.edges().style('width', magnify.edgeWidth);
           window.__backendParityCy = replay;
           await replay.ready;
           if (replay.stats().backend !== backend)
@@ -248,4 +280,83 @@ export async function compareExistingScene(
   console.log(
     `[webgl2 parity] ${name}: ${result.mismatched} px (${(result.ratio * 100).toFixed(4)}%)${expectMismatch ? ' · drawing pending' : ''}`,
   );
+}
+
+/** Compare the family scene where both backends are reachable. */
+export async function captureFamily(page, scene, testInfo) {
+  const gpuAvailable = await page.evaluate(async () => {
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (adapter == null) return false;
+    try {
+      const device = await adapter.requestDevice();
+      device.destroy();
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (gpuAvailable) {
+    const gl = await captureBackend(page, scene, 'webgl2');
+    const error = await page.evaluate(() => window.cy.renderer().gl.getError());
+    expect(error).toBe(0);
+    const gpu = await captureBackend(page, scene, 'webgpu');
+    const result = await compareBackends(gl, gpu, testInfo);
+    console.log(`[family parity] ${testInfo.title}: ${result.mismatched} px`);
+    return decodePng(gl);
+  }
+
+  testInfo.annotations.push({
+    type: 'coverage gap',
+    description: 'WebGPU unavailable; WebGL2 framebuffer checks still ran',
+  });
+  await mountBackend(page, scene, 'webgl2');
+  return decodePng(await readWebglFrame(page));
+}
+
+// Read before the swap clears the default framebuffer. In WebKit the
+// headless screenshot compositor can capture a previous blank frame.
+async function readWebglFrame(page) {
+  return await page.evaluate(async () => {
+    const cy = window.cy;
+    const renderer = cy.renderer();
+    const { gl, canvas } = renderer;
+    return await new Promise((resolve, reject) => {
+      cy.one('render', () => {
+        const w = gl.drawingBufferWidth;
+        const h = gl.drawingBufferHeight;
+        const source = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        const error = gl.getError();
+        if (error !== gl.NO_ERROR) {
+          reject(new Error(`WebGL2 framebuffer read returned ${error}`));
+          return;
+        }
+
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        const data = new Uint8ClampedArray(width * height * 4);
+        for (let y = 0; y < height; y++) {
+          // Sample the CSS-pixel centres from the bottom-up drawing buffer.
+          const row = (h - 1 - Math.floor(((y + 0.5) * h) / height)) * w;
+          for (let x = 0; x < width; x++) {
+            const from = (row + Math.floor(((x + 0.5) * w) / width)) * 4;
+            const to = (y * width + x) * 4;
+            const white = 255 - source[from + 3];
+            data[to] = source[from] + white;
+            data[to + 1] = source[from + 1] + white;
+            data[to + 2] = source[from + 2] + white;
+            data[to + 3] = 255;
+          }
+        }
+        const out = document.createElement('canvas');
+        out.width = width;
+        out.height = height;
+        out
+          .getContext('2d')
+          .putImageData(new ImageData(data, width, height), 0, 0);
+        resolve(out.toDataURL());
+      });
+      renderer.requestRender();
+    });
+  });
 }

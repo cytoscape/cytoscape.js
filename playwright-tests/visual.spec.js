@@ -1,3 +1,4 @@
+import { compareExistingScene, isBackendParity } from './lib/webgl-parity.mjs';
 import { test, expect } from './lib/shared-page.mjs';
 import {
   decodePng,
@@ -232,6 +233,16 @@ test.describe('WebGPU visual goldens', () => {
     opts = {},
     featureCoverage = null,
   ) => {
+    if (isBackendParity(testInfo)) {
+      const capture =
+        lastExportOpts.captureGesture == null
+          ? null
+          : (captureSelector) =>
+              captureSurface(page, { ...lastExportOpts, captureSelector });
+      await compareExistingScene(page, testInfo, name, 'cy', capture);
+      return;
+    }
+
     // throws with diff artifacts on mismatch; writes the golden under
     // UPDATE_GOLDENS=1
     compareToGolden(name, decodePng(uri), {
@@ -4989,7 +5000,19 @@ test.describe('v3-vs-v4 render parity', () => {
    * The ink counts are logged on every run, not only on failure, so a
    * scene drifting toward its floor is visible before it crosses it.
    */
-  const expectParityImages = (v3uri, v4uri, name, testInfo, opts = {}) => {
+  const expectParityImages = async (
+    page,
+    v3uri,
+    v4uri,
+    name,
+    testInfo,
+    opts = {},
+  ) => {
+    if (isBackendParity(testInfo)) {
+      await compareExistingScene(page, testInfo, name, 'cy4');
+      return;
+    }
+
     const actual = decodePng(v4uri);
     const expected = decodePng(v3uri);
     const bound = opts.bound ?? MAX_PARITY_RATIO;
@@ -5022,9 +5045,6 @@ test.describe('v3-vs-v4 render parity', () => {
     );
   };
 
-  const expectParity = (v3uri, v4uri, name, testInfo, opts = {}) =>
-    expectParityImages(v3uri, v4uri, name, testInfo, opts);
-
   test('parity: nodes, borders, opacity and straight edges', async ({
     page,
   }, testInfo) => {
@@ -5035,7 +5055,7 @@ test.describe('v3-vs-v4 render parity', () => {
       pan: { x: 200, y: 150 },
     });
 
-    expectParity(v3uri, v4uri, 'parity-basic', testInfo);
+    await expectParityImages(page, v3uri, v4uri, 'parity-basic', testInfo);
   });
 
   test('parity: the viewport transform (zoom + pan) agrees', async ({
@@ -5048,7 +5068,7 @@ test.describe('v3-vs-v4 render parity', () => {
       pan: { x: 57, y: 23 },
     });
 
-    expectParity(v3uri, v4uri, 'parity-transform', testInfo);
+    await expectParityImages(page, v3uri, v4uri, 'parity-transform', testInfo);
   });
 
   test('parity: background images — fit, position, opacity (round 15.3)', async ({
@@ -5125,7 +5145,7 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, shared },
     );
 
-    expectParity(v3uri, v4uri, 'parity-images', testInfo);
+    await expectParityImages(page, v3uri, v4uri, 'parity-images', testInfo);
   });
 
   test('parity: multi-image layer order (round 15.4)', async ({
@@ -5199,7 +5219,13 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, shared },
     );
 
-    expectParity(v3uri, v4uri, 'parity-images-multi', testInfo);
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-images-multi',
+      testInfo,
+    );
   });
 
   test("parity: arrow sizing follows v3's nonlinear formula (round 27.3)", async ({
@@ -5284,7 +5310,7 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParity(v3uri, v4uri, 'parity-arrow-size', testInfo);
+    await expectParityImages(page, v3uri, v4uri, 'parity-arrow-size', testInfo);
   });
 
   test('parity: the round-corner shape family (round 27.4)', async ({
@@ -5382,7 +5408,13 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParity(v3uri, v4uri, 'parity-round-shapes', testInfo);
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-round-shapes',
+      testInfo,
+    );
   });
 
   test('parity: barrel (round 27.5)', async ({ page }, testInfo) => {
@@ -5467,7 +5499,7 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParity(v3uri, v4uri, 'parity-barrel', testInfo);
+    await expectParityImages(page, v3uri, v4uri, 'parity-barrel', testInfo);
   });
 
   test('parity: compound arrowheads (round 27.6)', async ({
@@ -5569,7 +5601,13 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParity(v3uri, v4uri, 'parity-compound-arrows', testInfo);
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-compound-arrows',
+      testInfo,
+    );
   });
 
   test('parity: numeric text-rotation (round 27.7)', async ({
@@ -5654,11 +5692,18 @@ test.describe('v3-vs-v4 render parity', () => {
     // What makes it meaningful is the control: with v4 ignoring rotation
     // the same scene measures 5.8% and fails, against 2.3% when it
     // honours it.
-    expectParityImages(v3uri, v4uri, 'parity-text-rotation', testInfo, {
-      bound: 0.03,
-      threshold: 0.3,
-      minInk: 1500,
-    });
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-text-rotation',
+      testInfo,
+      {
+        bound: 0.03,
+        threshold: 0.3,
+        minInk: 1500,
+      },
+    );
   });
 
   test('parity: outlined labels — outline under ink (round 95)', async ({
@@ -5729,11 +5774,18 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParityImages(v3uri, v4uri, 'parity-outlined-labels', testInfo, {
-      bound: 0.025,
-      threshold: 0.3,
-      minInk: 8000,
-    });
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-outlined-labels',
+      testInfo,
+      {
+        bound: 0.025,
+        threshold: 0.3,
+        minInk: 8000,
+      },
+    );
   });
 
   test('parity: compound parents — auto-bounds, padding, draw order (round 14.9)', async ({
@@ -5820,7 +5872,7 @@ test.describe('v3-vs-v4 render parity', () => {
     // outerHalf.  Sub-pixel per level (~0.4-0.6 px here), but the AA
     // classifier flags whole perimeter rings, so the bound is looser
     // than the solid-shape scenes (the parity-curves precedent).
-    expectParityImages(v3uri, v4uri, 'parity-compounds', testInfo, {
+    await expectParityImages(page, v3uri, v4uri, 'parity-compounds', testInfo, {
       bound: 0.03,
     });
   });
@@ -5889,9 +5941,16 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParityImages(v3uri, v4uri, 'parity-compound-loops', testInfo, {
-      bound: 0.03,
-    });
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-compound-loops',
+      testInfo,
+      {
+        bound: 0.03,
+      },
+    );
   });
 
   test('parity: bezier bundles + self-loops (round 12a)', async ({
@@ -5971,7 +6030,7 @@ test.describe('v3-vs-v4 render parity', () => {
     // curves are nearly all AA fringe (the highest perimeter-to-area of
     // any parity scene), so the bound is looser than the solid-shape
     // scenes' 2% — placement agreement is what this pins
-    expectParityImages(v3uri, v4uri, 'parity-curves', testInfo, {
+    await expectParityImages(page, v3uri, v4uri, 'parity-curves', testInfo, {
       bound: 0.03,
     });
   });
@@ -6083,7 +6142,7 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParityImages(v3uri, v4uri, 'parity-routes', testInfo, {
+    await expectParityImages(page, v3uri, v4uri, 'parity-routes', testInfo, {
       bound: 0.03,
     });
   });
@@ -6136,7 +6195,7 @@ test.describe('v3-vs-v4 render parity', () => {
     // object without a `bound` key overwrite the default with undefined,
     // which the helper then reads as its own 0.02 default — tightening
     // every curve scene by a third, silently
-    expectParityImages(v3uri, v4uri, name, testInfo, {
+    await expectParityImages(page, v3uri, v4uri, name, testInfo, {
       ...opts,
       bound: opts.bound ?? 0.03,
     });
@@ -9030,9 +9089,16 @@ test.describe('v3-vs-v4 render parity', () => {
       { elements, v3Style, v4Style },
     );
 
-    expectParityImages(v3uri, v4uri, 'parity-closeup-labels', testInfo, {
-      minInk: 6000,
-      bound: CLOSE_UP_BOUND.labels,
-    });
+    await expectParityImages(
+      page,
+      v3uri,
+      v4uri,
+      'parity-closeup-labels',
+      testInfo,
+      {
+        minInk: 6000,
+        bound: CLOSE_UP_BOUND.labels,
+      },
+    );
   });
 });

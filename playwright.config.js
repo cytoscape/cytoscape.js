@@ -135,6 +135,42 @@ export default defineConfig({
   },
 
   projects: [
+    // The staging matrix is explicit until the drawing passes are ported.
+    ...(process.env.WEBGL2_MATRIX || process.env.WEBGL2_SCENES
+      ? [
+          ['chromium', devices['Desktop Chrome']],
+          ['firefox', devices['Desktop Firefox']],
+          ['webkit', devices['Desktop Safari']],
+        ].map(([engine, device]) => ({
+          name: `webgl2-${engine}`,
+          testMatch: [
+            /webgl2-(foundation|parity)\.spec\.js/,
+            ...(process.env.WEBGL2_SCENES ? [/visual\.spec\.js/] : []),
+          ],
+          use: {
+            ...device,
+            ...(engine === 'chromium'
+              ? {
+                  channel: 'chromium',
+                  launchOptions: {
+                    args: [
+                      '--enable-unsafe-webgpu',
+                      '--enable-unsafe-swiftshader',
+                      ...linuxVulkanCompositingArgs,
+                      ...gpuDebugArgs,
+                    ],
+                  },
+                }
+              : engine === 'firefox'
+                ? {
+                    launchOptions: {
+                      firefoxUserPrefs: { 'webgl.force-enabled': true },
+                    },
+                  }
+                : {}),
+          },
+        }))
+      : []),
     /*
      * The v4 renderer.  channel 'chromium' is the new headless mode with
      * real GPU adapters (Metal on macOS); the swiftshader flag gives a

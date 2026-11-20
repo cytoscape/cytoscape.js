@@ -199,6 +199,7 @@ test('browser-only source examples mount and export real images', async ({
     document.body.append(container);
     const cy = window.cytoscape({
       headless: true,
+      renderer: { backend: 'webgpu' },
       elements: [{ data: { id: 'a' } }],
     });
     const outputs = [];

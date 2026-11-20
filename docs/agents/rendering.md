@@ -96,3 +96,46 @@ scene detects absent draws; `ANNOTATION_CONTROL=flip` on the background scene
 must detect the reversed tier. Mouse/touch body and live-attachment behavior is
 in `playwright-tests/annotations-renderer.spec.js`, including the worker path.
 Interactive handle editors and the later SVG/WebGL2 ports remain separate work.
+
+## WebGL2 selection and data textures
+
+The main thread defaults to `backend: 'auto'`. It tries a non-fallback
+WebGPU adapter and a working device, then WebGL2. Explicit backends stay
+pinned. The worker host uses WebGPU pending its WebGL2 port. Goldens and
+existing WebGPU-only fixtures explicitly request WebGPU, including on
+SwiftShader. The WebGPU tween programs stay cold until used.
+
+The WebGL2 foundation clears the canvas and rebuilds its textures from the
+canonical store when the same browser context is restored. Use
+`TextureMirror` for model columns and blobs, and `RecordTextures` for glyph,
+label-gate and image-table uploads. The width is the highest power of two
+within the smaller of 4096 and `MAX_TEXTURE_SIZE`. Most columns use one texel
+per slot; an eight-word column uses two. `edge.width` and the chart blob
+keep their mixed lanes as unsigned words. The current glyph format packs 18
+words, so each glyph touches five texels in its dense RGBA texture.
+
+Set `WEBGL2_MATRIX=1` to enable the staging projects `webgl2-chromium`,
+`webgl2-firefox` and `webgl2-webkit`. They report the adapter and context
+actually reached. Firefox can need a working host display even in headless
+mode. Set `WEBGL2_SCENES=1` to replay the existing golden and v3-parity
+fixtures through both v4 backends. Replay uses the live viewport so it can
+test drawing before WebGL2 image export lands. Keep a fixture pending until
+its drawing families and deliberately broken control have passed. Pending
+fixtures must exceed the bound.
+
+The live comparison uses a pixelmatch threshold of 0.05 and a maximum
+mismatch ratio of 0.001. Pixelmatch discounts detected antialias pixels.
+No fixture supplies a different threshold or masks parts of the image.
+The 256×192 calibration counts zero differences for a 1/8-pixel edge shift
+and 256 when an enlarged marker is absent on Chromium. WebGPU's self-diff
+also requires all decoded RGBA bytes to match. The existing PNG golden
+comparison remains exact.
+
+`WEBGL2_CONTROL=skip-span` makes the dirty-span readback spec fail. A missing
+WebGL2 context fails the browser gate. Tests that require both backends
+report where WebGPU is absent. Chrome exposes experimental Linux WebGPU
+behind flags, Safari ships WebGPU starting in version 26, and Firefox's WebGPU
+release support depends on the platform. See [Chrome's troubleshooting
+guide](https://developer.chrome.com/docs/web-platform/webgpu/troubleshooting-tips),
+[WebKit's Safari 26 notes](https://webkit.org/blog/17640/webkit-features-for-safari-26-2/),
+and [Mozilla's feature status](https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Experimental_features).

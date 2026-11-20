@@ -132,16 +132,30 @@ export const EDGE_BUDGET = 1_000_000;
 // Measured ESM/CJS: headless 1,174,965/1,174,904 raw, 267,888/267,880 gzip;
 // headless GPU 1,292,461/1,292,400 raw, 291,592/291,579 gzip. Tighten the
 // four development-artifact ceilings; minified/edge limits stay unchanged.
+// Model-side authored annotations, live attachment geometry,
+// picking, persistence and the Desktop CX bridge intentionally ship in slim
+// builds. Identical production builds on 2026-11-19 (Node 24.18, rolldown
+// 1.1.5), before -> after annotations, raw / level-9 gzip bytes:
+// headless min: 628169/193781 -> 654167/203412
+// headless ESM: 1190888/270275 -> 1234732/283601
+// headless CJS: 1190827/270267 -> 1234635/283582
+// GPU min: 708529/212809 -> 734145/222363
+// GPU ESM: 1309236/294106 -> 1352228/307241
+// GPU CJS: 1309175/294091 -> 1352131/307217
+// The existing raw ratchets already failed before this round by 4169 (headless min),
+// 888/827 (headless ESM/CJS), and 4529 (GPU min). New rows retain about 1%
+// headroom over measured feature output. The 1MB edge budget is unchanged;
+// import-graph gates continue to exclude renderer code from the slim tiers.
 export const RATCHET = {
-  'cytoscape-headless.esm.min.mjs': { raw: 624_000, gzip: 194_000 },
+  'cytoscape-headless.esm.min.mjs': { raw: 661_000, gzip: 206_000 },
   // round 138: gzip 451,000 -> 456,000 (see the header)
   // round 150: 1,791,000 / 480,000 -> 1,808,000 / 486,000 (see the header)
-  'cytoscape-headless.esm.mjs': { raw: 1_190_000, gzip: 271_000 },
-  'cytoscape-headless.cjs.js': { raw: 1_190_000, gzip: 271_000 },
-  'cytoscape-headless-gpu.esm.min.mjs': { raw: 704_000, gzip: 213_000 },
+  'cytoscape-headless.esm.mjs': { raw: 1_248_000, gzip: 287_000 },
+  'cytoscape-headless.cjs.js': { raw: 1_248_000, gzip: 287_000 },
+  'cytoscape-headless-gpu.esm.min.mjs': { raw: 742_000, gzip: 225_000 },
   // round 150: 1,945,000 / 518,000 -> 1,963,000 / 523,000
-  'cytoscape-headless-gpu.esm.mjs': { raw: 1_310_000, gzip: 295_000 },
-  'cytoscape-headless-gpu.cjs.js': { raw: 1_310_000, gzip: 295_000 },
+  'cytoscape-headless-gpu.esm.mjs': { raw: 1_366_000, gzip: 311_000 },
+  'cytoscape-headless-gpu.cjs.js': { raw: 1_366_000, gzip: 311_000 },
 };
 
 /** The minified headless artifacts the edge budget applies to. */

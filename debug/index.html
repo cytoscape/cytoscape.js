@@ -16,7 +16,7 @@
 
     <script src="../build/cytoscape.umd.js"></script>
 
-    <title>Cytoscape.js v4 — WebGPU demo</title>
+    <title>Cytoscape.js v4 — Renderer demo</title>
 
   </head>
 
@@ -42,8 +42,15 @@
 
         <button id="hide-commands">-</button>
 
-        <h1>Cytoscape.js v4<br/>WebGPU demo</h1>
+        <h1>Cytoscape.js v4<br/>Renderer demo</h1>
         <p class="note"><a href="arrow-gallery.html">Arrow-head gallery</a> — standalone v3/v4 comparison.</p>
+        <label>Renderer backend
+          <select id="renderer-backend-select">
+            <option value="auto">Automatic</option>
+            <option value="webgpu">WebGPU</option>
+            <option value="webgl2">WebGL2</option>
+          </select>
+        </label>
 
         <h2>Network</h2>
         <select id="network-select"></select>

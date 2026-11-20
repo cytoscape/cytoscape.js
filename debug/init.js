@@ -4,6 +4,10 @@
 var cy;
 
 const paramDefs = {
+  rendererBackend: {
+    default: 'auto',
+    control: '#renderer-backend-select',
+  },
   network: {
     default: 'em-web',
     control: '#network-select',
@@ -157,6 +161,13 @@ const paramDefs = {
 
   for (const p of Object.keys(paramDefs)) {
     params[p] = urlParams.get(p) || paramDefs[p].default;
+  }
+
+  if (
+    params.rendererBackend !== 'webgpu' &&
+    params.rendererBackend !== 'webgl2'
+  ) {
+    params.rendererBackend = paramDefs.rendererBackend.default;
   }
 
   // Feature scenes share one route without expanding the network dropdown
@@ -359,6 +370,7 @@ const paramDefs = {
         : def.layout || { name: 'grid' },
       renderer: {
         ...sceneOptions.renderer,
+        backend: params.rendererBackend,
         edgeWidthFloor: parseFloat(params.edgeWidthFloor),
         nodeLodPx: parseFloat(params.nodeLodPx),
         hidePx: parseFloat(params.hidePx),
@@ -463,7 +475,13 @@ const paramDefs = {
 
     cy.ready
       .then(async () => {
-        console.log('webgpu ready');
+        const backend = cy.stats()?.backend;
+
+        if (backend != null) {
+          console.log(`Renderer ready (${backend})`);
+        }
+
+        startStats();
 
         // a progressive load fits once itself, to its first chunk
         if (!progressive) {
@@ -505,8 +523,6 @@ const paramDefs = {
       $('#pan').innerHTML = `Pan: x: ${x.toFixed(2)}, y: ${y.toFixed(2)}`;
       $('#zoom').innerHTML = `Zoom: ${cy.zoom().toFixed(4)}`;
     });
-
-    startStats();
 
     if (def.chartDemo) {
       const panel = $('#chart-demo');
@@ -646,7 +662,7 @@ const paramDefs = {
 
       showStats(
         `${stats.nodes} nodes, ${stats.edges} edges, ${stats.glyphs} glyphs${hitRate}\n` +
-          `${fps.toFixed(0)} fps (rendered), ${stats.cpuFrameMs.toFixed(2)} ms CPU / ${gpuMs} per frame, scale ${stats.renderScale}\n` +
+          `${fps.toFixed(0)} fps (rendered, ${stats.backend}), ${stats.cpuFrameMs.toFixed(2)} ms CPU / ${gpuMs} per frame, scale ${stats.renderScale}\n` +
           `${kbps.toFixed(1)} KiB/s uploaded (${(stats.uploadedBytes / 1024 / 1024).toFixed(1)} MiB total)\n` +
           `mapper: ${(stats.mapperUploadedBytes / 1024).toFixed(0)} KiB in ${stats.mapperDispatches} dispatches\n` +
           `pick latency ${stats.pickLatencyMs.toFixed(1)} ms` +

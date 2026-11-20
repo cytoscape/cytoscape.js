@@ -11,7 +11,7 @@ const LOAD = 30000;
 
 test.beforeEach(() => test.slow());
 
-const openWorkflow = async (page, scene) => {
+const disableLiveReload = async (page) => {
   // The developer's watch:sync server reloads pages when build/debug files
   // change. Stub only its client in this test page so it cannot navigate an
   // in-flight animation when another process updates those files.
@@ -28,6 +28,10 @@ const openWorkflow = async (page, scene) => {
         body: '/* LiveReload is disabled for isolated workflow tests. */',
       }),
   );
+};
+
+const openWorkflow = async (page, scene) => {
+  await disableLiveReload(page);
   await page.goto(`${PAGE}?network=workflows&scene=${scene}&layout=preset`);
   const hasAdapter = await page.evaluate(async () => {
     if (navigator.gpu == null) return false;
@@ -45,6 +49,59 @@ const openWorkflow = async (page, scene) => {
     .poll(() => page.evaluate(() => Boolean(window.cy?.nodes().length)))
     .toBe(true);
 };
+
+test('debug backend selector reports automatic fallback and honors forced backends', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'requires a working WebGL2 context');
+  await disableLiveReload(page);
+  await page.addInitScript(() => {
+    window.debugAdapterRequests = 0;
+    Object.defineProperty(navigator, 'gpu', {
+      value: {
+        async requestAdapter() {
+          window.debugAdapterRequests++;
+          return null;
+        },
+      },
+    });
+  });
+
+  const demo = `${PAGE}?network=compound-fixture&bgcolor=gray`;
+  const backend = page.getByLabel('Renderer backend');
+  const stats = page.locator('#stats');
+  const ready = () =>
+    page.waitForEvent(
+      'console',
+      (msg) => msg.text() === 'Renderer ready (webgl2)',
+    );
+  const initialReady = ready();
+  await page.goto(demo);
+  await initialReady;
+  await expect(backend).toHaveValue('auto');
+  await expect(stats).toContainText(/\d+ fps \(rendered, webgl2\)/);
+  expect(await page.evaluate(() => window.debugAdapterRequests)).toBe(1);
+
+  const forcedReady = ready();
+  await backend.selectOption('webgl2');
+  await forcedReady;
+  await expect(page).toHaveURL(/rendererBackend=webgl2/);
+  await expect(page).toHaveURL(/bgcolor=gray/);
+  await expect(backend).toHaveValue('webgl2');
+  await expect(stats).toContainText(/\d+ fps \(rendered, webgl2\)/);
+  expect(await page.evaluate(() => window.debugAdapterRequests)).toBe(0);
+
+  await backend.selectOption('webgpu');
+  await expect(page).toHaveURL(/rendererBackend=webgpu/);
+  await expect(stats).toContainText('no adapter could be acquired');
+
+  const automaticReady = ready();
+  await backend.selectOption('auto');
+  await automaticReady;
+  await expect(page).toHaveURL(demo);
+  await expect(stats).toContainText(/\d+ fps \(rendered, webgl2\)/);
+});
 
 test('workflow selector routes to every canonical panel', async ({ page }) => {
   await openWorkflow(page, 'algorithms');

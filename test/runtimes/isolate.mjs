@@ -19,7 +19,7 @@ checks on the real runtime.  The exit code is the contract, and the
 dict-as-array control must fail here too.
 */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 
 const args = process.argv.slice(2);
@@ -83,6 +83,12 @@ const load = async (file) => {
   const mod = new vm.SourceTextModule(readFileSync(file, 'utf8'), {
     context,
     identifier: `isolate:${file}`,
+    importModuleDynamically(specifier) {
+      if (!/^\.\/cytoscape-font-(sans|mono)\.mjs$/.test(specifier)) {
+        throw new Error(`${file}: unexpected dynamic import ${specifier}`);
+      }
+      return load(fileURLToPath(new URL(specifier, pathToFileURL(file))));
+    },
   });
 
   await mod.link(() => {

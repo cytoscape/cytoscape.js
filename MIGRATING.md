@@ -712,6 +712,13 @@ instances are not emitters.
 
 ---
 
+## Figure export
+
+Replace the v3 `cytoscape-svg` extension with the core `cy.svg()` method.
+It works in both mounted and headless applications. SVG, PNG and JPEG are
+asynchronous and return `{ output, warnings }`. Read the URI or blob from
+`output` instead of the return object. [Figure export](documentation/md/exports.md)
+
 ## Worth adopting once you have ported
 
 - **Columnar and binary loading.** `cytoscape.toColumnarElements( json )`

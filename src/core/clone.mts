@@ -1,3 +1,4 @@
+import { serialize } from './serialize.mjs';
 // `cy.clone()` (round 106): a second view of a graph is a second instance,
 // built over the serialize/ingest path and — with `follow` — kept current
 // by a throttled round-107 `patch()` driven by a dirty-stream consumer on
@@ -8,6 +9,7 @@ import {
   FLAG_GRABBABLE,
   FLAG_LOCKED,
   FLAG_PANNABLE,
+  FLAG_SELF_HIDDEN,
   GROUP_EDGES,
   GROUP_NODES,
 } from '../contract.mjs';
@@ -222,7 +224,11 @@ function carryAdded(source: Core, follower: Core, added: Collection): void {
  * @param options — construction options over the carried ones, and `follow`
  * @returns the clone
  */
-export function clone(core: Core, options: CloneOptions = {}): Core {
+export function clone(
+  core: Core,
+  options: CloneOptions = {},
+  includeSelection: boolean = true,
+): Core {
   if ((options as CytoscapeOptions).elements !== undefined) {
     throw new Error(
       "clone() takes no 'elements': a clone's elements are its source's",
@@ -244,7 +250,7 @@ export function clone(core: Core, options: CloneOptions = {}): Core {
     ...rest,
   };
   const cy = createCore(
-    { ...merged, elements: core.serialize() },
+    { ...merged, elements: serialize(core, includeSelection) },
     core._caps ?? bareCaps(),
   );
 
@@ -255,6 +261,19 @@ export function clone(core: Core, options: CloneOptions = {}): Core {
   cy.batch(() => {
     carryFlags(core, cy, GROUP_NODES);
     carryFlags(core, cy, GROUP_EDGES);
+    if (!includeSelection) {
+      for (const group of [GROUP_NODES, GROUP_EDGES] as const) {
+        const slots = core._store.slotsOrdered(group);
+        const copied = cy._store.slotsOrdered(group);
+        const hidden = [];
+        for (let i = 0; i < slots.length; i++) {
+          if (core._store.hasFlag(group, slots[i], FLAG_SELF_HIDDEN)) {
+            hidden.push(cy._store.ref(group, copied[i]));
+          }
+        }
+        cy._store.setVisibility(hidden, false);
+      }
+    }
   });
 
   if (throttle != null) {

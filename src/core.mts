@@ -61,6 +61,8 @@ import type {
   ElementDefinition,
   ElementsInput,
   ExportOptions,
+  ExportResult,
+  SvgExportOptions,
   LayoutOptions,
   Stylesheet,
   Legend,
@@ -76,6 +78,7 @@ import * as queryImpl from './core/query.mjs';
 import * as eventsImpl from './core/events.mjs';
 import * as viewportImpl from './core/viewport.mjs';
 import * as exportImpl from './core/export.mjs';
+import { exportSvg } from './svg-export.mjs';
 import * as graphDataImpl from './core/graph-data.mjs';
 import * as serializeImpl from './core/serialize.mjs';
 import * as lifecycleImpl from './core/lifecycle.mjs';
@@ -119,6 +122,7 @@ export interface RendererLike {
     data: Uint8ClampedArray<ArrayBuffer>;
     width: number;
     height: number;
+    unavailableImages?: string[];
   }>;
 }
 
@@ -2179,6 +2183,27 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   // -- image export --
 
   /**
+   * Export editable SVG from a mounted or headless graph. The export uses
+   * CPU model positions and styles and includes visible annotations. If a
+   * resource is unavailable, the returned warnings describe the fallback.
+   *
+   * @param options — export dimensions, output, resources and headless metrics
+   * @returns the SVG and structured warnings
+   * @throws if the options are invalid, the instance is destroyed, or the export is cancelled
+   *
+   * @example
+   * const { output, warnings } = await cy.svg({ full: true });
+   * console.log(output.startsWith('<svg') && warnings.length === 0); // true
+   */
+  svg<O extends SvgExportOptions['output'] = 'string'>(
+    options: SvgExportOptions & { output?: O } = {},
+  ): Promise<ExportResult<O extends 'blob' ? Blob : string>> {
+    return exportSvg(this, options) as Promise<
+      ExportResult<O extends 'blob' ? Blob : string>
+    >;
+  }
+
+  /**
    * Export the rendered graph as a PNG.  Async — the pixels live on the
    * GPU (offscreen render + readback); every output form resolves through the
    * returned promise.
@@ -2188,16 +2213,20 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * no renderer to export from.
    *
    * @param options — the export options named above
-   * @returns the encoded image in the requested output form
+   * @returns the encoded image and any resource warnings
    *
    * @example
    * // Use a mounted, renderer-ready core.
    * await cy.ready;
-   * const image = await cy.png({ output: 'blob' });
-   * console.log(image.type); // image/png
+   * const { output } = await cy.png({ output: 'blob' });
+   * console.log(output.type); // image/png
    */
-  png(options: ExportOptions = {}): Promise<string | Blob> {
-    return exportImpl._exportImage(this, 'image/png', options);
+  png<O extends ExportOptions['output'] = 'base64uri'>(
+    options: ExportOptions & { output?: O } = {},
+  ): Promise<ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>> {
+    return exportImpl._exportImage(this, 'image/png', options) as Promise<
+      ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>
+    >;
   }
 
   /**
@@ -2205,19 +2234,23 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * default `bg` (JPEG has no alpha channel).
    *
    * @param options — as {@link png}, plus `quality`
-   * @returns the encoded image in the requested output form
+   * @returns the encoded image and any resource warnings
    *
    * @example
    * // Use a mounted, renderer-ready core.
    * await cy.ready;
-   * const image = await cy.jpg({ output: 'blob' });
-   * console.log(image.type); // image/jpeg
+   * const { output } = await cy.jpg({ output: 'blob' });
+   * console.log(output.type); // image/jpeg
    */
-  jpg(options: ExportOptions = {}): Promise<string | Blob> {
+  jpg<O extends ExportOptions['output'] = 'base64uri'>(
+    options: ExportOptions & { output?: O } = {},
+  ): Promise<ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>> {
     return exportImpl._exportImage(this, 'image/jpeg', {
       bg: '#fff',
       ...options,
-    });
+    }) as Promise<
+      ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>
+    >;
   }
 
   declare jpeg: this['jpg'];

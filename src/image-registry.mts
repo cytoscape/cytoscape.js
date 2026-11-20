@@ -491,6 +491,15 @@ export class ImageRegistry {
     return this.byKey.size;
   }
 
+  /** Distinct sources whose initial decode has not produced a usable raster. */
+  unavailableUrls(): string[] {
+    const urls = new Set<string>();
+    for (const entry of this.entries) {
+      if (entry != null && entry.status !== IMAGE_READY) urls.add(entry.url);
+    }
+    return [...urls];
+  }
+
   /** true while any decode (initial or promotion) is in flight */
   busy(): boolean {
     return this.inFlight > 0;

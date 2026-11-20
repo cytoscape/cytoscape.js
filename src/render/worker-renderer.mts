@@ -1133,6 +1133,7 @@ export class WorkerRenderer implements ForceHostLike {
             data: new Uint8ClampedArray(msg.data),
             width: msg.width,
             height: msg.height,
+            unavailableImages: msg.unavailableImages,
           });
         } else {
           job.reject(new Error(msg.message ?? 'The image export failed'));
@@ -1141,8 +1142,8 @@ export class WorkerRenderer implements ForceHostLike {
       }
 
       case 'labeldims': {
-        for (const [stream, slot, w, h] of msg.dims) {
-          this.cy._store.setLabelDims(slot, stream, w, h);
+        for (const [stream, slot, w, h, layout] of msg.dims) {
+          this.cy._store.setLabelDims(slot, stream, w, h, layout);
         }
         break;
       }

@@ -146,16 +146,22 @@ export const EDGE_BUDGET = 1_000_000;
 // 888/827 (headless ESM/CJS), and 4529 (GPU min). New rows retain about 1%
 // headroom over measured feature output. The 1MB edge budget is unchanged;
 // import-graph gates continue to exclude renderer code from the slim tiers.
+// Round 77 adds the SVG serializer and bundled glyph metrics to both
+// slim tiers. The WOFF2 payloads remain separate lazy assets. Measured
+// production builds (raw / level-9 gzip): headless min 693729 / 217934,
+// ESM 1309301 / 304122, CJS 1309204 / 304103. GPU min 773712 / 236908,
+// ESM 1426797 / 327746, CJS 1426700 / 327723. Keep approximately 1%
+// headroom, under the existing minified edge budget.
 export const RATCHET = {
-  'cytoscape-headless.esm.min.mjs': { raw: 661_000, gzip: 206_000 },
+  'cytoscape-headless.esm.min.mjs': { raw: 702_000, gzip: 221_000 },
   // round 138: gzip 451,000 -> 456,000 (see the header)
   // round 150: 1,791,000 / 480,000 -> 1,808,000 / 486,000 (see the header)
-  'cytoscape-headless.esm.mjs': { raw: 1_248_000, gzip: 287_000 },
-  'cytoscape-headless.cjs.js': { raw: 1_248_000, gzip: 287_000 },
-  'cytoscape-headless-gpu.esm.min.mjs': { raw: 742_000, gzip: 225_000 },
+  'cytoscape-headless.esm.mjs': { raw: 1_324_000, gzip: 308_000 },
+  'cytoscape-headless.cjs.js': { raw: 1_324_000, gzip: 308_000 },
+  'cytoscape-headless-gpu.esm.min.mjs': { raw: 783_000, gzip: 240_000 },
   // round 150: 1,945,000 / 518,000 -> 1,963,000 / 523,000
-  'cytoscape-headless-gpu.esm.mjs': { raw: 1_366_000, gzip: 311_000 },
-  'cytoscape-headless-gpu.cjs.js': { raw: 1_366_000, gzip: 311_000 },
+  'cytoscape-headless-gpu.esm.mjs': { raw: 1_442_000, gzip: 332_000 },
+  'cytoscape-headless-gpu.cjs.js': { raw: 1_442_000, gzip: 332_000 },
 };
 
 /** The minified headless artifacts the edge budget applies to. */

@@ -329,6 +329,8 @@ declare class ImageRegistry {
   takeFreed(): number[];
   /** How many distinct entries are held, in any status. */
   liveCount(): number;
+  /** Distinct sources whose initial decode has not produced a usable raster. */
+  unavailableUrls(): string[];
   /** true while any decode (initial or promotion) is in flight */
   busy(): boolean;
   /** Resolves once no decode is in flight (immediately when idle) —
@@ -1334,16 +1336,8 @@ interface Stylesheet<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    */
   bypasses?: Record<string, StyleProps>;
 }
-/**
- * Options for `cy.png()`/`cy.jpg()` image export.  Export is async (the
- * pixels are rendered on and read back from the GPU) and only available
- * on rendered instances — headless instances reject.
- */
-interface ExportOptions {
-  /** result form: a data-URI string (default), the raw base64 payload,
-   * or a Blob ('blob-promise' is accepted as an alias of 'blob' — every
-   * output form resolves through the returned promise) */
-  output?: 'base64uri' | 'base64' | 'blob' | 'blob-promise';
+/** Dimensions and background shared by the figure formats. */
+interface ExportViewOptions {
   /** background color under the graph (any CSS color).  Default:
    * transparent for png; white for jpg (JPEG has no alpha) */
   bg?: string;
@@ -1357,8 +1351,56 @@ interface ExportOptions {
   maxWidth?: number;
   /** cap the output height in px (the scale is computed to fit; overrides `scale`) */
   maxHeight?: number;
+}
+/** Resources and selection that participate in a figure export. */
+interface ExportResourceOptions {
+  /** Time in ms to wait for resources together. Default 10000; 0 uses ready resources. */
+  resourceTimeout?: number;
+  /** Cancels the export with CancelledError. */
+  signal?: AbortSignal;
+  /** Include selection styling (default true). Editing handles are always omitted. */
+  includeSelection?: boolean;
+}
+/** Options for the asynchronous, rendered-only PNG and JPEG exports. */
+interface ExportOptions extends ExportViewOptions, ExportResourceOptions {
+  /** Data URI (default), raw base64, or Blob. 'blob-promise' is an alias of 'blob'. */
+  output?: 'base64uri' | 'base64' | 'blob' | 'blob-promise';
   /** jpg only: encode quality in [0, 1] (default: the browser's) */
   quality?: number;
+}
+/** Font description supplied to an SVG character-advance reader. */
+interface SvgFont {
+  family: string;
+  style: string;
+  weight: string;
+  /** Em size in model pixels. */
+  size: number;
+}
+/** Options for the asynchronous SVG export, available in all runtime tiers. */
+interface SvgExportOptions extends ExportViewOptions, ExportResourceOptions {
+  /** Editable SVG string (default), data URI, raw base64, or Blob. */
+  output?: 'string' | 'base64uri' | 'base64' | 'blob';
+  /** Embed image bytes (default) or preserve image references. */
+  imageMode?: 'embed' | 'href';
+  /** Embed used bundled fonts (default) or emit the font stack alone. */
+  fontMode?: 'embed' | 'reference';
+  /** Returns a headless advance in model pixels, or undefined to use the default. */
+  advanceOf?: (character: string, font: SvgFont) => number | undefined;
+}
+/** An omission or fidelity fallback that leaves the exported figure usable. */
+interface ExportWarning {
+  code: 'animation-active' | 'font-estimated' | 'font-unavailable' | 'image-unavailable';
+  message: string;
+  elementIds?: string[];
+  /** A font identifier or the original image URL. */
+  resource?: string;
+  /** Distinct code points measured using the default approximation. */
+  characters?: string[];
+}
+/** An encoded figure and any recoverable omissions or fallbacks. */
+interface ExportResult<Output = string | Blob> {
+  output: Output;
+  warnings: ExportWarning[];
 }
 type BoundingBoxInput = {
   x1: number;
@@ -2228,6 +2270,19 @@ interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeDa
  * import 'cytoscape'`.
  */
 type HeadlessOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> = Omit<CytoscapeOptions<NodeData, EdgeData>, 'container' | 'renderer' | 'pixelRatio' | 'pointerCursors' | 'wheelSensitivity' | 'wheelBehavior' | 'desktopTapThreshold' | 'touchTapThreshold' | 'tapholdDuration' | 'multiClickDebounceTime' | 'boxSelectionEnabled' | 'boxSelectionIncludesLabels' | 'boxSelectionMode' | 'userPanningEnabled' | 'userZoomingEnabled'>;
+//#endregion
+//#region src/label-wrap.d.mts
+interface BrokenLine {
+  text: string;
+  width: number;
+}
+/** The font and wrapping inputs associated with a mounted label's laid lines. */
+interface LabelLayoutSnapshot {
+  key: string;
+  scale: number;
+  ascent: number;
+  lines: BrokenLine[];
+}
 //#endregion
 //#region src/store/table.d.mts
 interface AllocResult {
@@ -4148,7 +4203,7 @@ declare class GraphStore implements ModelView {
    * @param slot — the edge slot
    * @returns a shared scratch — consume it before the next call
    */
-  arrowTrimAt(slot: number): ArrowTrim;
+  arrowTrimAt(slot: number, draw?: boolean): ArrowTrim;
   /**
    * Evaluate one curved edge's geometry from the live columns (null for
    * straight edges).  The returned object is a shared scratch unless
@@ -4156,7 +4211,7 @@ declare class GraphStore implements ModelView {
    * twin of the curve vertex shader: same params, same boundary math,
    * same frame (see curve-geometry.mts).
    */
-  curveEvalAt(slot: number, out?: CurveEval): CurveEval | null;
+  curveEvalAt(slot: number, out?: CurveEval, draw?: boolean): CurveEval | null;
   /**
    * Evaluate a blob-backed curved edge's route from the live columns
    * (null for straight/bezier/loop edges — those use curveEvalAt).
@@ -4164,7 +4219,7 @@ declare class GraphStore implements ModelView {
    * The CPU twin of the 12b route vertex shader: same blob record,
    * same outerHalf frame, same routing (see curve-geometry.mts).
    */
-  curveRouteAt(slot: number, out?: CurveRoute): CurveRoute | null;
+  curveRouteAt(slot: number, out?: CurveRoute, draw?: boolean): CurveRoute | null;
   /**
    * The same route evaluation at *hypothetical* endpoint centres —
    * `Collection.boundingBoxAt`'s taxi term (round 54).  Everything but
@@ -4226,7 +4281,7 @@ declare class GraphStore implements ModelView {
    * @param which — 0 for the source end, 1 for the target end
    * @returns the boundary point in model space
    */
-  straightEndpointAt(slot: number, which: 0 | 1, arrows?: boolean): {
+  straightEndpointAt(slot: number, which: 0 | 1, arrows?: boolean, draw?: boolean): {
     x: number;
     y: number;
   };
@@ -4350,13 +4405,14 @@ declare class GraphStore implements ModelView {
     w: number;
     h: number;
     exact: boolean;
+    layout?: LabelLayoutSnapshot;
   } | null;
   /**
    * The renderer's exact-dims feedback (16.2): the glyph build lays the
    * block with real atlas advances and reports the true extent.  Never
    * marks label-dirty (no rebuild loop) — only the bb consumers wake.
    */
-  setLabelDims(slot: number, group: LabelStream, w: number, h: number): void;
+  setLabelDims(slot: number, group: LabelStream, w: number, h: number, layout?: LabelLayoutSnapshot): void;
   /**
    * Drain one stream's queue of slots needing a glyph-run rebuild.
    * Destructive (the set is cleared), so exactly one consumer — the
@@ -10866,6 +10922,7 @@ interface RendererLike {
     data: Uint8ClampedArray<ArrayBuffer>;
     width: number;
     height: number;
+    unavailableImages?: string[];
   }>;
 }
 /**
@@ -12046,6 +12103,22 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   resize(): this;
   invalidateSize: this['resize'];
   /**
+   * Export editable SVG from a mounted or headless graph. The export uses
+   * CPU model positions and styles and includes visible annotations. If a
+   * resource is unavailable, the returned warnings describe the fallback.
+   *
+   * @param options — export dimensions, output, resources and headless metrics
+   * @returns the SVG and structured warnings
+   * @throws if the options are invalid, the instance is destroyed, or the export is cancelled
+   *
+   * @example
+   * const { output, warnings } = await cy.svg({ full: true });
+   * console.log(output.startsWith('<svg') && warnings.length === 0); // true
+   */
+  svg<O extends SvgExportOptions['output'] = 'string'>(options?: SvgExportOptions & {
+    output?: O;
+  }): Promise<ExportResult<O extends 'blob' ? Blob : string>>;
+  /**
    * Export the rendered graph as a PNG.  Async — the pixels live on the
    * GPU (offscreen render + readback); every output form resolves through the
    * returned promise.
@@ -12055,29 +12128,33 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * no renderer to export from.
    *
    * @param options — the export options named above
-   * @returns the encoded image in the requested output form
+   * @returns the encoded image and any resource warnings
    *
    * @example
    * // Use a mounted, renderer-ready core.
    * await cy.ready;
-   * const image = await cy.png({ output: 'blob' });
-   * console.log(image.type); // image/png
+   * const { output } = await cy.png({ output: 'blob' });
+   * console.log(output.type); // image/png
    */
-  png(options?: ExportOptions): Promise<string | Blob>;
+  png<O extends ExportOptions['output'] = 'base64uri'>(options?: ExportOptions & {
+    output?: O;
+  }): Promise<ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>>;
   /**
    * Export as JPEG: as {@link png}, plus `quality` (0..1) and a white
    * default `bg` (JPEG has no alpha channel).
    *
    * @param options — as {@link png}, plus `quality`
-   * @returns the encoded image in the requested output form
+   * @returns the encoded image and any resource warnings
    *
    * @example
    * // Use a mounted, renderer-ready core.
    * await cy.ready;
-   * const image = await cy.jpg({ output: 'blob' });
-   * console.log(image.type); // image/jpeg
+   * const { output } = await cy.jpg({ output: 'blob' });
+   * console.log(output.type); // image/jpeg
    */
-  jpg(options?: ExportOptions): Promise<string | Blob>;
+  jpg<O extends ExportOptions['output'] = 'base64uri'>(options?: ExportOptions & {
+    output?: O;
+  }): Promise<ExportResult<O extends 'blob' | 'blob-promise' ? Blob : string>>;
   jpeg: this['jpg'];
   /**
    * Read all graph-level data. Graph data is separate from element data.
@@ -13329,5 +13406,5 @@ declare namespace cytoscape {
   export { annotationsToCx };
 }
 //#endregion
-export { type AlgoRun, type AnnotationAttachment, type AnnotationBase, type AnnotationCollection, type AnnotationDefinition, type AnnotationLayer, type AnnotationPatch, type AnnotationPoint, type AnnotationPredicate, type AnnotationQuery, type AnnotationResize, type AnnotationStyle, type AnnotationStyleValue, type AnnotationStylesheet, type AnnotationTargetPoint, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, annotationsFromCx, annotationsToCx, cytoscape as default };
+export { type AlgoRun, type AnnotationAttachment, type AnnotationBase, type AnnotationCollection, type AnnotationDefinition, type AnnotationLayer, type AnnotationPatch, type AnnotationPoint, type AnnotationPredicate, type AnnotationQuery, type AnnotationResize, type AnnotationStyle, type AnnotationStyleValue, type AnnotationStylesheet, type AnnotationTargetPoint, type BoundingBoxInput, type BoxSelectionMode, type BreadthFirstLayoutOptions, type CaseClause, type CaseMapper, type ChartScaleSpec, type CircleLayoutOptions, type CloneOptions, type Collection, type ColumnarEdges, type ColumnarElements, type ColumnarNodes, type ComponentPackingOptions, type ConcentricLayoutOptions, type Condition, type Core, type CursorMap, type CursorState, type CustomLayout, type CustomLayoutOptions, type CytoscapeOptions, type DataColumn, type DefinitionData, type DictColumn, type ElementData, type ElementDefinition, type ElementFields, type ElementsDefinition, type ElementsInput, type Event, type EventHandler, type EventProps, type EventTarget, type ExportOptions, type ExportResourceOptions, type ExportResult, type ExportViewOptions, type ExportWarning, type FlowLayoutOptions, type FollowOptions, type ForceLayoutOptions, type GpuErrorInfo, type GpuMemoryStats, type GridLayoutOptions, type HeadlessOptions, type LayoutBaseOptions, type LayoutComponentInfo, type LayoutContext, type LayoutImpl, type LayoutOptions, type LayoutScoreMapping, type LayoutSortMapping, type Legend, type LegendEntry, type LegendException, type LegendGroup, type LoadOptions, type LoadProgress, type LoadRun, type Mapper, type MapperSpec, type NO_PARENT, type PackLayoutOptions, type PackedIds, type PatchDiff, type PatchMode, type PatchOptions, type Position, type PresetLayoutOptions, type RadialLayoutOptions, type RandomLayoutOptions, type RendererOptions, type RendererStats, type StylePropValue, type StyleProps, type Stylesheet, type SvgExportOptions, type SvgFont, type ToColumnarOptions, type ViewportCounts, type WheelBehavior, type WorkerFontFace, annotationsFromCx, annotationsToCx, cytoscape as default };
 export as namespace cytoscape;

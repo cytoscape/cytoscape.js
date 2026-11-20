@@ -387,6 +387,7 @@ export function runRenderWorker(
                 height: image.height,
                 data: image.data.buffer as ArrayBuffer,
                 message: null,
+                unavailableImages: image.unavailableImages,
               },
               [image.data.buffer as ArrayBuffer],
             ),

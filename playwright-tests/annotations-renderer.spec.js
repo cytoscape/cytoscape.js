@@ -170,7 +170,7 @@ for (const worker of [false, true])
         });
         const bounds = cy.boundingBox(),
           graph = cy.boundingBox({ includeAnnotations: false });
-        const blob = await cy.png({ full: true, output: 'blob' }),
+        const blob = (await cy.png({ full: true, output: 'blob' })).output,
           image = await createImageBitmap(blob);
         const canvas = document.createElement('canvas');
         canvas.width = image.width;

@@ -63,7 +63,23 @@ export interface LaidBlock {
   /** (lines - 1) × lineAdvance + em */
   height: number;
   lines: number;
+  brokenLines: BrokenLine[];
 }
+
+/** The font and wrapping inputs associated with a mounted label's laid lines. */
+export interface LabelLayoutSnapshot {
+  key: string;
+  scale: number;
+  ascent: number;
+  lines: BrokenLine[];
+}
+
+/** Identify the font and layout inputs used by a mounted glyph run. */
+export const labelLayoutKey = (
+  entry: WrapOpts & { text: string; fontSize: number },
+  fontKey: string,
+): string =>
+  `${fontKey}|${entry.fontSize}|${entry.wrap}|${entry.maxWidth}|${entry.overflowWrap}|${entry.justification}|${entry.lineHeight}|${entry.text}`;
 
 const measure = (text: string, advanceOf: (ch: string) => number): number => {
   let w = 0;
@@ -310,6 +326,7 @@ export const layoutLabelBlock = (
     width: blockW,
     height: (lines.length - 1) * lineAdvance + em,
     lines: lines.length,
+    brokenLines: lines,
   };
 };
 

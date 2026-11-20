@@ -521,16 +521,8 @@ export interface Stylesheet<
   bypasses?: Record<string, StyleProps>;
 }
 
-/**
- * Options for `cy.png()`/`cy.jpg()` image export.  Export is async (the
- * pixels are rendered on and read back from the GPU) and only available
- * on rendered instances — headless instances reject.
- */
-export interface ExportOptions {
-  /** result form: a data-URI string (default), the raw base64 payload,
-   * or a Blob ('blob-promise' is accepted as an alias of 'blob' — every
-   * output form resolves through the returned promise) */
-  output?: 'base64uri' | 'base64' | 'blob' | 'blob-promise';
+/** Dimensions and background shared by the figure formats. */
+export interface ExportViewOptions {
   /** background color under the graph (any CSS color).  Default:
    * transparent for png; white for jpg (JPEG has no alpha) */
   bg?: string;
@@ -544,8 +536,68 @@ export interface ExportOptions {
   maxWidth?: number;
   /** cap the output height in px (the scale is computed to fit; overrides `scale`) */
   maxHeight?: number;
+}
+
+/** Resources and selection that participate in a figure export. */
+export interface ExportResourceOptions {
+  /** Time in ms to wait for resources together. Default 10000; 0 uses ready resources. */
+  resourceTimeout?: number;
+  /** Cancels the export with CancelledError. */
+  signal?: AbortSignal;
+  /** Include selection styling (default true). Editing handles are always omitted. */
+  includeSelection?: boolean;
+}
+
+/** Options for the asynchronous, rendered-only PNG and JPEG exports. */
+export interface ExportOptions
+  extends ExportViewOptions, ExportResourceOptions {
+  /** Data URI (default), raw base64, or Blob. 'blob-promise' is an alias of 'blob'. */
+  output?: 'base64uri' | 'base64' | 'blob' | 'blob-promise';
   /** jpg only: encode quality in [0, 1] (default: the browser's) */
   quality?: number;
+}
+
+/** Font description supplied to an SVG character-advance reader. */
+export interface SvgFont {
+  family: string;
+  style: string;
+  weight: string;
+  /** Em size in model pixels. */
+  size: number;
+}
+
+/** Options for the asynchronous SVG export, available in all runtime tiers. */
+export interface SvgExportOptions
+  extends ExportViewOptions, ExportResourceOptions {
+  /** Editable SVG string (default), data URI, raw base64, or Blob. */
+  output?: 'string' | 'base64uri' | 'base64' | 'blob';
+  /** Embed image bytes (default) or preserve image references. */
+  imageMode?: 'embed' | 'href';
+  /** Embed used bundled fonts (default) or emit the font stack alone. */
+  fontMode?: 'embed' | 'reference';
+  /** Returns a headless advance in model pixels, or undefined to use the default. */
+  advanceOf?: (character: string, font: SvgFont) => number | undefined;
+}
+
+/** An omission or fidelity fallback that leaves the exported figure usable. */
+export interface ExportWarning {
+  code:
+    | 'animation-active'
+    | 'font-estimated'
+    | 'font-unavailable'
+    | 'image-unavailable';
+  message: string;
+  elementIds?: string[];
+  /** A font identifier or the original image URL. */
+  resource?: string;
+  /** Distinct code points measured using the default approximation. */
+  characters?: string[];
+}
+
+/** An encoded figure and any recoverable omissions or fallbacks. */
+export interface ExportResult<Output = string | Blob> {
+  output: Output;
+  warnings: ExportWarning[];
 }
 
 export type BoundingBoxInput = {

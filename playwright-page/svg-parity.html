@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Cytoscape.js SVG export comparison</title>
+  <style>
+    body { margin: 0; background: white; }
+    main { display: flex; }
+    .figure { width: 420px; height: 250px; }
+    #svg svg { display: block; }
+  </style>
+  <main aria-label="Figure comparison">
+    <div id="live" class="figure" aria-label="Rendered graph"></div>
+    <div id="svg" class="figure" aria-label="SVG export"></div>
+  </main>
+  <script src="../build/cytoscape.umd.js"></script>
+</html>

@@ -1,3 +1,4 @@
+import type { LabelLayoutSnapshot } from '../label-wrap.mjs';
 import type { AnnotationView } from '../annotation-view.mjs';
 import { GROUP_EDGES, GROUP_NODES, COLUMN_SPECS, COL } from '../contract.mjs';
 import type {
@@ -127,8 +128,16 @@ export class RemoteModelView implements RenderStoreView {
   private epoch = 0;
   /** measured label dims flow back to the canonical store (nodeLabelBox
    * and label bounds live main-side) */
-  private postDims: (dims: [LabelStream, number, number, number][]) => void;
-  private pendingDims: [LabelStream, number, number, number][] = [];
+  private postDims: (
+    dims: [LabelStream, number, number, number, LabelLayoutSnapshot?][],
+  ) => void;
+  private pendingDims: [
+    LabelStream,
+    number,
+    number,
+    number,
+    LabelLayoutSnapshot?,
+  ][] = [];
 
   /**
    * @param postDims — called once per microtask burst with the label
@@ -136,7 +145,9 @@ export class RemoteModelView implements RenderStoreView {
    *   canonical store
    */
   constructor(
-    postDims: (dims: [LabelStream, number, number, number][]) => void,
+    postDims: (
+      dims: [LabelStream, number, number, number, LabelLayoutSnapshot?][],
+    ) => void,
   ) {
     this.postDims = postDims;
 
@@ -548,7 +559,13 @@ export class RemoteModelView implements RenderStoreView {
    * @param w — measured width, model px
    * @param h — measured height, model px
    */
-  setLabelDims(slot: number, group: LabelStream, w: number, h: number): void {
+  setLabelDims(
+    slot: number,
+    group: LabelStream,
+    w: number,
+    h: number,
+    layout?: LabelLayoutSnapshot,
+  ): void {
     if (this.pendingDims.length === 0) {
       queueMicrotask(() => {
         const dims = this.pendingDims;
@@ -561,6 +578,8 @@ export class RemoteModelView implements RenderStoreView {
       });
     }
 
-    this.pendingDims.push([group, slot, w, h]);
+    this.pendingDims.push(
+      layout == null ? [group, slot, w, h] : [group, slot, w, h, layout],
+    );
   }
 }

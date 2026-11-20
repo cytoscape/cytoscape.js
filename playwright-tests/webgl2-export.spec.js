@@ -40,7 +40,8 @@ const pixel = ({ width, data }, x, y) => {
   return Array.from(data.subarray(at, at + 4));
 };
 
-const png = (page, opts = {}) => page.evaluate((o) => cy.png(o), opts);
+const png = (page, opts = {}) =>
+  page.evaluate((o) => cy.png(o).then(({ output }) => output), opts);
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 257, height: 193 });
@@ -85,7 +86,7 @@ test('packs top-down straight RGBA across framebuffer tiles and encodes JPEG', a
   expect(pixel(gl, 180, 147)).toEqual([28, 166, 87, 255]);
   expect(pixel(gl, 18, 18)).toEqual([0, 0, 0, 0]);
   const jpeg = await page.evaluate(async () => {
-    const blob = await cy.jpg({ output: 'blob', quality: 0.85 });
+    const blob = (await cy.jpg({ output: 'blob', quality: 0.85 })).output;
     const bitmap = await createImageBitmap(blob);
     const result = [blob.type, bitmap.width, bitmap.height];
     bitmap.close();

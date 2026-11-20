@@ -49,6 +49,13 @@ function requestBundledFace(rd: FontHost): void {
     void loadBundledFont(face)?.then(
       () => {
         resetLabelMeasurement();
+        const fonts = pageFonts();
+        if (fonts != null) {
+          rd.fontSetSize = fonts.size;
+          fonts.forEach((font) => {
+            if (normalizeFamily(font.family) === face) rd.seenFaces.add(font);
+          });
+        }
         facesLanded(rd, [{ family: face }]);
       },
       () => {
@@ -83,6 +90,7 @@ function reraster(rd: FontHost): void {
  * without a FontFaceSet.
  */
 export function watchFonts(rd: FontHost): void {
+  requestBundledFace(rd);
   const fonts = pageFonts();
 
   if (fonts == null || fonts.addEventListener == null) {
@@ -95,6 +103,15 @@ export function watchFonts(rd: FontHost): void {
     if (rd.destroyed || layer == null) {
       return;
     }
+
+    const loaded = (e as FontFaceSetLoadEvent).fontfaces;
+    const bundled = requestedFaces.get(rd);
+    if (
+      Array.isArray(loaded) &&
+      loaded.length > 0 &&
+      loaded.every((font) => bundled?.has(normalizeFamily(font.family)))
+    )
+      return;
 
     if (
       facesTouchFont(

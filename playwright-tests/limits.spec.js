@@ -627,7 +627,9 @@ const addCharts = (page, from, to) =>
 
 /** Pixels of the export that are the pies' red. */
 const redPixels = async (page) => {
-  const png = decodePng(await page.evaluate(() => window.cy.png()));
+  const png = decodePng(
+    await page.evaluate(() => window.cy.png().then(({ output }) => output)),
+  );
   let red = 0;
 
   for (let i = 0; i < png.data.length; i += 4) {

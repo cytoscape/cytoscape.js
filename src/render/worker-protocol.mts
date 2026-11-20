@@ -1,3 +1,4 @@
+import type { LabelLayoutSnapshot } from '../label-wrap.mjs';
 import type { AnnotationView } from '../annotation-view.mjs';
 import { GROUP_EDGES, GROUP_NODES, COLUMN_SPECS } from '../contract.mjs';
 import type {
@@ -308,8 +309,12 @@ export type WorkerMessage =
       /** straight-alpha RGBA rows (transferred) when ok */
       data: ArrayBuffer | null;
       message: string | null;
+      unavailableImages?: string[];
     }
-  | { kind: 'labeldims'; dims: [LabelStream, number, number, number][] }
+  | {
+      kind: 'labeldims';
+      dims: [LabelStream, number, number, number, LabelLayoutSnapshot?][];
+    }
   | { kind: 'devicelost'; message: string }
   | { kind: 'error'; message: string }
   // round 138: the ledger's reports and the device's fit, for the core

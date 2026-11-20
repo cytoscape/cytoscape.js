@@ -140,6 +140,12 @@ describe('packaging: the tarball', () => {
     expect(files).to.include('README.md');
     expect(files).to.include('LICENSE');
     expect(files).to.include('dist/cytoscape.d.ts');
+    expect(files).to.include.members([
+      'src/fonts/OFL.txt',
+      'src/fonts/generate-metrics.py',
+      'src/fonts/cy-sans-serif.woff2',
+      'src/fonts/cy-monospace.woff2',
+    ]);
 
     // the sources ship for source-map resolution, as v3's do
     const src = files.filter((f) => f.startsWith('src/'));
@@ -295,9 +301,11 @@ describe('packaging: the manifest resolves to build output', () => {
     const copied = distCopyFiles().sort();
 
     // the full entry's five formats, and ESM / minified ESM / CJS for each
-    // slim entry (round 131)
-    expect(outputs.length).to.equal(11);
+    // slim entry (round 131), plus the two shared font assets (round 77).
+    expect(outputs.length).to.equal(13);
     expect(outputs).to.include.members([
+      'cytoscape-font-sans.mjs',
+      'cytoscape-font-mono.mjs',
       'cytoscape-headless.esm.mjs',
       'cytoscape-headless.esm.min.mjs',
       'cytoscape-headless.cjs.js',

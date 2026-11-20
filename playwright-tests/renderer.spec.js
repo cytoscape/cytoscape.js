@@ -1185,7 +1185,9 @@ test.describe('WebGPU renderer', () => {
 
     // label glyphs rebuilt after mount: dark pixels exist below the node
     const png = decodePng(
-      await page.evaluate(() => window.cy.png({ bg: '#fff' })),
+      await page.evaluate(() =>
+        window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+      ),
     );
     let dark = 0;
 
@@ -1387,7 +1389,7 @@ test.describe('WebGPU renderer', () => {
     // on-screen formula, which assumes a transparent clear) reads
     // (0, 0, 38) where the right answer is (217, 217, 255)
     const exported = await page.evaluate(async (p) => {
-      const uri = await window.cy.png({ bg: '#fff' });
+      const uri = (await window.cy.png({ bg: '#fff' })).output;
       const img = new Image();
 
       img.src = uri;
@@ -1574,7 +1576,7 @@ test.describe('WebGPU renderer', () => {
     const exported = await page.evaluate(async (p) => {
       const img = new Image();
 
-      img.src = await window.cy.png({ bg: '#fff' });
+      img.src = (await window.cy.png({ bg: '#fff' })).output;
       await img.decode();
 
       const canvas = document.createElement('canvas');
@@ -1609,7 +1611,7 @@ test.describe('WebGPU renderer', () => {
     const full = await page.evaluate(async () => {
       const img = new Image();
 
-      img.src = await window.cy.png({ bg: '#fff', full: true });
+      img.src = (await window.cy.png({ bg: '#fff', full: true })).output;
       await img.decode();
 
       const canvas = document.createElement('canvas');
@@ -2020,7 +2022,7 @@ test.describe('WebGPU renderer', () => {
 
       const afterDestroy = {
         liveBytes: b.stats().gpu.liveBytes,
-        png: (await b.png()).length > 0,
+        png: (await b.png()).output.length > 0,
       };
 
       // a loss reaches every instance on the device
@@ -6606,7 +6608,7 @@ test.describe('WebGPU renderer', () => {
   const pngAndSample = async (page, opts, samples) => {
     return await page.evaluate(
       async ({ opts, samples }) => {
-        const uri = await window.cy.png(opts);
+        const uri = (await window.cy.png(opts)).output;
         const img = new Image();
 
         img.src = uri;
@@ -6770,7 +6772,7 @@ test.describe('WebGPU renderer', () => {
     expect(pixels[0]).toEqual([0, 255, 0, 255]);
 
     const jpg = await page.evaluate(async () => {
-      const uri = await window.cy.jpg({ quality: 0.9 });
+      const uri = (await window.cy.jpg({ quality: 0.9 })).output;
       const img = new Image();
 
       img.src = uri;
@@ -6805,8 +6807,8 @@ test.describe('WebGPU renderer', () => {
     await waitFrames(page);
 
     const forms = await page.evaluate(async () => {
-      const blob = await window.cy.png({ output: 'blob' });
-      const base64 = await window.cy.png({ output: 'base64' });
+      const blob = (await window.cy.png({ output: 'blob' })).output;
+      const base64 = (await window.cy.png({ output: 'base64' })).output;
 
       return {
         isBlob: blob instanceof Blob,
@@ -6928,7 +6930,7 @@ test.describe('WebGPU renderer', () => {
     await waitFrames(page);
 
     const result = await page.evaluate(async () => {
-      const before = await window.cy.png();
+      const before = (await window.cy.png()).output;
 
       window.cy.renderer().destroy(); // the core still holds the renderer
 
@@ -7179,7 +7181,9 @@ test.describe('WebGPU renderer', () => {
     // the export and the screen render from the same uniforms at dpr 1 /
     // scale 1, so the pixels must agree — this pins the export path to the
     // screen path (and vice versa) with no golden needed
-    const uri = await page.evaluate(() => window.cy.png({ bg: '#ffffff' }));
+    const uri = await page.evaluate(() =>
+      window.cy.png({ bg: '#ffffff' }).then(({ output }) => output),
+    );
     const clip = await page.evaluate(() => {
       const rect = document.getElementById('cytoscape').getBoundingClientRect();
 
@@ -7234,7 +7238,9 @@ test.describe('WebGPU renderer', () => {
     );
     await waitFrames(page, 4);
 
-    const uri2 = await page.evaluate(() => window.cy.png({ bg: '#ffffff' }));
+    const uri2 = await page.evaluate(() =>
+      window.cy.png({ bg: '#ffffff' }).then(({ output }) => output),
+    );
     const actual2 = decodePng(uri2);
     const expected2 = decodePng(await page.screenshot({ clip }));
     const imaged = diffPngs(actual2, expected2, { threshold: 0.1 });
@@ -7306,7 +7312,11 @@ test.describe('WebGPU renderer', () => {
     await waitFrames(page);
 
     const shot = async () =>
-      decodePng(await page.evaluate(() => window.cy.png({ bg: '#fff' })));
+      decodePng(
+        await page.evaluate(() =>
+          window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+        ),
+      );
     const darkCount = (png) => {
       let n = 0;
 
@@ -7384,7 +7394,11 @@ test.describe('WebGPU renderer', () => {
     await waitFrames(page);
 
     const shot = async () =>
-      decodePng(await page.evaluate(() => window.cy.png({ bg: '#fff' })));
+      decodePng(
+        await page.evaluate(() =>
+          window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+        ),
+      );
     const before = await shot();
 
     // registering + loading the face fires document.fonts 'loadingdone',
@@ -7555,7 +7569,11 @@ test.describe('WebGPU renderer', () => {
     };
 
     const shot = async () =>
-      decodePng(await page.evaluate(() => window.cy.png({ bg: '#fff' })));
+      decodePng(
+        await page.evaluate(() =>
+          window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+        ),
+      );
     const before = darkRows(await shot());
 
     // the label sits at the midpoint, i.e. the vertical center
@@ -7640,7 +7658,11 @@ test.describe('WebGPU renderer', () => {
     };
 
     const shot = async () =>
-      decodePng(await page.evaluate(() => window.cy.png({ bg: '#fff' })));
+      decodePng(
+        await page.evaluate(() =>
+          window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+        ),
+      );
     const horizontal = darkBox(await shot());
 
     expect(horizontal.n).toBeGreaterThan(100);
@@ -7943,7 +7965,9 @@ test.describe('WebGPU renderer', () => {
     // the label is the only dark ink, so its centroid is the anchor
     const inkCentroidX = async () => {
       const png = decodePng(
-        await page.evaluate(() => window.cy.png({ bg: '#fff' })),
+        await page.evaluate(() =>
+          window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+        ),
       );
       let sum = 0;
       let n = 0;
@@ -8282,7 +8306,7 @@ test.describe('WebGPU renderer', () => {
     // screen) and stays clear of the mirrored band above it
     const scan = await page.evaluate(
       async (xy) => {
-        const uri = await window.cy.png();
+        const uri = (await window.cy.png()).output;
         const img = new Image();
 
         img.src = uri;
@@ -9212,7 +9236,7 @@ test.describe('WebGPU renderer', () => {
     // italic: the face changes, so the rendered label pixels move —
     // diff two exports of the same viewport
     const boldUri = await page.evaluate(
-      async () => await window.cy.png({ bg: '#fff' }),
+      async () => (await window.cy.png({ bg: '#fff' })).output,
     );
 
     await page.evaluate(() => {
@@ -9232,7 +9256,7 @@ test.describe('WebGPU renderer', () => {
     await waitFrames(page);
 
     const italicUri = await page.evaluate(
-      async () => await window.cy.png({ bg: '#fff' }),
+      async () => (await window.cy.png({ bg: '#fff' })).output,
     );
     const diff = await page.evaluate(
       async ({ a, b }) => {
@@ -9775,14 +9799,17 @@ test.describe('WebGPU renderer', () => {
         window.__restored = true;
       });
 
-      window.__export = window.cy.png({ output: 'blob' }).then(
-        (blob) => ({ settled: 'resolved', size: blob?.size ?? -1 }),
-        (e) => ({
-          settled: 'rejected',
-          error: e instanceof Error,
-          message: String(e.message).slice(0, 80),
-        }),
-      );
+      window.__export = window.cy
+        .png({ output: 'blob' })
+        .then(({ output }) => output)
+        .then(
+          (blob) => ({ settled: 'resolved', size: blob?.size ?? -1 }),
+          (e) => ({
+            settled: 'rejected',
+            error: e instanceof Error,
+            message: String(e.message).slice(0, 80),
+          }),
+        );
 
       window.cy.renderer()._debugLoseDevice();
     });
@@ -10210,7 +10237,10 @@ test.describe('WebGPU renderer', () => {
     // guard is `> limit`, and an off-by-one would either reject a legal
     // export or hand the device an illegal texture
     const atLimit = await page.evaluate(
-      (limit) => window.cy.png({ full: true, maxWidth: limit }),
+      (limit) =>
+        window.cy
+          .png({ full: true, maxWidth: limit })
+          .then(({ output }) => output),
       limit,
     );
     const decoded = decodePng(atLimit);
@@ -10242,7 +10272,7 @@ test.describe('WebGPU renderer', () => {
         return { threw: false };
       } catch (err) {
         const message = String(err?.message ?? err);
-        const uri = await window.cy.png({ full: true, maxWidth: 200 });
+        const uri = (await window.cy.png({ full: true, maxWidth: 200 })).output;
 
         return { threw: true, message, ok: uri.startsWith('data:image/png') };
       }
@@ -10743,7 +10773,11 @@ test.describe('WebGPU renderer', () => {
       await waitFrames(page);
 
       const shot = async () =>
-        decodePng(await page.evaluate(() => window.cy.png({ bg: '#fff' })));
+        decodePng(
+          await page.evaluate(() =>
+            window.cy.png({ bg: '#fff' }).then(({ output }) => output),
+          ),
+        );
       const before = await shot();
       const missesBefore = await shapeMisses(page);
 

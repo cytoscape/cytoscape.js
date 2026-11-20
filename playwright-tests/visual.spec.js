@@ -93,7 +93,10 @@ let lastExportOpts = {};
 const exportPng = async (page, opts = {}) => {
   lastExportOpts = opts;
 
-  return await page.evaluate(async (opts) => await window.cy.png(opts), opts);
+  return await page.evaluate(
+    async (opts) => (await window.cy.png(opts)).output,
+    opts,
+  );
 };
 
 const countPixelChangesInRect = (before, after, rect) => {
@@ -3971,7 +3974,7 @@ test.describe('WebGPU visual goldens', () => {
     // the screen never demanded more than 30px — the export must
     // promote for its own scale before encoding (WYSIWYG at scale)
     const uri = await page.evaluate(
-      async () => await window.cy.png({ bg: '#fff', scale: 6 }),
+      async () => (await window.cy.png({ bg: '#fff', scale: 6 })).output,
     );
     const promoted = await page.evaluate(
       () => window.cy._store.images.get(0).rasterPx,
@@ -5011,7 +5014,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }), // v3 export is synchronous
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       {
@@ -5190,7 +5193,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, shared },
@@ -5264,7 +5267,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, shared },
@@ -5355,7 +5358,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5453,7 +5456,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5544,7 +5547,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5646,7 +5649,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5688,6 +5691,7 @@ test.describe('v3-vs-v4 render parity', () => {
       'border-width': 0,
       label: 'MMMM',
       'font-size': 40,
+      'font-family': 'sans-serif', // keep the same face in both versions
       color: '#2d3436',
       'text-valign': 'center',
       'text-halign': 'center',
@@ -5731,7 +5735,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5819,7 +5823,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5909,7 +5913,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -5986,7 +5990,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -6072,7 +6076,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -6187,7 +6191,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },
@@ -6236,7 +6240,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style, zoom: opts.zoom ?? 1 },
@@ -7436,6 +7440,7 @@ test.describe('v3-vs-v4 render parity', () => {
       // 0.002 model px and the dash phase is the dash math's alone
       label: 'M',
       'font-size': 6,
+      'font-family': 'sans-serif', // keep the same face in both versions
       color: '#f1c40f',
       'text-valign': 'center',
       'text-halign': 'center',
@@ -9135,7 +9140,7 @@ test.describe('v3-vs-v4 render parity', () => {
 
         return {
           v3uri: cy3.png({ bg: '#fff' }),
-          v4uri: await cy4.png({ bg: '#fff' }),
+          v4uri: (await cy4.png({ bg: '#fff' })).output,
         };
       },
       { elements, v3Style, v4Style },

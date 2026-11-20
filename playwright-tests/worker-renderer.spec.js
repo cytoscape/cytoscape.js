@@ -83,7 +83,10 @@ const destroyCy = async (page) => {
 };
 
 const exportPng = async (page, opts = {}) => {
-  return await page.evaluate(async (opts) => await window.cy.png(opts), opts);
+  return await page.evaluate(
+    async (opts) => (await window.cy.png(opts)).output,
+    opts,
+  );
 };
 
 // geometry-only scene: shapes, borders, straight + parallel (curved)
@@ -1350,18 +1353,18 @@ test.describe("the worker host's images and fonts (round 141)", () => {
     await destroyCy(page);
   });
 
-  test('an entry with no family throws at mount, before a worker spawns', async ({
+  test('an entry with no family rejects mount before a worker spawns', async ({
     page,
   }) => {
     // the mount checks WebGPU before the renderer options
     test.skip(!(await hasAdapter(page)), 'no WebGPU adapter here');
     test.skip(!(await hasWorkerCanvas(page)), 'no OffscreenCanvas workers');
 
-    const message = await page.evaluate(() => {
+    const message = await page.evaluate(async () => {
       try {
-        window.makeCy({
+        await window.makeCy({
           renderer: { worker: true, fonts: [{ source: 'a.woff2' }] },
-        });
+        }).ready;
 
         return null;
       } catch (err) {
@@ -1601,7 +1604,7 @@ test.describe("an animated layout's tween on both hosts (round 144)", () => {
       await page.waitForTimeout(800);
 
       const snap = await page.evaluate(async () => {
-        const png = await window.cy.png();
+        const png = (await window.cy.png()).output;
 
         return {
           png,

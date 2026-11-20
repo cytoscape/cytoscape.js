@@ -16,7 +16,12 @@ import type {
   CurveEval,
   CurveRoute,
 } from '../../curve-geometry.mjs';
-import { arrowGap, arrowSpacing } from '../../shape-points.mjs';
+import {
+  arrowAxialDepth,
+  arrowGap,
+  arrowSizeModel,
+  arrowSpacing,
+} from '../../shape-points.mjs';
 import {
   GROUP_EDGES,
   COL,
@@ -31,6 +36,8 @@ import {
   CURVE_TAXI,
   CURVE_TRIANGLE,
   ARROW_SHAPE_MASK,
+  ARROW_SHIFT_HOLLOW_SOURCE,
+  ARROW_SHIFT_HOLLOW_TARGET,
   ARROW_SHIFT_SCALE,
   ARROW_SHIFT_SOURCE,
   ARROW_SHIFT_TARGET,
@@ -87,7 +94,11 @@ export function setCurveStyle(
  * @param slot — the edge slot
  * @returns a shared scratch — consume it before the next call
  */
-export function arrowTrimAt(gs: GraphStore, slot: number): ArrowTrim {
+export function arrowTrimAt(
+  gs: GraphStore,
+  slot: number,
+  draw: boolean = false,
+): ArrowTrim {
   const out = gs.trimScratch;
   const params = gs.edges.column(COL.EDGE_CURVE_PARAMS) as Float32Array;
 
@@ -111,6 +122,37 @@ export function arrowTrimAt(gs: GraphStore, slot: number): ArrowTrim {
   out.srcSpacing = arrowSpacing(src, width, scale);
   out.tgtSpacing = arrowSpacing(tgt, width, scale);
 
+  // Drawn ink uses the same additional axial trim as the shaders for
+  // hollow or translucent ends. Accessors retain their nominal gaps.
+  if (draw) {
+    const trim = (
+      shape: number,
+      col: typeof COL.EDGE_SOURCE_ARROW | typeof COL.EDGE_TARGET_ARROW,
+      hollow: number,
+      gap: number,
+    ) => {
+      const alpha = (gs.edges.column(col) as Uint8Array)[slot * 4 + 3];
+      return (alpha > 0 && alpha < 255) || ((word >>> hollow) & 1) === 1
+        ? Math.max(
+            gap,
+            arrowAxialDepth(shape, width, scale) * arrowSizeModel(width, scale),
+          )
+        : gap;
+    };
+    out.srcGap = trim(
+      src,
+      COL.EDGE_SOURCE_ARROW,
+      ARROW_SHIFT_HOLLOW_SOURCE,
+      out.srcGap,
+    );
+    out.tgtGap = trim(
+      tgt,
+      COL.EDGE_TARGET_ARROW,
+      ARROW_SHIFT_HOLLOW_TARGET,
+      out.tgtGap,
+    );
+  }
+
   return out;
 }
 
@@ -125,6 +167,7 @@ export function curveEvalAt(
   gs: GraphStore,
   slot: number,
   out: CurveEval = gs.curveScratch,
+  draw: boolean = false,
 ): CurveEval | null {
   gs.flushDerived();
 
@@ -162,7 +205,7 @@ export function curveEvalAt(
     outer[t * 2],
     outer[t * 2 + 1],
     shape[t],
-    gs.arrowTrimAt(slot),
+    gs.arrowTrimAt(slot, draw),
     gs.polygonPointsAt(s),
     gs.polygonPointsAt(t),
   );
@@ -179,6 +222,7 @@ export function curveRouteAt(
   gs: GraphStore,
   slot: number,
   out: CurveRoute = gs.routeScratch,
+  draw: boolean = false,
 ): CurveRoute | null {
   gs.flushDerived();
 
@@ -214,7 +258,7 @@ export function curveRouteAt(
     outer[t * 2],
     outer[t * 2 + 1],
     shape[t],
-    gs.arrowTrimAt(slot),
+    gs.arrowTrimAt(slot, draw),
     gs.polygonPointsAt(s),
     gs.polygonPointsAt(t),
   );
@@ -420,6 +464,7 @@ export function straightEndpointAt(
   slot: number,
   which: 0 | 1,
   arrows: boolean = true,
+  draw: boolean = false,
 ): { x: number; y: number } {
   gs.flushDerived();
 
@@ -455,7 +500,7 @@ export function straightEndpointAt(
     dy,
     gs.polygonPointsAt(self),
   );
-  const trim = gs.arrowTrimAt(slot);
+  const trim = gs.arrowTrimAt(slot, draw);
   const back = arrows
     ? which === 0
       ? trim.srcSpacing

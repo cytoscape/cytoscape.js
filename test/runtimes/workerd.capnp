@@ -18,6 +18,8 @@ const smokeWorker :Workerd.Worker = (
   modules = [
     (name = "main.mjs", esModule = embed "workerd-main.mjs"),
     (name = "smoke-checks.mjs", esModule = embed "smoke-checks.mjs"),
+    (name = "cytoscape-font-sans.mjs", esModule = embed "../../build/cytoscape-font-sans.mjs"),
+    (name = "cytoscape-font-mono.mjs", esModule = embed "../../build/cytoscape-font-mono.mjs"),
     (
       name = "cytoscape-headless.esm.min.mjs",
       esModule = embed "../../build/cytoscape-headless.esm.min.mjs"

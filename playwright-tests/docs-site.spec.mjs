@@ -91,7 +91,7 @@ test('the complete reference remains readable without JavaScript', async ({
     await page.locator('[id="cy.on"]').scrollIntoViewIfNeeded();
     await expect(page.locator('[id="cy.on"]')).toBeVisible();
     expect(await page.locator('body').innerText()).toContain(
-      'SVG export and export resource-warning reports are not available',
+      'Figure export supports SVG on mounted and headless cores',
     );
     expect(await page.locator('[id="cy.addListener"]').count()).toBe(1);
   } finally {
@@ -807,10 +807,10 @@ test('introduction has project context and consistent public headings across for
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.locator('article.member')).toHaveCount(395);
+  await expect(page.locator('article.member')).toHaveCount(396);
   expect(
     await page.locator('article.member .expressive-code').count(),
-  ).toBeGreaterThanOrEqual(395);
+  ).toBeGreaterThanOrEqual(396);
   await page.goto('/docs/core/annotations/');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Authored annotations' }),

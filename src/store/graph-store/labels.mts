@@ -2,6 +2,7 @@
 
 import { GROUP_EDGES, GROUP_NODES } from '../../contract.mjs';
 import type { LabelStream, GroupName, LabelEntry } from '../../contract.mjs';
+import type { LabelLayoutSnapshot } from '../../label-wrap.mjs';
 import { estimateBlock, WRAP_NONE } from '../../label-wrap.mjs';
 import { measureBlock } from '../../label-measure.mjs';
 import type { GraphStore } from '../graph-store.mjs';
@@ -230,14 +231,20 @@ export function setLabelDims(
   group: LabelStream,
   w: number,
   h: number,
+  layout?: LabelLayoutSnapshot,
 ): void {
   const prev = gs.labelDims[group].get(slot);
 
   if (prev != null && prev.exact && prev.w === w && prev.h === h) {
+    if (layout == null) delete prev.layout;
+    else prev.layout = layout;
     return;
   }
 
-  gs.labelDims[group].set(slot, { w, h, exact: true });
+  gs.labelDims[group].set(
+    slot,
+    layout == null ? { w, h, exact: true } : { w, h, exact: true, layout },
+  );
   if (group === GROUP_NODES) {
     gs.hierarchy.markLabelAncestors(slot);
   }

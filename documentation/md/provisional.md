@@ -44,9 +44,9 @@ Persistent edge bundles are not supported. Choose from the available
 Await a layout's `promise()` or listen for `layoutstop` to know when it has
 finished. Completion does not include a constraint assessment report.
 
-Image export supports PNG and JPEG. SVG export and export resource-warning
-reports are not available. See [Image export](exports.md) for the supported
-options.
+Figure export supports SVG on mounted and headless cores, and PNG and JPEG on
+mounted cores. See [Figure export](exports.md) for output options and resource
+warnings.
 
 ## Runtime scope
 

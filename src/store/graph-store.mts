@@ -1,3 +1,4 @@
+import type { LabelLayoutSnapshot } from '../label-wrap.mjs';
 import { SANS_FACE } from '../fonts/builtin.mjs';
 import { AnnotationTable } from './annotation-table.mjs';
 import { ColumnTable } from './table.mjs';
@@ -253,7 +254,10 @@ export class GraphStore implements ModelView {
   /** laid (or estimated) label block dims per stream (round 16.2) @internal */
   labelDims: Record<
     LabelStream,
-    Map<number, { w: number; h: number; exact: boolean }>
+    Map<
+      number,
+      { w: number; h: number; exact: boolean; layout?: LabelLayoutSnapshot }
+    >
   > = {
     nodes: new Map(),
     edges: new Map(),
@@ -1980,8 +1984,8 @@ export class GraphStore implements ModelView {
    * @param slot — the edge slot
    * @returns a shared scratch — consume it before the next call
    */
-  arrowTrimAt(slot: number): ArrowTrim {
-    return curvesImpl.arrowTrimAt(this, slot);
+  arrowTrimAt(slot: number, draw: boolean = false): ArrowTrim {
+    return curvesImpl.arrowTrimAt(this, slot, draw);
   }
 
   /**
@@ -1994,8 +1998,9 @@ export class GraphStore implements ModelView {
   curveEvalAt(
     slot: number,
     out: CurveEval = this.curveScratch,
+    draw: boolean = false,
   ): CurveEval | null {
-    return curvesImpl.curveEvalAt(this, slot, out);
+    return curvesImpl.curveEvalAt(this, slot, out, draw);
   }
 
   /**
@@ -2008,8 +2013,9 @@ export class GraphStore implements ModelView {
   curveRouteAt(
     slot: number,
     out: CurveRoute = this.routeScratch,
+    draw: boolean = false,
   ): CurveRoute | null {
-    return curvesImpl.curveRouteAt(this, slot, out);
+    return curvesImpl.curveRouteAt(this, slot, out, draw);
   }
 
   /**
@@ -2097,8 +2103,9 @@ export class GraphStore implements ModelView {
     slot: number,
     which: 0 | 1,
     arrows: boolean = true,
+    draw: boolean = false,
   ): { x: number; y: number } {
-    return curvesImpl.straightEndpointAt(this, slot, which, arrows);
+    return curvesImpl.straightEndpointAt(this, slot, which, arrows, draw);
   }
 
   /**
@@ -2315,7 +2322,12 @@ export class GraphStore implements ModelView {
   labelDimsAt(
     slot: number,
     group: LabelStream = GROUP_NODES,
-  ): { w: number; h: number; exact: boolean } | null {
+  ): {
+    w: number;
+    h: number;
+    exact: boolean;
+    layout?: LabelLayoutSnapshot;
+  } | null {
     return this.labelDims[group].get(slot) ?? null;
   }
 
@@ -2324,8 +2336,14 @@ export class GraphStore implements ModelView {
    * block with real atlas advances and reports the true extent.  Never
    * marks label-dirty (no rebuild loop) — only the bb consumers wake.
    */
-  setLabelDims(slot: number, group: LabelStream, w: number, h: number): void {
-    labelsImpl.setLabelDims(this, slot, group, w, h);
+  setLabelDims(
+    slot: number,
+    group: LabelStream,
+    w: number,
+    h: number,
+    layout?: LabelLayoutSnapshot,
+  ): void {
+    labelsImpl.setLabelDims(this, slot, group, w, h, layout);
   }
 
   /**

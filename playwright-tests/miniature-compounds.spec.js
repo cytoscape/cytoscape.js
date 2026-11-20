@@ -74,7 +74,7 @@ test.describe('miniature compound geometry', () => {
         position: child.position(),
         imageFactor,
         picked: (await cy.pick(275, 200))?.id() ?? null,
-        exportUri: await cy.png({ bg: '#fff' }),
+        exportUri: (await cy.png({ bg: '#fff' })).output,
       };
     }, image);
 

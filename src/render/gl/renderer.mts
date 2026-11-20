@@ -1,3 +1,4 @@
+import { settleRasterImages } from '../../export-resources.mjs';
 import {
   GROUP_EDGES,
   GROUP_NODES,
@@ -884,23 +885,11 @@ export class WebGL2Renderer implements RendererLike {
       vh: view.hPx,
     };
     if (this.store.images.liveCount() > 0 && !this.degraded.has('images')) {
-      const waitForImages = async () => {
-        if (!this.store.images.busy()) return;
-        let timeout: ReturnType<typeof setTimeout> | undefined;
-        try {
-          await Promise.race([
-            this.store.images.whenSettled(),
-            new Promise<void>((resolve) => {
-              timeout = setTimeout(resolve, 2000);
-            }),
-          ]);
-        } finally {
-          clearTimeout(timeout);
-        }
-      };
-      await waitForImages();
-      promoteVectorImages(this.host, viewState, false);
-      await waitForImages();
+      await settleRasterImages(
+        this.store.images,
+        view.resourceTimeout ?? 10000,
+        () => promoteVectorImages(this.host, viewState, false),
+      );
     }
     if (
       this.destroyed ||
@@ -963,7 +952,10 @@ export class WebGL2Renderer implements RendererLike {
       try {
         const image = copy.collect();
         if (image == null) continue;
-        job.resolve(image);
+        job.resolve({
+          ...image,
+          unavailableImages: this.store.images.unavailableUrls(),
+        });
       } catch (error) {
         job.reject(error as Error);
       }

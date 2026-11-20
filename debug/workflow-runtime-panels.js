@@ -96,8 +96,8 @@
         };
         const blob =
           format.value === 'jpg'
-            ? await cy.jpg({ ...options, quality: 0.92 })
-            : await cy.png(options);
+            ? (await cy.jpg({ ...options, quality: 0.92 })).output
+            : (await cy.png(options)).output;
 
         if (disposed) return;
 

@@ -44,6 +44,8 @@ import * as targetsImpl from './renderer/targets.mjs';
 import * as lifecycleImpl from './renderer/lifecycle.mjs';
 import * as fontsImpl from './renderer/fonts.mjs';
 import * as countsImpl from './renderer/counts.mjs';
+import type { ExportView } from '../export-view.mjs';
+export type { ExportView } from '../export-view.mjs';
 export { resolveExportView } from './renderer/export-view.mjs';
 /*
 The frame graph: a render-on-dirty rAF loop.
@@ -72,17 +74,7 @@ export interface ExportedImage {
   data: Uint8ClampedArray<ArrayBuffer>;
   width: number;
   height: number;
-}
-
-/** resolved export viewport: output px dimensions + the Frame transform */
-export interface ExportView {
-  wPx: number;
-  hPx: number;
-  panX: number;
-  panY: number;
-  zoom: number;
-  /** [r, g, b] 0..255 + alpha 0..1, or null for transparent */
-  bg: [number, number, number, number] | null;
+  unavailableImages?: string[];
 }
 
 export interface ExportJob {

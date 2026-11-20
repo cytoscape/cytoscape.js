@@ -1,5 +1,6 @@
 import { expect } from 'chai';
 import cytoscape from '../src/index.mjs';
+import { resolveExportView } from '../src/export-view.mjs';
 
 describe('gpu/core: image export', function () {
   var cy;
@@ -34,6 +35,15 @@ describe('gpu/core: image export', function () {
     var err = await rejectionOf(cy.jpg());
 
     expect(err.message).to.contain('headless');
+  });
+
+  it('keeps the raster dimension guards in the shared view resolver', function () {
+    expect(() =>
+      resolveExportView({ full: true }, 800, 600, () => null, cy._viewport),
+    ).to.throw('Cannot export a full-graph image of an empty graph');
+    expect(() =>
+      resolveExportView({}, 0, 600, () => null, cy._viewport),
+    ).to.throw('Cannot export the viewport of a zero-sized container');
   });
 
   it('jpeg is an alias of jpg', function () {

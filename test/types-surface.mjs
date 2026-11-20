@@ -85,6 +85,12 @@ const EXPECTED_EXPORTS = new Set([
   'ElementsDefinition',
   'ElementsInput',
   'ExportOptions',
+  'ExportResourceOptions',
+  'ExportResult',
+  'ExportViewOptions',
+  'ExportWarning',
+  'SvgExportOptions',
+  'SvgFont',
   'ForceLayoutOptions',
   'GpuErrorInfo', // round 138.3: the device-error report
   'GpuMemoryStats', // round 138.3: the allocation counts

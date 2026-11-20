@@ -206,7 +206,7 @@ export default defineConfig({
       // and limits and soak (round 138), the device limits, the
       // degradation order and the renderer soak over the GPU ledger
       testMatch: [
-        /(renderer|compound-hulls|miniature-compounds|algorithms-gpu|algorithms-workers|load|contexts|limits|soak)\.spec\.js/,
+        /(renderer|compound-hulls|miniature-compounds|algorithms-gpu|algorithms-workers|load|contexts|limits|soak|svg-parity)\.spec\.js/,
         /status-(features|goldens)\.spec\.mjs/,
       ],
       use: {

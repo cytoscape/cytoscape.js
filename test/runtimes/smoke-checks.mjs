@@ -116,6 +116,22 @@ export const smokeOneBundle = async (cytoscape, label, control = null) => {
   eq(cy.height(), 480, `${label}: headlessHeight`);
   checkGraph(cy, `${label}: definition form`);
 
+  // A headless figure loads built-in font bytes on demand.
+  cy.style({ nodes: { label: 'TNF-α Müller' } });
+  const figure = await cy.svg();
+  eq(
+    figure.output.includes('>TNF-α Müller</text>'),
+    true,
+    `${label}: editable SVG text`,
+  );
+  eq(
+    figure.output.includes('@font-face'),
+    true,
+    `${label}: lazy SVG font asset`,
+  );
+  eq(figure.warnings.length, 0, `${label}: bundled character advances`);
+  cy.style(SHEET());
+
   // ── the wire round-trip: definition form → buffer → columnar → instance
   const buffer = cytoscape.serializeElements(FIXTURE());
 

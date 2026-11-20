@@ -101,10 +101,10 @@ binary wire representation.
 
 ## Raster image export
 
-Rendered `png()` and `jpg()` exports are
-asynchronous GPU readbacks and reject on a headless core. [Image export](exports.md)
-describes output encodings, viewport versus full-graph bounds, scaling and
-format-specific backgrounds. SVG export is unavailable.
+`svg()` creates editable vector figures from mounted or headless cores.
+Mounted cores also export PNG and JPEG by reading pixels from the renderer.
+[Figure export](exports.md) describes output forms, viewport and whole-graph
+scaling, resources and warnings.
 
 ## Independent views
 

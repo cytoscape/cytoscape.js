@@ -1,3 +1,4 @@
+import type { LabelLayoutSnapshot } from '../label-wrap.mjs';
 import { annotationViews } from '../annotation-view.mjs';
 import type { AnnotationView } from '../annotation-view.mjs';
 import type { ModelView, GroupName } from '../contract.mjs';
@@ -97,7 +98,13 @@ export interface RenderStoreView extends ModelView {
 
   // -- the label layer's write-back and font surface --
   markAllLabelsDirty(): void;
-  setLabelDims(slot: number, group: LabelStream, w: number, h: number): void;
+  setLabelDims(
+    slot: number,
+    group: LabelStream,
+    w: number,
+    h: number,
+    layout?: LabelLayoutSnapshot,
+  ): void;
   labelFont: string;
   labelFontStyle: string;
   labelFontWeight: string;

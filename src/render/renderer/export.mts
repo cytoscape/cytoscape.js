@@ -1,3 +1,4 @@
+import { settleRasterImages } from '../../export-resources.mjs';
 // The renderer's image export (round 130 split).
 
 import { CulledGroup, CullKernels } from '../cull.mjs';
@@ -87,16 +88,12 @@ export async function exportFromView(
   // did — re-raster vector images at the export scale and wait for
   // the decodes (bounded), so the WYSIWYG figure is crisp
   if (rd.store.images.liveCount() > 0) {
-    promoteVectors(rd, view.zoom, false);
-
-    if (rd.store.images.busy()) {
-      await Promise.race([
-        rd.store.images.whenSettled(),
-        new Promise<void>((resolve) => setTimeout(resolve, 2000)),
-      ]);
-      // let the fresh rasters upload before the export frame encodes
-      rd.imageArrays?.sync(rd.store.images);
-    }
+    await settleRasterImages(
+      rd.store.images,
+      view.resourceTimeout ?? 10000,
+      () => promoteVectors(rd, view.zoom, false),
+    );
+    rd.imageArrays?.sync(rd.store.images);
   }
 
   const limit = rd.device.limits.maxTextureDimension2D;
@@ -344,7 +341,12 @@ export async function readbackExport(
     const data = new Uint8ClampedArray(staging.getMappedRange().slice(0));
 
     staging.unmap();
-    job.resolve({ data, width: wPx, height: hPx });
+    job.resolve({
+      data,
+      width: wPx,
+      height: hPx,
+      unavailableImages: rd.store.images.unavailableUrls(),
+    });
   } catch (err) {
     job.reject(err as Error); // device lost or destroyed mid-flight
   } finally {

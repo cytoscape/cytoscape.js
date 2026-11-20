@@ -6,7 +6,7 @@ import {
 } from './glyph-atlas.mjs';
 import type { GlyphAtlasRaster } from './glyph-atlas.mjs';
 import { GenerationalMemo } from './shape-memo.mjs';
-import { layoutLabelBlock, WRAP_NONE } from '../label-wrap.mjs';
+import { labelLayoutKey, layoutLabelBlock, WRAP_NONE } from '../label-wrap.mjs';
 import type { LaidBlock } from '../label-wrap.mjs';
 import { GLYPH_ROTATE, GLYPH_WORDS, GlyphBuffer } from './glyph-buffer.mjs';
 import type { GlyphRunBuffer } from './glyph-buffer.mjs';
@@ -349,6 +349,12 @@ export class LabelLayout<
         group,
         block.width * scale,
         block.height * scale,
+        {
+          key: labelLayoutKey(entry, this.memoFont),
+          scale,
+          ascent: this.atlas.ascent * scale,
+          lines: block.brokenLines,
+        },
       );
 
       if (laid.length === 0) {

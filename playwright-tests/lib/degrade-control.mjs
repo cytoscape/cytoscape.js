@@ -1058,7 +1058,7 @@ export const stableExport = async (page, opts) => {
             await new Promise((resolve) => requestAnimationFrame(resolve));
           }
 
-          return await window.cy.png(opts);
+          return (await window.cy.png(opts)).output;
         }, opts),
       );
     }

@@ -30,7 +30,10 @@ import type { Core } from '../core.mjs';
  *   derived geometry is flushed first, so parent boxes are the current
  *   ones rather than whatever was last materialized
  */
-export function serialize(core: Core): ArrayBuffer {
+export function serialize(
+  core: Core,
+  includeSelection: boolean = true,
+): ArrayBuffer {
   const store = core._store;
 
   store.flushDerived(); // parent positions are derived (round 14.8)
@@ -57,7 +60,8 @@ export function serialize(core: Core): ArrayBuffer {
     nodeIds[i] = store.idAt(GROUP_NODES, slot) as string;
     positions[i * 2] = pos[slot * 2];
     positions[i * 2 + 1] = pos[slot * 2 + 1];
-    nodeSelected[i] = (nodeFlags[slot] & FLAG_SELECTED) !== 0 ? 1 : 0;
+    nodeSelected[i] =
+      includeSelection && (nodeFlags[slot] & FLAG_SELECTED) !== 0 ? 1 : 0;
     nodeSelectable[i] = (nodeFlags[slot] & FLAG_SELECTABLE) !== 0 ? 1 : 0;
     nodeCollapsed[i] = store.isCollapsed(slot) ? 1 : 0;
     nodeAppliedCollapseScale[i] = store.appliedCollapseScaleOf(slot);
@@ -91,7 +95,8 @@ export function serialize(core: Core): ArrayBuffer {
     edgeIds[i] = store.idAt(GROUP_EDGES, slot) as string;
     sources[i] = indexOfSlot.get(endpoints[slot * 2]) as number;
     targets[i] = indexOfSlot.get(endpoints[slot * 2 + 1]) as number;
-    edgeSelected[i] = (edgeFlags[slot] & FLAG_SELECTED) !== 0 ? 1 : 0;
+    edgeSelected[i] =
+      includeSelection && (edgeFlags[slot] & FLAG_SELECTED) !== 0 ? 1 : 0;
     edgeSelectable[i] = (edgeFlags[slot] & FLAG_SELECTABLE) !== 0 ? 1 : 0;
   }
 

@@ -24,6 +24,11 @@ that compile and then behave differently.
 
 ### Added
 
+- `cy.svg()` exports editable vector figures from mounted and headless
+  graphs, including annotations, chart geometry and pinned label lines.
+  The bundled label faces cover Greek and Western European characters.
+  SVG, PNG and JPEG resolve to `{ output, warnings }`.
+
 - **WebGL2 rendering** supports the graph and annotation scene, picking,
   worker hosting and raster export. The default selection tries WebGPU
   with a non-fallback adapter and then WebGL2. Read the selected backend

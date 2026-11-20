@@ -8,7 +8,26 @@ import {
   FLAG_ALIVE,
 } from '../contract.mjs';
 import type { GroupName } from '../contract.mjs';
-import type { ExportOptions } from '../public-types.mjs';
+import { clone } from './clone.mjs';
+import {
+  abortable,
+  checkExportSignal,
+  resourceTimeout,
+  waitForResources,
+} from '../export-resources.mjs';
+import {
+  availableFonts,
+  bundledFace,
+  fontStack,
+  loadBundledFont,
+} from '../fonts/builtin.mjs';
+import { imageEntries } from '../svg-export/resources.mjs';
+import { IMAGE_READY } from '../image-registry.mjs';
+import type {
+  ExportOptions,
+  ExportResult,
+  ExportWarning,
+} from '../public-types.mjs';
 import type { Core } from '../core.mjs';
 import {
   DEFAULT_HIDE_PX,
@@ -21,7 +40,7 @@ export async function _exportImage(
   core: Core,
   mime: string,
   options: ExportOptions,
-): Promise<string | Blob> {
+): Promise<ExportResult> {
   const output = options.output ?? 'base64uri';
 
   if (
@@ -37,11 +56,119 @@ export async function _exportImage(
 
   if (core._renderer == null) {
     throw new Error(
-      'An image can only be exported from a rendered instance; core instance is headless',
+      'PNG and JPEG require a rendered instance; for headless output, export SVG and rasterize it with resvg',
     );
   }
 
-  const { data, width, height } = await core._renderer.exportImage(options);
+  checkExportSignal(options.signal);
+  const deadline = Date.now() + resourceTimeout(options);
+  const source = core.container()!;
+  const selected =
+    options.includeSelection === false &&
+    (core.elements({ selected: true }).nonempty() ||
+      !core.annotations({ selected: true }).empty());
+  const warnings: ExportWarning[] = [];
+  let scene = core;
+  let temporary: HTMLDivElement | undefined;
+  try {
+    if (selected) {
+      temporary = source.ownerDocument.createElement('div');
+      Object.assign(temporary.style, {
+        position: 'fixed',
+        left: '-100000px',
+        top: '0',
+        width: `${source.clientWidth}px`,
+        height: `${source.clientHeight}px`,
+      });
+      source.ownerDocument.body.append(temporary);
+      scene = clone(core, { container: temporary }, false);
+      if (core._animations.active() || core._renderer.forceActive()) {
+        warnings.push({
+          code: 'animation-active',
+          message:
+            'Selection-free raster export is based on CPU model geometry during active animations.',
+        });
+      }
+    }
+
+    const store = scene._store;
+    const hasLabels =
+      store.labels.nodes.some(Boolean) ||
+      store.labels.edges.some(Boolean) ||
+      store.labels.edgeSource.some(Boolean) ||
+      store.labels.edgeTarget.some(Boolean) ||
+      store.annotations
+        .list()
+        .some(({ definition }) => 'text' in definition && !!definition.text);
+    if (hasLabels && options.resourceTimeout !== 0) {
+      let settled = false;
+      await waitForResources(options, (signal) => {
+        const face = bundledFace(store.labelFont);
+        const pending =
+          face == null
+            ? availableFonts()?.load(
+                `${store.labelFontStyle} ${store.labelFontWeight} 32px ${fontStack(store.labelFont)}`,
+              )
+            : loadBundledFont(face);
+        const tasks: Promise<unknown>[] = [];
+        if (pending != null)
+          tasks.push(
+            pending.then(() => {
+              if (!signal.aborted) settled = true;
+            }),
+          );
+        if (store.images.busy()) tasks.push(store.images.whenSettled());
+        return tasks;
+      });
+      if (!settled)
+        warnings.push({
+          code: 'font-unavailable',
+          resource: store.labelFont,
+          message: `Font could not be loaded before raster export: ${store.labelFont}`,
+        });
+    }
+
+    const image = await abortable(
+      () =>
+        scene._renderer!.exportImage({
+          ...options,
+          resourceTimeout: Math.max(0, deadline - Date.now()),
+        }),
+      options.signal,
+    );
+    const unavailable =
+      image.unavailableImages == null ? null : new Set(image.unavailableImages);
+    for (const entry of imageEntries(scene).values()) {
+      if (unavailable?.has(entry.url) ?? entry.status !== IMAGE_READY) {
+        warnings.push({
+          code: 'image-unavailable',
+          resource: entry.url,
+          message: `Image could not be included: ${entry.url}`,
+        });
+      }
+    }
+    const encoded = await abortable(
+      () => encodeImage(scene, mime, options, output, image),
+      options.signal,
+    );
+    return { output: encoded, warnings };
+  } finally {
+    if (scene !== core) scene.destroy();
+    temporary?.remove();
+  }
+}
+
+async function encodeImage(
+  core: Core,
+  mime: string,
+  options: ExportOptions,
+  output: NonNullable<ExportOptions['output']>,
+  {
+    data,
+    width,
+    height,
+  }: { data: Uint8ClampedArray<ArrayBuffer>; width: number; height: number },
+): Promise<string | Blob> {
   const doc = (core._container as HTMLElement).ownerDocument as Document;
   const canvas = doc.createElement('canvas');
 

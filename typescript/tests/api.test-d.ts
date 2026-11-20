@@ -18,6 +18,7 @@ import type {
   ElementDefinition,
   ElementsDefinition,
   ExportOptions,
+  ExportResult,
   GridLayoutOptions,
   LayoutOptions,
   Mapper,
@@ -409,7 +410,9 @@ cy.batch(() => {
 cy.compact();
 
 const exportOpts: ExportOptions = { full: true, scale: 2, output: 'blob' };
-const png: Promise<string | Blob> = cy.png(exportOpts);
+const png: Promise<ExportResult<string | Blob>> = cy.png(exportOpts);
+const svg: Promise<ExportResult<string>> = cy.svg();
+const svgBlob: Promise<ExportResult<Blob>> = cy.svg({ output: 'blob' });
 
 // round 90: renderer() left the typed surface; stats() is the public snapshot
 const stats: RendererStats | null = cy.stats();
@@ -437,6 +440,8 @@ void [
   paused,
   done,
   png,
+  svg,
+  svgBlob,
   stats,
   style,
 ];

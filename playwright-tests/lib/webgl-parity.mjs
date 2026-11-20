@@ -111,15 +111,50 @@ export async function mountBackend(page, options, backend) {
 /** Draw the same graph fixture on a requested backend and capture its container. */
 export async function captureBackend(page, options, backend) {
   await mountBackend(page, options, backend);
+  await waitForImages(page);
   await settleFrame(page, 'cy');
   return await page
     .locator('#cytoscape')
     .screenshot({ animations: 'disabled', scale: 'css' });
 }
 
+async function waitForImages(page) {
+  await waitForSceneImages(page, 'cy');
+}
+
+async function waitForSceneImages(page, instance) {
+  await page.waitForFunction((instance) => {
+    const cy = window[instance];
+    const images = cy._store.images;
+    const renderer = cy.renderer();
+    return (
+      images.liveCount() === 0 ||
+      (images.pendingCount() === 0 &&
+        !images.busy() &&
+        renderer.imagePromoteTimer == null &&
+        renderer.rasterPromotionTimer == null)
+    );
+  }, instance);
+}
+
 // Add a scene when the families it exercises have been ported and its
 // corresponding broken-port control exceeds the shared bound.
 const readyScenes = new Set([
+  'charts-heat-bars',
+  'charts-pie-stripes',
+  'feature-charts-bars',
+  'feature-charts-heat',
+  'feature-charts-palette',
+  'feature-compounds-miniature',
+  'feature-images-layers',
+  'images-basic',
+  'images-cover-clip',
+  'images-multi',
+  'images-sdf-icons',
+  'parity-charts-pie',
+  'parity-charts-stripes',
+  'parity-images',
+  'parity-images-multi',
   'arrow-gap',
   'arrow-scalars',
   'arrow-shapes',
@@ -346,9 +381,7 @@ export async function compareExistingScene(
           showEmphasis: name === 'feature-emphasis-declutter-dimOpacity-1',
         },
       );
-      await page.waitForFunction(
-        () => window.__backendParityCy._store.images.pendingCount() === 0,
-      );
+      await waitForSceneImages(page, '__backendParityCy');
       await settleFrame(page, '__backendParityCy');
       captures.push(
         capture == null
@@ -402,12 +435,13 @@ export async function captureFamily(page, scene, testInfo) {
     description: 'WebGPU unavailable; WebGL2 framebuffer checks still ran',
   });
   await mountBackend(page, scene, 'webgl2');
+  await waitForImages(page);
   return decodePng(await readWebglFrame(page));
 }
 
 // Read before the swap clears the default framebuffer. In WebKit the
 // headless screenshot compositor can capture a previous blank frame.
-async function readWebglFrame(page) {
+export async function readWebglFrame(page) {
   return await page.evaluate(async () => {
     const cy = window.cy;
     const renderer = cy.renderer();

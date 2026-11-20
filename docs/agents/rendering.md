@@ -260,7 +260,27 @@ neighbours to compute the same coverage at even and odd viewport sizes.
 
 The three focused fixture checks passed on Chromium, Firefox and WebKit.
 The two live Chromium pairs differed at zero pixels. Skipping the glyph
-outline phase moved 1,957 pixels (0.6923%). The live inventory now has 143
-drawing comparisons within the common bound. A miniature scene still
-depends on images and charts. The neutral emphasis scene's live pair
-temporarily uses dim opacity 0.55 to expose its pending emphasis pass.
+outline phase moved 1,957 pixels (0.6923%). The neutral emphasis scene's
+live pair temporarily uses dim opacity 0.55 to expose its pending
+emphasis pass.
+
+### WebGL2 images and charts
+
+The registry, vector demand meter and image table packing serve both
+backends. WebGL2 uploads RGBA to three native texture arrays and icon
+distances to `R8`. It builds a mip chain for each RGBA layer and copies
+the previous layers and mips when an array grows. Reused layers clear
+pixels outside the incoming raster. A restored context re-uploads the
+decoded entries still held by the registry.
+
+Images and charts share the node surface quad and shape clip, drawing
+parent surfaces and leaf surfaces in their existing tiers. GLSL uses
+`textureGrad` for mapped and repeated images. Charts read the existing
+integer records for pies, stripes, signed bars and heat regions.
+
+The live browser pairs wait for pending SVG raster promotion on both
+backends. Both Chromium fixtures differed at zero pixels. Omitting image
+or chart drawing moved 25,596 or 17,592 pixels respectively. All three
+engines passed the drawing, growth, zoom promotion and recovery checks.
+The existing Chromium inventory now has 158 live pairs within the
+common bound, including the compound miniature.

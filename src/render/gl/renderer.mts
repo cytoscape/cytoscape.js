@@ -12,17 +12,20 @@ import { GLYPH_WORDS } from '../glyph-buffer.mjs';
 import { RASTER_PROMOTE_DELAY_MS } from '../label-layer.mjs';
 import {
   DEFAULT_EDGE_WIDTH_FLOOR,
+  DEFAULT_IMAGE_MIN_PX,
   DEFAULT_LABEL_FADE_PX,
   DEFAULT_LABEL_MIN_PX,
   MAX_IN_FLIGHT_FRAMES,
 } from '../renderer.mjs';
 import { noteDeclutterDelta, updateDeclutter } from '../renderer/declutter.mjs';
 import { checkFonts, watchFonts } from '../renderer/fonts.mjs';
+import { promoteVectorImages } from '../renderer/force.mjs';
 import { cpuPickNodeTier } from '../renderer/pick.mjs';
 import { DEFAULT_HIDE_PX, DEFAULT_NODE_LOD_PX } from '../../cpu-pick.mjs';
 import { NodePipeline } from './node-pipeline.mjs';
 import { RecordTextures } from './record-textures.mjs';
 import { EdgePipeline } from './edge-pipeline.mjs';
+import { GlImageArrays } from './image-arrays.mjs';
 import { LabelPipeline } from './label-pipeline.mjs';
 import { createGlLabelLayout } from './label-resources.mjs';
 import type { GlLabelLayout } from './label-resources.mjs';
@@ -70,7 +73,8 @@ export class WebGL2Renderer implements RendererLike {
   private nodes: NodePipeline | null = null;
   private edges: EdgePipeline | null = null;
   private labels: LabelPipeline | null = null;
-  private labelPromotionTimer: ReturnType<typeof setTimeout> | null = null;
+  private imageArrays: GlImageArrays | null = null;
+  private rasterPromotionTimer: ReturnType<typeof setTimeout> | null = null;
   private seenCompactEpoch = 0;
   private readonly observer: ResizeObserver | null;
   private readonly offInvalidate: () => void;
@@ -116,7 +120,7 @@ export class WebGL2Renderer implements RendererLike {
     this.offInvalidate = this.store.onInvalidate(() => this.requestRender());
     this.offViewport = this.host.onViewportChange(() => {
       this.requestRender();
-      this.scheduleLabelPromotion();
+      this.scheduleRasterPromotion();
     });
     this.observer =
       typeof ResizeObserver === 'undefined'
@@ -221,7 +225,7 @@ export class WebGL2Renderer implements RendererLike {
         : this.container.ownerDocument.defaultView?.devicePixelRatio || 1;
     sizeCanvas(this.container, this.canvas, this.dpr);
     this.requestRender();
-    this.scheduleLabelPromotion();
+    this.scheduleRasterPromotion();
   }
 
   /** Coalesce invalidations into the next frame with room on the GPU queue. */
@@ -261,6 +265,11 @@ export class WebGL2Renderer implements RendererLike {
       noteDeclutterDelta(this, delta);
       this.store.takeMapperSpans();
       this.prepareLabels();
+      if (this.records != null && this.store.images.liveCount() > 0) {
+        this.imageArrays ??= new GlImageArrays(gl, this.records);
+      }
+      if (this.imageArrays?.sync(this.store.images))
+        this.scheduleRasterPromotion();
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.depthMask(true);
       gl.clearColor(0, 0, 0, 0);
@@ -287,7 +296,7 @@ export class WebGL2Renderer implements RendererLike {
     labelLayer.process();
     if (labelLayer.unfitBytes() > 0) labelLayer.disable();
     checkFonts(this);
-    if (labelLayer.takeMaxFontRose()) this.scheduleLabelPromotion();
+    if (labelLayer.takeMaxFontRose()) this.scheduleRasterPromotion();
     updateDeclutter(this);
     if (labelLayer.glyphs.highWater > 0) {
       const declutter = labelLayer.declutter;
@@ -301,19 +310,34 @@ export class WebGL2Renderer implements RendererLike {
     }
   }
 
-  private scheduleLabelPromotion(): void {
-    if (!this.labelLayer?.canPromote()) return;
-    if (this.labelPromotionTimer != null)
-      clearTimeout(this.labelPromotionTimer);
-    this.labelPromotionTimer = setTimeout(() => {
-      this.labelPromotionTimer = null;
+  private promoteImages(): void {
+    if (this.store.images.liveCount() === 0) return;
+    const { host, dpr, gl } = this;
+    const pan = host.viewport.pan();
+    promoteVectorImages(host, {
+      zoomDpr: host.viewport.zoom() * dpr,
+      panX: pan.x * dpr,
+      panY: pan.y * dpr,
+      vw: gl.drawingBufferWidth,
+      vh: gl.drawingBufferHeight,
+    });
+  }
+
+  private scheduleRasterPromotion(): void {
+    if (this.store.images.liveCount() === 0 && !this.labelLayer?.canPromote())
+      return;
+    if (this.rasterPromotionTimer != null)
+      clearTimeout(this.rasterPromotionTimer);
+    this.rasterPromotionTimer = setTimeout(() => {
+      this.rasterPromotionTimer = null;
+      this.promoteImages();
       const zoomDpr = this.host.viewport.zoom() * this.dpr;
       if (this.labelLayer?.maybePromote(zoomDpr)) this.requestRender();
     }, RASTER_PROMOTE_DELAY_MS);
   }
 
   private drawScene(mirror: TextureMirror): void {
-    const { nodes, store, host, dpr } = this;
+    const { nodes, store, host, dpr, imageArrays, records } = this;
     if (nodes == null) return;
 
     const pan = host.viewport.pan();
@@ -323,16 +347,28 @@ export class WebGL2Renderer implements RendererLike {
       zoomDpr: host.viewport.zoom() * dpr,
       hidePx: this.opts.hidePx ?? DEFAULT_HIDE_PX,
       nodeLodPx: this.opts.nodeLodPx ?? DEFAULT_NODE_LOD_PX,
+      imageMinPx: this.opts.imageMinPx ?? DEFAULT_IMAGE_MIN_PX,
     };
 
     nodes.drawDepth(mirror, frame, store);
-    if (store.parentCount() > 0)
+    if (store.parentCount() > 0) {
       nodes.drawBodies(mirror, frame, store, 'parents');
+      if (
+        imageArrays != null &&
+        records != null &&
+        store.images.liveCount() > 0
+      )
+        nodes.drawImages(mirror, frame, store, true, imageArrays, records);
+      if (store.chartCount() > 0) nodes.drawCharts(mirror, frame, store, true);
+    }
     this.drawEdges(mirror, frame);
     if (store.ghostCount() > 0)
       nodes.drawBodies(mirror, frame, store, 'ghosts');
     if (store.underlayCount() > 0) nodes.drawLayer(mirror, frame, store, true);
     nodes.drawBodies(mirror, frame, store, 'leaf');
+    if (imageArrays != null && records != null && store.images.liveCount() > 0)
+      nodes.drawImages(mirror, frame, store, false, imageArrays, records);
+    if (store.chartCount() > 0) nodes.drawCharts(mirror, frame, store, false);
     if (store.overlayCount() > 0) nodes.drawLayer(mirror, frame, store, false);
     if (
       this.labelLayer != null &&
@@ -471,6 +507,8 @@ export class WebGL2Renderer implements RendererLike {
     this.previousUploads += this.currentUploads();
     this.mirror?.destroy();
     this.mirror = null;
+    this.imageArrays?.destroy();
+    this.imageArrays = null;
     this.records?.destroy();
     this.records = null;
     this.nodes?.destroy();
@@ -481,9 +519,9 @@ export class WebGL2Renderer implements RendererLike {
     this.labels = null;
     this.labelLayer?.destroy();
     this.labelLayer = null;
-    if (this.labelPromotionTimer != null)
-      clearTimeout(this.labelPromotionTimer);
-    this.labelPromotionTimer = null;
+    if (this.rasterPromotionTimer != null)
+      clearTimeout(this.rasterPromotionTimer);
+    this.rasterPromotionTimer = null;
   }
 
   /** Release browser listeners and renderer resources. */

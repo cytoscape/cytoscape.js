@@ -5,6 +5,7 @@ import { GpuForceRuntime } from '../../gpu/gpu-force.mjs';
 import type { ForceInputs } from '../../layout/force-host.mjs';
 import { GROUP_NODES, COL } from '../../contract.mjs';
 import { RASTER_PROMOTE_DELAY_MS } from '../label-layer.mjs';
+import type { RenderHost } from '../host.mjs';
 import type { Renderer } from '../renderer.mjs';
 
 /**
@@ -108,18 +109,39 @@ export function promoteVectors(
   if (store.images.liveCount() === 0 || rd.degraded.has('images')) {
     return;
   }
+  promoteVectorImages(
+    rd.host,
+    {
+      zoomDpr: zoomDprOverride ?? (rd.frameData[4] || 1),
+      panX: rd.frameData[2],
+      panY: rd.frameData[3],
+      vw: rd.frameData[0],
+      vh: rd.frameData[1],
+    },
+    checkViewport,
+  );
+}
 
+/** Share vector image demand and hysteresis between drawing backends. */
+export function promoteVectorImages(
+  host: RenderHost,
+  viewport: {
+    zoomDpr: number;
+    panX: number;
+    panY: number;
+    vw: number;
+    vh: number;
+  },
+  checkViewport = true,
+): void {
+  const { store } = host;
+  const { zoomDpr, panX, panY, vw, vh } = viewport;
   const registry = store.images;
-  const zoomDpr = zoomDprOverride ?? (rd.frameData[4] || 1);
   const refs = store.column(COL.NODE_IMAGE_REF) as Uint32Array;
   const sizes = store.column(COL.NODE_SIZE) as Float32Array;
   const positions = store.column(COL.NODE_POSITION) as Float32Array;
   const flags = store.column(COL.NODE_FLAGS) as Uint32Array;
   const high = store.highWater(GROUP_NODES);
-  const panX = rd.frameData[2],
-    panY = rd.frameData[3];
-  const vw = rd.frameData[0],
-    vh = rd.frameData[1];
   const demand = new Map<number, number>();
 
   for (let slot = 0; slot < high; slot++) {
@@ -166,7 +188,7 @@ export function promoteVectors(
     }
   }
 
-  for (const view of rd.host.annotationViews?.() ?? []) {
+  for (const view of host.annotationViews?.() ?? []) {
     if (view.imageId == null) continue;
     const entry = registry.get(view.imageId);
     if (entry == null || !entry.vector) continue;

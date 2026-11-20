@@ -84,8 +84,12 @@ export class TierAllocator {
    *
    * @param tierCount — number of tiers to track: the rgba tiers plus the
    * r8 icon tier, indexed as ICON_TIER
+   * @param maxLayers — context limit, capped to the shared layer budget
    */
-  constructor(tierCount: number) {
+  constructor(
+    tierCount: number,
+    private readonly maxLayers = IMAGE_MAX_LAYERS,
+  ) {
     this.caps = new Array(tierCount).fill(0);
     this.high = new Array(tierCount).fill(0);
     this.freeLayers = Array.from({ length: tierCount }, () => []);
@@ -130,12 +134,12 @@ export class TierAllocator {
     if (freeList.length > 0) {
       layer = freeList.pop()!;
     } else {
-      if (this.high[tier] >= IMAGE_MAX_LAYERS) {
+      if (this.high[tier] >= this.maxLayers) {
         if (!this.warnedFull) {
           this.warnedFull = true;
           console.warn(
             `The background-image tier ${IMAGE_TIER_SIZES[tier] ?? tier} is full ` +
-              `(${IMAGE_MAX_LAYERS} unique images); further images will not render`,
+              `(${this.maxLayers} unique images); further images will not render`,
           );
         }
 
@@ -146,7 +150,7 @@ export class TierAllocator {
 
       if (layer >= this.caps[tier]) {
         this.caps[tier] = Math.min(
-          IMAGE_MAX_LAYERS,
+          this.maxLayers,
           Math.max(4, this.caps[tier] * 2),
         );
         grew = true;

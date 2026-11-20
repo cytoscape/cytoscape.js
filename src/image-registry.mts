@@ -466,6 +466,13 @@ export class ImageRegistry {
     return out;
   }
 
+  /** Decoded entries still owned by the model, for rebuilt renderer resources. */
+  *readyEntries(): IterableIterator<ImageEntry> {
+    for (const entry of this.entries) {
+      if (entry?.status === IMAGE_READY && entry.data != null) yield entry;
+    }
+  }
+
   /** entry ids freed since the last call; returns-and-clears */
   takeFreed(): number[] {
     if (this.freedQueue.length === 0) {

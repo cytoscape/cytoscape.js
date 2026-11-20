@@ -3,6 +3,10 @@ import type { ColumnId } from '../../contract.mjs';
 import type { RenderStoreView } from '../host.mjs';
 import { makeProgram } from './program.mjs';
 import type { Program } from './program.mjs';
+import type { GlImageArrays } from './image-arrays.mjs';
+import type { RecordTextures } from './record-textures.mjs';
+import { CHART_FRAGMENT, CHART_VERTEX } from './shaders/chart.mjs';
+import { IMAGE_FRAGMENT, IMAGE_VERTEX } from './shaders/image.mjs';
 import { LAYER_FRAGMENT, LAYER_VERTEX } from './shaders/node-layer.mjs';
 import {
   NODE_DEPTH_FRAGMENT,
@@ -32,12 +36,20 @@ const layerTextures = {
   flags: COL.NODE_FLAGS,
 };
 
+const surfaceTextures = {
+  ...layerTextures,
+  borderWidths: COL.NODE_BORDER_WIDTH,
+  borderGeometry: COL.NODE_BORDER_GEOM,
+  opacities: COL.NODE_OPACITY,
+};
+
 interface NodeFrame {
   panX: number;
   panY: number;
   zoomDpr: number;
   hidePx: number;
   nodeLodPx: number;
+  imageMinPx: number;
 }
 
 /** Instanced node body, depth and node-layer passes over the model mirror. */
@@ -49,6 +61,8 @@ export class NodePipeline {
   private body: Program | null = null;
   private depth: Program | null = null;
   private layer: Program | null = null;
+  private image: Program | null = null;
+  private chart: Program | null = null;
 
   /** Set up one indexed quad and the parent's instanced slot attribute. */
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -83,6 +97,8 @@ export class NodePipeline {
     mirror: TextureMirror,
     frame: NodeFrame,
     columns: Record<string, ColumnId>,
+    extra: Record<string, WebGLTexture | null> = {},
+    arrays?: GlImageArrays,
   ) {
     const { gl } = this;
     const loc = (name: string) => program.uniforms.get(name) ?? null;
@@ -99,19 +115,31 @@ export class NodePipeline {
     gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
     gl.uniform1f(loc('hidePx'), frame.hidePx);
     gl.uniform1f(loc('nodeLodPx'), frame.nodeLodPx);
+    gl.uniform1f(loc('imageMinPx'), frame.imageMinPx);
 
     let unit = 0;
-    const bind = (name: string, texture: WebGLTexture | null): void => {
+    const bind = (
+      name: string,
+      texture: WebGLTexture | null,
+      target: number = gl.TEXTURE_2D,
+    ): void => {
       const location = loc(name);
       if (location == null) return;
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.bindTexture(target, texture);
       gl.uniform1i(location, unit++);
     };
     for (const [name, id] of Object.entries(columns)) {
       bind(name, mirror.column(id).texture);
     }
     bind('polyBlob', mirror.blob('poly').texture);
+    for (const [name, texture] of Object.entries(extra)) bind(name, texture);
+    if (arrays != null) {
+      bind('tier0', arrays.texture(0), gl.TEXTURE_2D_ARRAY);
+      bind('tier1', arrays.texture(1), gl.TEXTURE_2D_ARRAY);
+      bind('tier2', arrays.texture(2), gl.TEXTURE_2D_ARRAY);
+      bind('iconAtlas', arrays.texture(3), gl.TEXTURE_2D_ARRAY);
+    }
   }
 
   private draw(instances: number): void {
@@ -172,6 +200,11 @@ export class NodePipeline {
       body.uniforms.get('nodePass') ?? null,
       order != null ? 1 : kind === 'ghosts' ? 2 : 0,
     );
+    this.drawTier(order, slots);
+  }
+
+  private drawTier(order: Uint32Array | null, slots: number): void {
+    const { gl } = this;
     if (order != null) {
       if (this.parentOrder !== order) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.parents);
@@ -188,6 +221,70 @@ export class NodePipeline {
       gl.disableVertexAttribArray(0);
       gl.bindVertexArray(null);
     }
+  }
+
+  /** Paint the registered image layers across visible nodes of this tier. */
+  drawImages(
+    mirror: TextureMirror,
+    frame: NodeFrame,
+    store: RenderStoreView,
+    parent: boolean,
+    arrays: GlImageArrays,
+    records: RecordTextures,
+  ): void {
+    const order = parent ? store.parentOrder() : null;
+    const slots = order?.length ?? store.highWater(GROUP_NODES);
+    if (slots === 0) return;
+    const { gl } = this;
+    const program = (this.image ??= makeProgram(
+      gl,
+      IMAGE_VERTEX,
+      IMAGE_FRAGMENT,
+      'node images',
+    ));
+    this.setup(
+      program,
+      mirror,
+      frame,
+      { ...surfaceTextures, imageRefs: COL.NODE_IMAGE_REF },
+      {
+        imageBlob: mirror.blob('image').texture,
+        imageTable: records.imageTable.texture,
+      },
+      arrays,
+    );
+    gl.uniform1i(program.uniforms.get('parentPass') ?? null, Number(parent));
+    this.drawTier(order, slots);
+  }
+
+  /** Paint the packed chart records across visible nodes of this tier. */
+  drawCharts(
+    mirror: TextureMirror,
+    frame: NodeFrame,
+    store: RenderStoreView,
+    parent: boolean,
+  ): void {
+    const order = parent ? store.parentOrder() : null;
+    const slots = order?.length ?? store.highWater(GROUP_NODES);
+    if (slots === 0) return;
+    const { gl } = this;
+    const program = (this.chart ??= makeProgram(
+      gl,
+      CHART_VERTEX,
+      CHART_FRAGMENT,
+      'node charts',
+    ));
+    this.setup(
+      program,
+      mirror,
+      frame,
+      { ...surfaceTextures, chartRefs: COL.NODE_CHART_REF },
+      {
+        chartBlob: mirror.blob('chart').texture,
+      },
+    );
+    gl.uniform1i(program.uniforms.get('parentPass') ?? null, Number(parent));
+    this.drawTier(order, slots);
   }
 
   /** Draw the chosen styled layer over or underneath the bodies. */
@@ -227,7 +324,13 @@ export class NodePipeline {
     gl.deleteVertexArray(this.vao);
     gl.deleteBuffer(this.quad);
     gl.deleteBuffer(this.parents);
-    for (const program of [this.body, this.depth, this.layer]) {
+    for (const program of [
+      this.body,
+      this.depth,
+      this.layer,
+      this.image,
+      this.chart,
+    ]) {
       gl.deleteProgram(program?.handle ?? null);
     }
   }

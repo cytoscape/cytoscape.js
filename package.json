@@ -131,7 +131,7 @@
     "build:min": "cross-env FILE=min rolldown -c",
     "clean": "rimraf build/*",
     "copyright": "node scripts/license-update.mjs",
-    "dist:copy": "cpy --flat build/cytoscape.umd.js build/cytoscape.min.js build/cytoscape.cjs.js build/cytoscape.esm.mjs build/cytoscape.esm.min.mjs build/cytoscape-headless.esm.mjs build/cytoscape-headless.esm.min.mjs build/cytoscape-headless.cjs.js build/cytoscape-headless-gpu.esm.mjs build/cytoscape-headless-gpu.esm.min.mjs build/cytoscape-headless-gpu.cjs.js dist",
+    "dist:copy": "cpy --flat build/cytoscape.umd.js build/cytoscape.min.js build/cytoscape.cjs.js build/cytoscape.esm.mjs build/cytoscape.esm.min.mjs build/cytoscape-headless.esm.mjs build/cytoscape-headless.esm.min.mjs build/cytoscape-headless.cjs.js build/cytoscape-headless-gpu.esm.mjs build/cytoscape-headless-gpu.esm.min.mjs build/cytoscape-headless-gpu.cjs.js build/cytoscape-font-sans.mjs build/cytoscape-font-mono.mjs dist",
     "dist": "cross-env NODE_ENV=production run-s build build:types dist:*",
     "release": "run-s copyright dist",
     "watch": "run-s watch:fast",

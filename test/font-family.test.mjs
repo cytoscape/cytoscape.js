@@ -20,9 +20,9 @@ describe('gpu/style: font-family', function () {
     cy._store.takeLabelDirty(); // start clean
   });
 
-  it('defaults to sans-serif', function () {
-    expect(cy._store.labelFont).to.equal('sans-serif');
-    expect(cy.$id('a').style('font-family')).to.equal('sans-serif');
+  it('defaults to the bundled sans face', function () {
+    expect(cy._store.labelFont).to.equal('cy-sans-serif');
+    expect(cy.$id('a').style('font-family')).to.equal('cy-sans-serif');
   });
 
   it('applies a constant font-family (kebab-case and camelCase)', function () {
@@ -48,7 +48,7 @@ describe('gpu/style: font-family', function () {
     cy.style({ nodes: { fontFamily: 'serif' } });
     cy.style({ nodes: {} });
 
-    expect(cy._store.labelFont).to.equal('sans-serif');
+    expect(cy._store.labelFont).to.equal('cy-sans-serif');
   });
 
   it('rejects mappers (one font per atlas)', function () {

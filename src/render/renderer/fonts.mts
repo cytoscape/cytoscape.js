@@ -1,3 +1,9 @@
+import {
+  availableFonts,
+  bundledFaces,
+  loadBundledFont,
+} from '../../fonts/builtin.mjs';
+import { resetLabelMeasurement } from '../../label-measure.mjs';
 // The renderer's web-font watch (round 75.2): which font events
 // re-raster the glyph atlas, and the per-frame checks behind them.
 
@@ -17,6 +23,7 @@ type FontHost = Pick<
   | 'fontSetSize'
   | 'seenFaces'
   | 'fontsReadyArmed'
+  | 'store'
 > & {
   labelLayer: {
     atlas: { fontFamily: string; provisional: boolean; fontString(): string };
@@ -25,10 +32,34 @@ type FontHost = Pick<
 };
 
 /** The page's FontFaceSet, or null where there is none (a worker, Node). */
-const pageFonts = (): FontFaceSet | null =>
-  typeof document !== 'undefined' && document.fonts != null
-    ? document.fonts
-    : null;
+const pageFonts = (): FontFaceSet | null => availableFonts() ?? null;
+
+const requestedFaces = new WeakMap<FontHost, Set<string>>();
+
+function requestBundledFace(rd: FontHost): void {
+  let requested = requestedFaces.get(rd);
+  if (requested == null) {
+    requested = new Set();
+    requestedFaces.set(rd, requested);
+  }
+  for (const face of bundledFaces(rd.store.labelFont)) {
+    if (requested.has(face)) continue;
+    requested.add(face);
+
+    void loadBundledFont(face)?.then(
+      () => {
+        resetLabelMeasurement();
+        facesLanded(rd, [{ family: face }]);
+      },
+      () => {
+        if (!rd.destroyed)
+          console.warn(
+            `Could not load bundled Cytoscape font ${face}; using the fallback stack`,
+          );
+      },
+    );
+  }
+}
 
 /**
  * Re-raster every label: the atlas, the shaping memo and every glyph run
@@ -99,6 +130,7 @@ export function watchFonts(rd: FontHost): void {
  *   it.
  */
 export function checkFonts(rd: FontHost): void {
+  requestBundledFace(rd);
   const fonts = pageFonts();
   const layer = rd.labelLayer;
 

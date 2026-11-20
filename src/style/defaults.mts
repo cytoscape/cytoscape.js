@@ -1,3 +1,4 @@
+import { SANS_FACE } from '../fonts/builtin.mjs';
 import { CHART_NONE, LINE_SOLID, SHAPE_ELLIPSE } from '../contract.mjs';
 import { CURVE_DEFAULTS, CURVE_EXTRA_DEFAULTS } from '../store/curve-index.mjs';
 import type { BgLen, BgSize } from '../store/graph-store.mjs';
@@ -375,7 +376,7 @@ export const NODE_DEFAULTS: NodeComputed = {
   labelKey: null,
   fontSize: 16,
   textColor: [0, 0, 0, 255],
-  fontFamily: 'sans-serif',
+  fontFamily: SANS_FACE,
   fontStyle: 'normal', // as v3
   fontWeight: 'normal', // as v3
   textOutlineWidth: 0,

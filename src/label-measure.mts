@@ -18,6 +18,12 @@ size (`SDF_FONT_SIZE`, 32 px) scaled to the em, so the number here is
 the number the label layer writes back.  Headless Node has neither and
 keeps the estimate (a recorded deviation, as before).
 */
+import {
+  builtinAdvance,
+  bundledFace,
+  estimateAdvance,
+  fontStack,
+} from './fonts/builtin.mjs';
 import { breakLines } from './label-wrap.mjs';
 import type { WrapOpts } from './label-wrap.mjs';
 
@@ -39,20 +45,28 @@ interface Measurer {
   key: string;
   advanceOf: AdvanceReader;
   advances: Map<string, number>;
+  ascent?: number;
 }
 
 let current: Measurer | null = null;
 let installed: ((font: LabelFont) => AdvanceReader | null) | null = null;
 let canvasUnavailable = false;
 
+/** Drop the cached canvas advances after a font settles. */
+export const resetLabelMeasurement = (): void => {
+  current = null;
+};
+
 const fontKey = (font: LabelFont): string =>
-  `${font.style} ${font.weight} ${font.family}`;
+  `${font.style} ${font.weight} ${fontStack(font.family)}`;
 
 /**
  * A `measureText` advance reader over a 2D canvas for the font, or
  * null where no canvas can be had (headless Node).
  */
-const canvasReader = (font: LabelFont): AdvanceReader | null => {
+const canvasReader = (
+  font: LabelFont,
+): { read: AdvanceReader; ascent: number } | null => {
   if (canvasUnavailable) {
     return null;
   }
@@ -78,9 +92,15 @@ const canvasReader = (font: LabelFont): AdvanceReader | null => {
     return null;
   }
 
-  ctx.font = `${font.style} ${font.weight} ${MEASURE_PX}px ${font.family}`;
+  ctx.font = `${font.style} ${font.weight} ${MEASURE_PX}px ${fontStack(font.family)}`;
 
-  return (ch) => ctx.measureText(ch).width;
+  const sample = ctx.measureText('Mg');
+  return {
+    read: (ch) => ctx.measureText(ch).width,
+    ascent: Math.ceil(
+      sample.fontBoundingBoxAscent ?? sample.actualBoundingBoxAscent,
+    ),
+  };
 };
 
 /**
@@ -106,7 +126,8 @@ const measurerFor = (font: LabelFont): Measurer | null => {
     return current;
   }
 
-  const reader = installed != null ? installed(font) : canvasReader(font);
+  const canvas = installed == null ? canvasReader(font) : null;
+  const reader = installed != null ? installed(font) : canvas?.read;
 
   if (reader == null) {
     return null;
@@ -124,7 +145,7 @@ const measurerFor = (font: LabelFont): Measurer | null => {
     return a;
   };
 
-  current = { key, advanceOf, advances };
+  current = { key, advanceOf, advances, ascent: canvas?.ascent };
 
   return current;
 };
@@ -147,20 +168,21 @@ export const measureBlock = (
   font: LabelFont,
 ): { width: number; height: number; lines: number } | null => {
   const m = measurerFor(font);
-
-  if (m == null) {
+  if (m == null && (installed != null || bundledFace(font.family) == null))
     return null;
-  }
 
+  const described = { ...font, size: fontSize };
   const scale = fontSize / MEASURE_PX;
-  // the breaker works in the advance function's units: measured px
-  const lines = breakLines(text, m.advanceOf, {
-    ...opts,
-    maxWidth: opts.maxWidth / scale,
-  });
+  const lines = breakLines(
+    text,
+    (ch) =>
+      (installed == null ? builtinAdvance(ch, described) : undefined) ??
+      (m == null ? estimateAdvance(ch, described) : m.advanceOf(ch) * scale),
+    opts,
+  );
 
   return {
-    width: lines.reduce((w, l) => Math.max(w, l.width), 0) * scale,
+    width: lines.reduce((w, l) => Math.max(w, l.width), 0),
     height: (lines.length - 1) * fontSize * opts.lineHeight + fontSize,
     lines: lines.length,
   };
@@ -173,3 +195,7 @@ export const measureBlock = (
  */
 export const glyphAdvanceReader = (font: LabelFont): AdvanceReader | null =>
   measurerFor(font)?.advanceOf ?? null;
+
+/** Canvas baseline in MEASURE_PX units, when available. @internal */
+export const glyphAscent = (font: LabelFont): number | undefined =>
+  measurerFor(font)?.ascent;

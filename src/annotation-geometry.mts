@@ -1,3 +1,4 @@
+import { builtinAdvance, estimateAdvance } from './fonts/builtin.mjs';
 import { color2tuple } from './util/colors.mjs';
 import { ARROW_ENUM } from './style/tables.mjs';
 import {
@@ -350,14 +351,20 @@ export function annotationCaption(
   const style = resolvedAnnotationStyle(cy, row);
   const fontSize = Number(style[PROP.FONT_SIZE]);
   const lineHeight = Number(style[PROP.LINE_HEIGHT]);
-  const reader = glyphAdvanceReader({
+  const font = {
     family: String(style[PROP.FONT_FAMILY]),
     style: String(style[PROP.FONT_STYLE]),
     weight: String(style[PROP.FONT_WEIGHT]),
-  });
+    size: fontSize,
+  };
+  const reader = glyphAdvanceReader(font);
   const lines = breakLines(
     d.text,
-    (ch) => ((reader?.(ch) ?? 32 * 0.54) * fontSize) / 32,
+    (ch) =>
+      builtinAdvance(ch, font) ??
+      (reader == null
+        ? estimateAdvance(ch, font)
+        : (reader(ch) * fontSize) / 32),
     {
       wrap: WRAP_WRAP,
       maxWidth: d.width!,

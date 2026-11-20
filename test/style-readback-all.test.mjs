@@ -240,7 +240,7 @@ const EXPECTED = [
   ['curve-style', undefined, 'taxi'],
   ['edge-distances', undefined, 'node-position'],
   ['events', 'yes', 'yes'],
-  ['font-family', 'sans-serif', undefined],
+  ['font-family', 'cy-sans-serif', undefined],
   ['font-size', 13, 11],
   ['font-style', 'normal', undefined],
   ['font-weight', 'normal', undefined],

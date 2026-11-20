@@ -1,3 +1,4 @@
+import { SANS_FACE } from '../fonts/builtin.mjs';
 import { AnnotationTable } from './annotation-table.mjs';
 import { ColumnTable } from './table.mjs';
 import { IdMap } from './id-map.mjs';
@@ -386,7 +387,7 @@ export class GraphStore implements ModelView {
       edgeSource: new Set(),
       edgeTarget: new Set(),
     };
-    this.labelFont = 'sans-serif';
+    this.labelFont = SANS_FACE;
     this.labelFontStyle = 'normal';
     this.labelFontWeight = 'normal';
     this.watchedKeys = { nodes: new Set(), edges: new Set() };

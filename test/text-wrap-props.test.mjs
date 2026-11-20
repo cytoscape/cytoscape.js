@@ -104,12 +104,12 @@ describe('gpu/style: text wrap props (round 16.2)', function () {
     expect(entryOf(cy, 'b').maxWidth).to.equal(300);
   });
 
-  it('estimates label dims into the store (the headless bb input)', function () {
+  it('measures bundled label dims into the store (the headless bb input)', function () {
     const cy = mk({ nodes: { label: 'four words of text', 'font-size': 16 } });
     const single = dimsOf(cy, 'a');
 
     expect(single).to.not.equal(null);
-    expect(single.exact).to.equal(false); // headless: estimated
+    expect(single.exact).to.equal(true); // bundled font advances are available headless
     expect(single.w).to.be.greaterThan(0);
     expect(single.h).to.equal(16); // one line = the em
 
@@ -171,7 +171,13 @@ describe('gpu/style: text wrap props (round 16.2)', function () {
 
     // a text change re-estimates (the renderer feeds exact dims back
     // after the next glyph build)
-    cy.style({ nodes: { label: 'other text', 'font-size': 20 } });
+    cy.style({
+      nodes: {
+        label: 'other text',
+        'font-size': 20,
+        'font-family': 'Fixture Font',
+      },
+    });
 
     expect(dimsOf(cy, 'a').exact).to.equal(false);
   });

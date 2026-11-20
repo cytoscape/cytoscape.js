@@ -253,12 +253,42 @@ for (const config of configs) {
   if (config.output.format !== 'es') config.plugins.unshift(factoryFacade());
 }
 
+// All public formats share the same asynchronously imported font assets.
+const fontAssets = ['sans', 'mono'].map((face) => ({
+  input: `./src/fonts/${face}-data.mjs`,
+  output: { file: `build/cytoscape-font-${face}.mjs`, format: 'es' },
+}));
+
+for (const config of configs) {
+  const slim = config.input.startsWith('./src/headless');
+  config.plugins.unshift({
+    name: 'lazy-font-assets',
+    resolveId(id, importer) {
+      if (!importer?.endsWith('/fonts/builtin.mts')) return;
+      const face =
+        id === './mono-data.mjs'
+          ? 'mono'
+          : slim && id === './sans-data.mjs'
+            ? 'sans'
+            : null;
+      if (face != null)
+        return { id: `./cytoscape-font-${face}.mjs`, external: true };
+    },
+  });
+}
+
+for (const asset of fontAssets) configs.push(asset);
+
 // Reference prose and executable examples belong in declarations and the
 // documentation site. Runtime bundles retain licenses and optimizer hints.
 for (const config of configs) {
+  config.output.codeSplitting = false;
   config.output.comments = { legal: true, annotation: true, jsdoc: false };
 }
 
 export default FILE
-  ? configs.filter((config) => fileKey(config.output.file) === FILE)
+  ? configs.filter(
+      (config) =>
+        fileKey(config.output.file) === FILE || fontAssets.includes(config),
+    )
   : configs;

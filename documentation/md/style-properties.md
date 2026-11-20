@@ -132,7 +132,7 @@ properties are listed separately below.
 | --- | --- | --- |
 | `label` | `''` | Constant string, data(key) string form, or `{ data: key }` passthrough object; `id` reads the first-class id in either mapper form. Scale/case mappers are rejected. |
 | `font-size` | `16` | Finite model-pixel number; mapped. |
-| `font-family` | `sans-serif` | Non-empty string, constant-only. The glyph atlas uses one font face. |
+| `font-family` | `cy-sans-serif` | Non-empty string, constant-only. Use `cy-monospace` for the bundled fixed-width face. |
 | `font-style` | `normal` | `normal`, `italic`, or `oblique`; constant-only. |
 | `font-weight` | `normal` | `normal`, `bold`, `bolder`, `lighter`, or hundreds from 100 to 900; constant-only. |
 | `color` | `#000` | Label color; mapped. |

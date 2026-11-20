@@ -1,3 +1,4 @@
+import { fontStack } from '../fonts/builtin.mjs';
 /*
 Runtime SDF glyph atlas (TinySDF-style, no deps): glyphs are rasterized
 on demand with canvas 2D, converted to a signed distance field via the
@@ -376,7 +377,7 @@ export class GlyphAtlasRaster<Texture> {
     const epoch =
       this.fontEpoch > 0 ? `, "cy-font-epoch-${this.fontEpoch}"` : '';
 
-    this.ctx.font = `${this.fontStyle} ${this.fontWeight} ${SDF_FONT_SIZE * tier}px ${this.fontFamily}${epoch}`;
+    this.ctx.font = `${this.fontStyle} ${this.fontWeight} ${SDF_FONT_SIZE * tier}px ${fontStack(this.fontFamily)}${epoch}`;
     this.cache.clear();
     this.penX = 0;
     this.penY = 0;
@@ -407,7 +408,7 @@ export class GlyphAtlasRaster<Texture> {
   /** The CSS `font` the atlas rasters with, at the base size — what
    * `document.fonts.check()` is asked about (the size cannot matter). */
   fontString(): string {
-    return `${this.fontStyle} ${this.fontWeight} ${SDF_FONT_SIZE}px ${this.fontFamily}`;
+    return `${this.fontStyle} ${this.fontWeight} ${SDF_FONT_SIZE}px ${fontStack(this.fontFamily)}`;
   }
 
   private build(ch: string): GlyphMetrics | null {

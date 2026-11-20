@@ -108,6 +108,7 @@ describe('label-measure: exact label dims before the first frame (125.1)', funct
             height: 10,
             label: { data: 'label' },
             'font-size': 10,
+            'font-family': 'Fixture Font',
           },
         },
       });
@@ -142,6 +143,7 @@ describe('label-measure: exact label dims before the first frame (125.1)', funct
         height: 20,
         label: { data: 'label' },
         'font-size': 10,
+        'font-family': 'Fixture Font',
       },
     };
 

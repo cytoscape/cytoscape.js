@@ -7606,8 +7606,9 @@ test.describe('v3-vs-v4 render parity', () => {
         position: { x: 170, y: -60 },
       },
       { data: { id: 'd', radial: 1 }, position: { x: -40, y: 70 } },
-      { data: { id: 'p' }, position: { x: -140, y: 160 } },
-      { data: { id: 'q' }, position: { x: 160, y: 160 } },
+      // Keep the stroked line inside the 300 px-high comparison viewport.
+      { data: { id: 'p' }, position: { x: -140, y: 115 } },
+      { data: { id: 'q' }, position: { x: 160, y: 115 } },
       { data: { id: 'pq', source: 'p', target: 'q' } },
     ];
     const v3Style = [

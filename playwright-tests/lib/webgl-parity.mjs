@@ -61,6 +61,27 @@ export async function compareBackends(
   }
 }
 
+async function settleFrame(page, instance) {
+  await page.evaluate(async (instance) => {
+    const cy = window[instance];
+    const renderer = cy.renderer();
+    await new Promise((resolve, reject) => {
+      cy.one('render', () => {
+        // Ensure the raster is ready before asking the compositor for pixels.
+        // The application frame path itself remains asynchronous.
+        if (renderer.gl != null) {
+          renderer.gl.finish();
+          resolve();
+        } else {
+          renderer.device.queue.onSubmittedWorkDone().then(resolve, reject);
+        }
+      });
+      renderer.requestRender();
+    });
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  }, instance);
+}
+
 /** Draw the same graph fixture on a requested backend and capture its container. */
 export async function captureBackend(page, options, backend) {
   const cyBox = page.locator('#cytoscape');
@@ -82,20 +103,46 @@ export async function captureBackend(page, options, backend) {
       await cy.ready;
       if (cy.stats().backend !== backend)
         throw new Error(`Expected ${backend}`);
-      await new Promise((resolve) => {
-        cy.one('render', resolve);
-        cy.renderer().requestRender();
-      });
-      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
     },
     { options, backend },
   );
+  await settleFrame(page, 'cy');
   return await cyBox.screenshot({ animations: 'disabled', scale: 'css' });
 }
 
 // Add a scene when the families it exercises have been ported and its
 // corresponding broken-port control exceeds the shared bound.
-const readyScenes = new Set();
+const readyScenes = new Set([
+  'border-styles',
+  'core-active-bg',
+  'core-selection-box',
+  'ghost',
+  'node-layers',
+  'parity-barrel',
+  'parity-border-dashed',
+  'parity-border-dotted-double',
+  'parity-border-ellipse',
+  'parity-border-geom',
+  'parity-border-poly',
+  'parity-ghost',
+  'parity-node-layers',
+  'parity-outline',
+  'parity-outline-style',
+  'parity-polygon',
+  'parity-round-shapes',
+  'polygon-shapes',
+  'selection-overridden',
+  'shape-polygon',
+  'shapes-27',
+  'shapes-27-round',
+]);
+
+// Keep the captured PNG goldens at their established sizes. Enlarge the
+// small pending features in the live pair so omitting them exceeds the bound.
+const parityMagnification = {
+  'feature-paint-fills': { fontSize: 24 },
+  'selection-accent': { edgeWidth: 8 },
+};
 
 export function isBackendParity(testInfo) {
   return testInfo.project.name.startsWith('webgl2-');
@@ -119,7 +166,7 @@ export async function compareExistingScene(
   for (const backend of ['webgpu', 'webgl2']) {
     try {
       await page.evaluate(
-        async ({ source, backend, selector }) => {
+        async ({ source, backend, selector, magnify }) => {
           const reference = window[source];
           const box = reference.container().getBoundingClientRect();
           const mount = document.createElement('div');
@@ -152,6 +199,10 @@ export async function compareExistingScene(
               renderScaleMax: 1,
             },
           });
+          if (magnify?.fontSize != null)
+            replay.nodes().style('font-size', magnify.fontSize);
+          if (magnify?.edgeWidth != null)
+            replay.edges().style('width', magnify.edgeWidth);
           window.__backendParityCy = replay;
           await replay.ready;
           if (replay.stats().backend !== backend)
@@ -163,19 +214,12 @@ export async function compareExistingScene(
             );
           }
         },
-        { source, backend, selector },
+        { source, backend, selector, magnify: parityMagnification[name] },
       );
       await page.waitForFunction(
         () => window.__backendParityCy._store.images.pendingCount() === 0,
       );
-      await page.evaluate(async () => {
-        const cy = window.__backendParityCy;
-        await new Promise((resolve) => {
-          cy.one('render', resolve);
-          cy.renderer().requestRender();
-        });
-        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      });
+      await settleFrame(page, '__backendParityCy');
       captures.push(
         capture == null
           ? await page

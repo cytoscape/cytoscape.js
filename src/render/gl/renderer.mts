@@ -6,6 +6,8 @@ import { mountCanvas, sizeCanvas } from '../canvas.mjs';
 import type { RenderHost } from '../host.mjs';
 import { MAX_IN_FLIGHT_FRAMES } from '../renderer.mjs';
 import { cpuPickNodeTier } from '../renderer/pick.mjs';
+import { DEFAULT_HIDE_PX, DEFAULT_NODE_LOD_PX } from '../../cpu-pick.mjs';
+import { NodePipeline } from './node-pipeline.mjs';
 import { RecordTextures } from './record-textures.mjs';
 import { TextureMirror } from './texture-mirror.mjs';
 
@@ -28,6 +30,7 @@ export class WebGL2Renderer implements RendererLike {
   mirror: TextureMirror | null = null;
   /** Textures reserved for renderer-owned record streams. */
   records: RecordTextures | null = null;
+  private nodes: NodePipeline | null = null;
   private readonly observer: ResizeObserver | null;
   private readonly offInvalidate: () => void;
   private readonly offViewport: () => void;
@@ -88,6 +91,9 @@ export class WebGL2Renderer implements RendererLike {
     this.store.flushDerived();
     this.mirror = new TextureMirror(this.gl, this.store);
     this.records = new RecordTextures(this.gl, this.mirror.layout);
+    this.nodes = new NodePipeline(this.gl);
+    this.gl.enable(this.gl.BLEND);
+    this.gl.blendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
     this.store.takeDelta();
     this.store.takeMapperSpans();
     this.store.images.setDecoder(this.host.createImageDecoder());
@@ -199,8 +205,11 @@ export class WebGL2Renderer implements RendererLike {
       mirror.sync(this.store.takeDelta());
       this.store.takeMapperSpans();
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.depthMask(true);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.depthMask(false);
+      this.drawNodes(mirror);
       const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (fence != null) this.fences.push(fence);
       gl.flush();
@@ -209,6 +218,29 @@ export class WebGL2Renderer implements RendererLike {
       this.host.emitRender();
     }
     if (this.needsDraw || this.fences.length > 0) this.schedule();
+  }
+
+  private drawNodes(mirror: TextureMirror): void {
+    const { nodes, store, host, dpr } = this;
+    if (nodes == null) return;
+
+    const pan = host.viewport.pan();
+    const frame = {
+      panX: pan.x * dpr,
+      panY: pan.y * dpr,
+      zoomDpr: host.viewport.zoom() * dpr,
+      hidePx: this.opts.hidePx ?? DEFAULT_HIDE_PX,
+      nodeLodPx: this.opts.nodeLodPx ?? DEFAULT_NODE_LOD_PX,
+    };
+
+    nodes.drawDepth(mirror, frame, store);
+    if (store.parentCount() > 0)
+      nodes.drawBodies(mirror, frame, store, 'parents');
+    if (store.ghostCount() > 0)
+      nodes.drawBodies(mirror, frame, store, 'ghosts');
+    if (store.underlayCount() > 0) nodes.drawLayer(mirror, frame, store, true);
+    nodes.drawBodies(mirror, frame, store, 'leaf');
+    if (store.overlayCount() > 0) nodes.drawLayer(mirror, frame, store, false);
   }
 
   /** Use the CPU node pick shared with WebGPU and the worker host. */
@@ -279,6 +311,8 @@ export class WebGL2Renderer implements RendererLike {
     this.mirror = null;
     this.records?.destroy();
     this.records = null;
+    this.nodes?.destroy();
+    this.nodes = null;
   }
 
   /** Release browser listeners and renderer resources. */

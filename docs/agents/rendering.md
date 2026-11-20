@@ -139,3 +139,30 @@ release support depends on the platform. See [Chrome's troubleshooting
 guide](https://developer.chrome.com/docs/web-platform/webgpu/troubleshooting-tips),
 [WebKit's Safari 26 notes](https://webkit.org/blog/17640/webkit-features-for-safari-26-2/),
 and [Mozilla's feature status](https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Experimental_features).
+
+### WebGL2 node passes
+
+The GLSL node shaders use the shared unit polygon tables and the model's
+packed border, gradient, and layer records. They draw indexed quads over
+the node high-water mark. The vertex shader collapses hidden and
+offscreen instances. Parent bodies draw in the store's shallow-to-deep
+permutation, passed as an instanced integer attribute and uploaded only
+when its identity changes. The depth pass writes window depth 0.5 for
+opaque leaf interiors, then parents, ghosts, underlays, leaves, and
+overlays draw in that order. Future background annotation and edge
+passes have insertion points after depth and after parents.
+
+`webgl2-nodes.spec.js` checks built-in and authored polygons, all three
+compound hulls, parent order, strokes, gradient stops, ghosts, layers,
+and depth using a fragment drawn behind the prepass. Run the underlay
+case with `WEBGL2_NODE_CONTROL=skip-underlay` to prove it detects a missed
+pass. The live comparison also covers the node-only golden and v3 parity
+fixtures. The mixed selection and paint-fill fixtures enlarge their
+pending edge or label only for the live pair. The line-gradient fixture
+keeps its edge inside the replay viewport. WebGL2 image, chart, label,
+edge and emphasis passes have their own fixtures as they land.
+
+On the Chromium hardware pair, all 22 enabled node and gesture-chrome
+fixtures met the unchanged bound. The largest mismatch was 12 pixels
+(0.0100%). Omitting the underlay moved 2,800 pixels (1.0167%) in the
+focused decorations fixture.

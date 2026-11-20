@@ -1,27 +1,30 @@
 /*
-Pin the page's animation clock.  Animations read performance.now()
-(src/animation/manager.mts), so with it held a tween stands still at the
-instant the spec chooses, and advancing it lands exactly mid-flight or
-at the end — no wall-clock waits, and no window for a loaded machine to
-step over.  It holds only performance.now(): rAF still runs, frames
-still draw, and timers (setTimeout debounces) still run on real time.
+Pin the page's animation clock.  Renderer ticks read performance.now(),
+and the animation manager's own loop uses the rAF callback timestamp.
+Both read the same pinned time so a tween stands still at the instant
+the spec chooses.  rAF still schedules real frames, and timers
+(setTimeout debounces) continue to run on real time.
 
-On the shared page (shared-page.mjs) the next spec's reset puts
-performance.now back; `window.__clock.release()` does it sooner.
+The next spec's shared-page reset restores both methods.
+`window.__clock.release()` restores them sooner.
 */
 
-/** Hold performance.now() at its current value until advanced. */
+/** Hold both animation clocks at the current performance.now() value. */
 export const pinClock = (page) =>
   page.evaluate(() => {
     let at = performance.now();
+    const requestFrame = window.requestAnimationFrame;
 
     performance.now = () => at;
+    window.requestAnimationFrame = (callback) =>
+      requestFrame.call(window, () => callback(at));
     window.__clock = {
       advance: (ms) => {
         at += ms;
       },
       release: () => {
         delete performance.now;
+        window.requestAnimationFrame = requestFrame;
       },
     };
   });

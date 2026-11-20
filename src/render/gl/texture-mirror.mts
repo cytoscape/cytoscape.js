@@ -5,6 +5,7 @@ import {
   GROUP_EDGES,
   GROUP_NODES,
 } from '../../contract.mjs';
+import { CurveStrokePaint } from '../curve-stroke-paint.mjs';
 import type {
   ColumnId,
   ColumnSpec,
@@ -46,6 +47,8 @@ export class TextureMirror {
   private readonly columns = new Map<ColumnId, DataTexture>();
   private readonly blobs = new Map<BlobKind, DataTexture>();
   private capacities: Record<GroupName, number>;
+  /** Dirty-span summary of authored curved stroke paint. */
+  readonly curvePaint: CurveStrokePaint;
   private destroyed = false;
 
   /** Allocate and upload each model column and blob. */
@@ -55,6 +58,7 @@ export class TextureMirror {
     layout = textureLayout(gl),
   ) {
     this.layout = layout;
+    this.curvePaint = new CurveStrokePaint(view);
     this.capacities = {
       [GROUP_NODES]: view.capacity(GROUP_NODES),
       [GROUP_EDGES]: view.capacity(GROUP_EDGES),
@@ -134,6 +138,7 @@ export class TextureMirror {
         delta.resized[GROUP_EDGES] ||
         next[GROUP_EDGES] !== this.capacities[GROUP_EDGES],
     };
+    this.curvePaint.update(delta, resized[GROUP_EDGES]);
 
     for (const spec of COLUMN_SPECS) {
       if (resized[spec.group])

@@ -2,6 +2,7 @@ import {
   ARROW_SHIFT_SRC_SHOWS_LINE,
   ARROW_SHIFT_TGT_SHOWS_LINE,
   FLAG_CURVED,
+  FLAG_CURVED_BOX,
   SHAPE_CONCAVE_HULL,
   SHAPE_CONVEX_HULL,
   SHAPE_POLYGON_CUSTOM,
@@ -10,6 +11,7 @@ import {
   SHAPE_ROUND_RECTANGLE,
 } from '../../../contract.mjs';
 import { glsl } from '../glsl.mjs';
+import { EDGE_DEPTH } from '../../edge-depth.mjs';
 import { ARROW_GEOMETRY } from './arrow-geometry.mjs';
 import { POLYGON_TEXTURE } from './node-sdf.mjs';
 
@@ -17,6 +19,7 @@ import { POLYGON_TEXTURE } from './node-sdf.mjs';
 export const EDGE_INPUTS = glsl`
 uniform float edgeWidthFloor;
 uniform float haystackSlack;
+uniform float curveSlack;
 uniform usampler2D edgeEndpoints;
 uniform usampler2D edgeWidths;
 uniform usampler2D edgeFlags;
@@ -25,7 +28,7 @@ uniform usampler2D nodeOuterGeometry;
 uniform sampler2D nodePositions;
 uniform sampler2D curveParams;
 
-const float EDGE_Z = 0.8; // window depth 0.9, behind the node prepass
+const float EDGE_Z = ${EDGE_DEPTH * 2 - 1}; // behind the node prepass
 const float HAYSTACK = 6.0;
 const float TRIANGLE_LINE = 7.0;
 
@@ -74,10 +77,10 @@ struct EdgeInput {
   float alphaComp;
 };
 
-bool readStraightEdge(uint slot, out EdgeInput edge) {
+bool readEdge(uint slot, bool curved, out EdgeInput edge) {
   ivec2 at = address(slot);
   uint flag = texelFetch(edgeFlags, at, 0).x;
-  if ((flag & SHOWN) != SHOWN || (flag & ${FLAG_CURVED}u) != 0u) return false;
+  if ((flag & SHOWN) != SHOWN || curved != ((flag & ${FLAG_CURVED}u) != 0u)) return false;
 
   edge.ends = texelFetch(edgeEndpoints, at, 0).xy;
   ivec2 a = address(edge.ends.x);
@@ -88,7 +91,7 @@ bool readStraightEdge(uint slot, out EdgeInput edge) {
   edge.widthBits = texelFetch(edgeWidths, at, 0).xy;
   edge.widthModel = uintBitsToFloat(edge.widthBits.x);
   float widthPx = edge.widthModel * zoomDpr;
-  edge.alphaComp = edgeAlphaComp(slot, widthPx);
+  edge.alphaComp = curved ? min(widthPx / max(edgeWidthFloor, 1e-4), 1.0) : edgeAlphaComp(slot, widthPx);
   if (edge.alphaComp < 0.0) return false;
   edge.widthPx = max(widthPx, edgeWidthFloor);
   edge.a = texelFetch(nodePositions, a, 0).xy;
@@ -96,8 +99,15 @@ bool readStraightEdge(uint slot, out EdgeInput edge) {
 
   vec2 deviceA = modelToPx(edge.a);
   vec2 deviceB = modelToPx(edge.b);
-  if (length(deviceB - deviceA) < 1e-4) return false;
-  float marginPx = edge.widthPx * 0.5 + 1.0 + haystackSlack * zoomDpr;
+  float chord = length(deviceB - deviceA);
+  if (!curved && chord < 1e-4) return false;
+  float slack = curved ? curveSlack : haystackSlack;
+  float marginPx = edge.widthPx * 0.5 + 1.0 + slack * zoomDpr;
+  if (curved && (flag & ${FLAG_CURVED_BOX}u) != 0u) {
+    vec2 margin = vec2(marginPx + chord);
+    return all(greaterThanEqual(max(deviceA, deviceB) + margin, vec2(0.0))) &&
+      all(lessThanEqual(min(deviceA, deviceB) - margin, viewportPx));
+  }
   return segmentHitsViewport(deviceA, deviceB, marginPx);
 }
 `;

@@ -226,3 +226,22 @@ rose from 14.08 to 18.89 ms and its wall p99 from 16.8 to 33.5 ms. The
 hover-while-panning pick p50 rose from 19.4 to 28.2 ms and p99 from
 20.5 to 38.4 ms. The zoomed-in device p50 rose from 3.78 to 7.88 ms,
 and the far-zoom device p50 moved from 14.90 to 14.08 ms.
+
+### WebGL2 curves and routes
+
+The native GLSL curve evaluators read live node geometry and the model's
+route blob. The same 32-step index buffer serves quadratic bends,
+compound and self loops, the bend-weighted multibezier and rounded
+routes, and taxi tracks. Curve strokes keep the shared casing order and
+the translucent depth path. Underlays and overlays use the seven-segment
+capsule neighbourhood and distinct fringe and interior depth ranks.
+Curved arrows resolve the draw trim at their ends and the accessor gap at
+their midpoint, with the same arrow SDFs as the straight stream.
+
+`webgl2-curves.spec.js` checks curve and route ink, head roles, layers,
+folded line and casing opacity, and compositing at a crossing. Chromium
+paired the two scenes at 0 and 48 pixels. Firefox and WebKit passed both
+framebuffer tests. `WEBGL2_CURVE_CONTROL=skip-curves` moved 35,197 pixels
+(7.3327%) in the route scene. All 177 live inventory checks passed, with
+81 drawing comparisons inside the shared bound. Three small mixed scenes
+enlarge their labels in the live pair while label drawing is pending.

@@ -12,7 +12,8 @@ import {
   STRAIGHT_GEOMETRY,
 } from './edge-geometry.mjs';
 
-const edgeVaryings = (io: 'in' | 'out'): string => glsl`
+/** Inputs and outputs shared by the straight and curved stroke programs. */
+export const edgeVaryings = (io: 'in' | 'out'): string => glsl`
 ${io} float vAcrossPx;
 ${io} float vHalfWidth;
 ${io} float vAlong;
@@ -43,7 +44,7 @@ void main() {
   bool underlay = edgePass == 2;
   uint slot = paired ? instance >> 1u : instance;
   EdgeInput edge;
-  if (!readStraightEdge(slot, edge)) return;
+  if (!readEdge(slot, false, edge)) return;
 
   float widthPx = edge.widthPx;
   if (casing || layer) {
@@ -95,7 +96,7 @@ void main() {
 `;
 
 /** Shade line bodies, solid casing and round-capped edge layers. */
-export const EDGE_FRAGMENT = glsl`${HEADER}
+export const edgeFragment = (atomic = false): string => glsl`${HEADER}
 ${DATA_ADDRESS}
 ${PAINT}
 ${GRADIENT_STOPS}
@@ -157,6 +158,7 @@ void main() {
     }
     alpha = color.a * texelFetch(edgeOpacities, at, 0).x * vAlphaComp * (1.0 - edgeDim) * coverage;
   }
+  ${atomic ? 'if (alpha <= 0.0) discard;' : ''}
   colorOut = vec4(color.rgb * alpha, alpha);
 }
 `;

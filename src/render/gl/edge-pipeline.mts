@@ -1,9 +1,15 @@
 import { COL } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
+import { CURVE_SEGS } from '../../curve-geometry.mjs';
 import { makeProgram } from './program.mjs';
 import type { Program } from './program.mjs';
-import { ARROW_FRAGMENT, ARROW_VERTEX } from './shaders/arrow.mjs';
-import { EDGE_FRAGMENT, EDGE_VERTEX } from './shaders/edge.mjs';
+import { ARROW_FRAGMENT, arrowVertex } from './shaders/arrow.mjs';
+import {
+  CURVED_LAYER_FRAGMENT,
+  CURVED_LAYER_VERTEX,
+  CURVED_STROKE_VERTEX,
+} from './shaders/curved-edge.mjs';
+import { edgeFragment, EDGE_VERTEX } from './shaders/edge.mjs';
 import type { TextureMirror } from './texture-mirror.mjs';
 
 const geometryColumns = {
@@ -39,7 +45,7 @@ const arrowColorColumns = [
   COL.EDGE_MID_SOURCE_ARROW,
 ] as const;
 
-/** View transform and conservative scene bounds used by straight edges. */
+/** View transform and conservative scene bounds used by edge passes. */
 export interface EdgeFrame {
   panX: number;
   panY: number;
@@ -47,16 +53,19 @@ export interface EdgeFrame {
   edgeWidthFloor: number;
   edgeDim: number;
   haystackSlack: number;
+  curveSlack: number;
   arrowScaleMax: number;
   arrowWidthMax: number;
 }
 
-/** Indexed straight strokes, caps, casing and arrowhead quads. */
-export class StraightEdgePipeline {
+/** Indexed strokes, casing, edge layers and arrowhead quads. */
+export class EdgePipeline {
   private readonly vao: WebGLVertexArrayObject;
   private readonly quad: WebGLBuffer;
   private line: Program | null = null;
-  private arrow: Program | null = null;
+  private arrows: (Program | null)[] = [null, null];
+  private curvedLayer: Program | null = null;
+  private curvedStrokes: (Program | null)[] = [null, null];
 
   /** Create the instanced draw bindings, with programs linked on use. */
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -71,11 +80,15 @@ export class StraightEdgePipeline {
     this.quad = quad;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quad);
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      new Uint16Array([0, 1, 2, 2, 1, 3]),
-      gl.STATIC_DRAW,
-    );
+    const indices = new Uint16Array(CURVE_SEGS * 6);
+    for (let step = 0; step < CURVE_SEGS; step++) {
+      const base = step * 4;
+      indices.set(
+        [base, base + 1, base + 2, base + 2, base + 1, base + 3],
+        step * 6,
+      );
+    }
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
   }
 
@@ -100,6 +113,7 @@ export class StraightEdgePipeline {
     gl.uniform1f(loc('edgeWidthFloor'), frame.edgeWidthFloor);
     gl.uniform1f(loc('edgeDim'), frame.edgeDim);
     gl.uniform1f(loc('haystackSlack'), frame.haystackSlack);
+    gl.uniform1f(loc('curveSlack'), frame.curveSlack);
     gl.uniform1f(loc('arrowScaleMax'), frame.arrowScaleMax);
     gl.uniform1f(loc('arrowWidthMax'), frame.arrowWidthMax);
 
@@ -114,18 +128,50 @@ export class StraightEdgePipeline {
     for (const [name, id] of Object.entries(columns))
       texture(name, mirror.column(id).texture);
     texture('polyBlob', mirror.blob('poly').texture);
+    texture('curveBlob', mirror.blob('curve').texture);
   }
 
-  private draw(count: number): void {
+  private draw(count: number, steps = 1, writeDepth = false): void {
     const { gl } = this;
     gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(false);
+    gl.depthMask(writeDepth);
     gl.depthFunc(gl.LESS);
     gl.bindVertexArray(this.vao);
-    gl.drawElementsInstanced(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0, count);
+    gl.drawElementsInstanced(
+      gl.TRIANGLES,
+      steps * 6,
+      gl.UNSIGNED_SHORT,
+      0,
+      count,
+    );
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** Draw a curved underlay or overlay with an equal-depth capsule union. */
+  drawCurvedLayer(
+    mirror: TextureMirror,
+    frame: EdgeFrame,
+    slots: number,
+    pass: 'underlay' | 'overlay',
+  ): void {
+    if (slots === 0) return;
+    const { gl } = this;
+    const program = (this.curvedLayer ??= makeProgram(
+      gl,
+      CURVED_LAYER_VERTEX,
+      CURVED_LAYER_FRAGMENT,
+      'curved edge layers',
+    ));
+    const underlay = pass === 'underlay';
+    this.bind(program, mirror, frame, {
+      ...geometryColumns,
+      layerRecord: underlay ? COL.EDGE_UNDERLAY : COL.EDGE_OVERLAY,
+    });
+    gl.uniform1i(program.uniforms.get('edgePass') ?? null, underlay ? 2 : 3);
+    this.draw(slots, CURVE_SEGS, true);
   }
 
   /** Draw a stroke stream, doubling its instances to interleave casing. */
@@ -140,7 +186,7 @@ export class StraightEdgePipeline {
     const line = (this.line ??= makeProgram(
       gl,
       EDGE_VERTEX,
-      EDGE_FRAGMENT,
+      edgeFragment(),
       'straight edges',
     ));
     const mode =
@@ -156,20 +202,45 @@ export class StraightEdgePipeline {
     this.draw(pass === 'cased' ? slots * 2 : slots);
   }
 
+  /** Draw the line and optional casing of each curved edge in slot order. */
+  drawCurvedStrokes(
+    mirror: TextureMirror,
+    frame: EdgeFrame,
+    slots: number,
+    cased: boolean,
+  ): void {
+    if (slots === 0) return;
+    const { gl } = this;
+    const fold = mirror.curvePaint.translucent();
+    const program = (this.curvedStrokes[Number(fold)] ??= makeProgram(
+      gl,
+      CURVED_STROKE_VERTEX,
+      edgeFragment(fold),
+      'curved edge strokes',
+    ));
+    this.bind(program, mirror, frame, {
+      ...lineColumns,
+      layerRecord: COL.EDGE_CASING,
+    });
+    gl.uniform1i(program.uniforms.get('edgePass') ?? null, cased ? 1 : 0);
+    this.draw(cased ? slots * 2 : slots, CURVE_SEGS, fold);
+  }
+
   /** Draw the selected endpoint or midpoint arrowheads. */
   drawArrows(
     mirror: TextureMirror,
     frame: EdgeFrame,
     slots: number,
     end: 0 | 1 | 2 | 3,
+    curved = false,
   ): void {
     if (slots === 0) return;
     const { gl } = this;
-    const arrow = (this.arrow ??= makeProgram(
+    const arrow = (this.arrows[Number(curved)] ??= makeProgram(
       gl,
-      ARROW_VERTEX,
+      arrowVertex(curved),
       ARROW_FRAGMENT,
-      'straight arrows',
+      curved ? 'curved arrows' : 'straight arrows',
     ));
     this.bind(arrow, mirror, frame, {
       ...arrowColumns,
@@ -184,6 +255,10 @@ export class StraightEdgePipeline {
     this.gl.deleteVertexArray(this.vao);
     this.gl.deleteBuffer(this.quad);
     this.gl.deleteProgram(this.line?.handle ?? null);
-    this.gl.deleteProgram(this.arrow?.handle ?? null);
+    this.gl.deleteProgram(this.curvedLayer?.handle ?? null);
+    for (const arrow of this.arrows)
+      this.gl.deleteProgram(arrow?.handle ?? null);
+    for (const stroke of this.curvedStrokes)
+      this.gl.deleteProgram(stroke?.handle ?? null);
   }
 }

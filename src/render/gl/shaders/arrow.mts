@@ -14,11 +14,13 @@ import { glsl } from '../glsl.mjs';
 import { ARROW_GEOMETRY } from './arrow-geometry.mjs';
 import { ARROW_SDF } from './arrow-sdf.mjs';
 import { DATA_ADDRESS, FRAME, HEADER, PAINT } from './common.mjs';
+import { CURVE_GEOMETRY } from './curve.mjs';
 import {
   EDGE_BOUNDARY,
   EDGE_INPUTS,
   STRAIGHT_GEOMETRY,
 } from './edge-geometry.mjs';
+import { ROUTE_GEOMETRY } from './route.mjs';
 
 const ARROW_ENDS = glsl`
 uniform uint arrowEnd; // target, source, mid-target, mid-source
@@ -39,55 +41,32 @@ flat ${io} float vAlphaComp;
 `;
 
 /** Arrow quads at the node boundary or the shared four-point midpoint. */
-export const ARROW_VERTEX = glsl`${HEADER}
+export const arrowVertex = (curved: boolean): string => glsl`${HEADER}
 ${DATA_ADDRESS}
 ${FRAME}
 ${EDGE_INPUTS}
 ${EDGE_BOUNDARY}
 ${STRAIGHT_GEOMETRY}
+${curved ? `${CURVE_GEOMETRY}\n${ROUTE_GEOMETRY}` : ''}
 ${ARROW_ENDS}
 ${arrowVaryings('out')}
 uniform float arrowScaleMax;
 uniform float arrowWidthMax;
 
+${curved ? CURVED_ARROW_AXIS : STRAIGHT_ARROW_AXIS}
+
 void main() {
   gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
   uint slot = uint(gl_InstanceID);
   EdgeInput edge;
-  if (!readStraightEdge(slot, edge)) return;
+  if (!readEdge(slot, ${curved ? 'true' : 'false'}, edge)) return;
   uint word = arrowWordOf(edge.widthBits);
   uint shape = arrowShape(word);
   if (shape == 0u) return;
 
-  vec2 tip;
-  vec2 dir;
-  if (arrowEnd < 2u) {
-    bool source = arrowEnd == 1u;
-    uint tipSlot = source ? edge.ends.x : edge.ends.y;
-    vec2 tipCenter = modelToPx(source ? edge.a : edge.b);
-    vec2 fromCenter = modelToPx(source ? edge.b : edge.a);
-    vec2 d = tipCenter - fromCenter;
-    dir = d / max(length(d), 1e-4);
-    float spacing = arrowSpacingW(shape, edge.widthModel, scaleOfWord(word)) * zoomDpr;
-    tip = tipCenter - dir * (boundaryAt(tipSlot, dir, zoomDpr) + spacing);
-  } else {
-    vec4 params = texelFetch(curveParams, address(slot), 0);
-    vec2 anchor;
-    if (params.w == HAYSTACK) {
-      haystackOffsets(edge, params);
-      anchor = (edge.a + edge.b) * 0.5;
-    } else {
-      vec2 d = edge.b - edge.a;
-      float len = length(d);
-      vec4 span = boundarySpan(edge, len < 1e-6 ? vec2(1.0, 0.0) : d / len);
-      anchor = straightMidW(span.xy, span.zw, edge.a, edge.b, edge.widthBits);
-    }
-    vec2 d = modelToPx(edge.b) - modelToPx(edge.a);
-    dir = d / max(length(d), 1e-4);
-    if (arrowEnd == 3u) dir = -dir;
-    tip = modelToPx(anchor);
-  }
-
+  vec4 axisFrame = arrowAxis(slot, edge);
+  vec2 tip = axisFrame.xy;
+  vec2 dir = axisFrame.zw;
   float scaleMax = max(arrowScaleMax, 1.0);
   float size = arrowSizeW(edge.widthModel, scaleMax) * zoomDpr;
   float reach = arrowWidthMax * zoomDpr * 0.5;
@@ -101,6 +80,77 @@ void main() {
   vWidthModel = edge.widthModel;
   vAlphaComp = edge.alphaComp;
   gl_Position = vec4(pxToClip(tip + dir * axis + vec2(-dir.y, dir.x) * lateral), EDGE_Z, 1.0);
+}
+`;
+
+const STRAIGHT_ARROW_AXIS = glsl`
+vec4 arrowAxis(uint slot, EdgeInput edge) {
+  uint word = arrowWordOf(edge.widthBits);
+  uint shape = arrowShape(word);
+  if (arrowEnd < 2u) {
+    bool source = arrowEnd == 1u;
+    uint tipSlot = source ? edge.ends.x : edge.ends.y;
+    vec2 tipCenter = modelToPx(source ? edge.a : edge.b);
+    vec2 fromCenter = modelToPx(source ? edge.b : edge.a);
+    vec2 d = tipCenter - fromCenter;
+    vec2 dir = d / max(length(d), 1e-4);
+    float spacing = arrowSpacingW(shape, edge.widthModel, scaleOfWord(word)) * zoomDpr;
+    vec2 tip = tipCenter - dir * (boundaryAt(tipSlot, dir, zoomDpr) + spacing);
+    return vec4(tip, dir);
+  } else {
+    vec4 params = texelFetch(curveParams, address(slot), 0);
+    vec2 anchor;
+    if (params.w == HAYSTACK) {
+      haystackOffsets(edge, params);
+      anchor = (edge.a + edge.b) * 0.5;
+    } else {
+      vec2 d = edge.b - edge.a;
+      float len = length(d);
+      vec4 span = boundarySpan(edge, len < 1e-6 ? vec2(1.0, 0.0) : d / len);
+      anchor = straightMidW(span.xy, span.zw, edge.a, edge.b, edge.widthBits);
+    }
+    vec2 d = modelToPx(edge.b) - modelToPx(edge.a);
+    vec2 dir = d / max(length(d), 1e-4);
+    if (arrowEnd == 3u) dir = -dir;
+    return vec4(modelToPx(anchor), dir);
+  }
+}
+`;
+
+const CURVED_ARROW_AXIS = glsl`
+vec4 arrowAxis(uint slot, EdgeInput edge) {
+  vec4 params = texelFetch(curveParams, address(slot), 0);
+  bool mid = arrowEnd >= 2u;
+  bool source = arrowEnd == 1u;
+  vec4 trim = mid ? arrowGapTrimOf(edge.widthBits) : arrowTrimOf(edge.widthBits);
+  uvec4 ga = outerGeometry(edge.ends.x);
+  uvec4 gb = outerGeometry(edge.ends.y);
+  vec2 tip;
+  vec2 tangent;
+  if (isAnalyticCurve(params)) {
+    CurveGeom g = evalCurve(params, edge.a, ga, edge.b, gb, trim);
+    if (mid) {
+      tip = g.mid;
+      tangent = params.w == 2.0 ? g.c2 - g.c1 : g.e - g.s;
+    } else {
+      tip = source ? g.arrowSource : g.arrowTarget;
+      tangent = tip - (source ? g.c1 : g.c2);
+    }
+  } else {
+    Route route;
+    evalRoute(route, params, edge.a, ga, edge.b, gb, trim);
+    if (mid) {
+      vec4 midpoint = routeMidpoint(route);
+      tip = midpoint.xy;
+      tangent = midpoint.zw;
+    } else {
+      uint aim = source ? 1u : route.n;
+      tip = source ? route.arrowSource : route.arrowTarget;
+      tangent = tip - route.points[aim];
+    }
+  }
+  if (arrowEnd == 3u) tangent = -tangent;
+  return vec4(modelToPx(tip), tangent / max(length(tangent), mid ? 1e-6 : 1e-4));
 }
 `;
 

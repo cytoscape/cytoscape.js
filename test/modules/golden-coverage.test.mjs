@@ -99,9 +99,10 @@ const PINNED = {
 // round 105: bundles-wide +9 pairs, all nine moving — its line-opacity
 // reset moved nothing until an opacity bypass demoted the kernel-owned
 // colour it folds into (OPACITY_FOLDS)
+// Round 81 adds 70 moving style resets across the five annotation scenes.
 const PINNED_DEGRADE = {
-  pairs: 1701,
-  moved: 1600,
+  pairs: 1771,
+  moved: 1670,
   decoration: 46,
   unmoved: 55,
   exercised: 207,

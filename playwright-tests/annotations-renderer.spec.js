@@ -3,6 +3,15 @@ const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
 const setup = async (page, worker = false) => {
   await page.setViewportSize({ width: 800, height: 600 });
   await page.goto(PAGE);
+  const available = await page.evaluate(async () => ({
+    adapter: (await navigator.gpu?.requestAdapter()) != null,
+    workerCanvas:
+      typeof Worker !== 'undefined' &&
+      typeof OffscreenCanvas !== 'undefined' &&
+      HTMLCanvasElement.prototype.transferControlToOffscreen != null,
+  }));
+  test.skip(!available.adapter, 'no WebGPU adapter available');
+  test.skip(worker && !available.workerCanvas, 'no OffscreenCanvas workers');
   await page.evaluate(async (worker) => {
     const cy = window.makeCy({
       renderer: { worker },

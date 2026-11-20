@@ -117,7 +117,7 @@ const GRADIENT_WORDS = 8;
  * Whether any gradient record in `[start, end)` names a gradient (a
  * non-zero kind in its meta word).
  */
-const anyGradient = (
+export const anyGradient = (
   words: Uint32Array,
   start: number,
   end: number,

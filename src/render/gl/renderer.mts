@@ -5,7 +5,10 @@ import {
 } from '../../contract.mjs';
 import type { RendererLike } from '../../core.mjs';
 import { emptyGpuStats } from '../../gpu/gpu-ledger.mjs';
+import { essentialWidest } from '../column-mirror.mjs';
 import type {
+  ExportOptions,
+  GpuErrorInfo,
   RendererOptions,
   RendererStats,
   ViewportCounts,
@@ -22,8 +25,15 @@ import {
   MAX_IN_FLIGHT_FRAMES,
   SETTLE_TO_MAX_MS,
 } from '../renderer.mjs';
-import { noteDeclutterDelta, updateDeclutter } from '../renderer/declutter.mjs';
-import { checkFonts, watchFonts } from '../renderer/fonts.mjs';
+import type { ExportedImage, ExportJob, ExportView } from '../renderer.mjs';
+import {
+  exportDeclutterGate,
+  noteDeclutterDelta,
+  updateDeclutter,
+} from '../renderer/declutter.mjs';
+import { resolveExportView } from '../renderer/export-view.mjs';
+import { featureOf, preflight } from '../renderer/limits.mjs';
+import { checkFonts, facesLanded, watchFonts } from '../renderer/fonts.mjs';
 import { promoteVectorImages } from '../renderer/force.mjs';
 import { cpuPickNodeTier } from '../renderer/pick.mjs';
 import { DEFAULT_HIDE_PX, DEFAULT_NODE_LOD_PX } from '../../cpu-pick.mjs';
@@ -34,7 +44,11 @@ import { RecordTextures } from './record-textures.mjs';
 import { EdgePipeline } from './edge-pipeline.mjs';
 import type { EdgeFrame } from './edge-pipeline.mjs';
 import { GlEmphasisVeil } from './emphasis.mjs';
+import { GlExportTarget } from './export-target.mjs';
+import type { GlExportReadback } from './export-target.mjs';
 import type { FrameView } from './frame-view.mjs';
+import { textureLayout } from './data-texture.mjs';
+import { GlAllocationError, GlLedger } from './ledger.mjs';
 import { GlPicking } from './picking.mjs';
 import { PICK_TILE } from '../picking.mjs';
 import { ScaleController } from '../scale-controller.mjs';
@@ -48,10 +62,10 @@ import { createGlLabelLayout } from './label-resources.mjs';
 import type { GlLabelLayout } from './label-resources.mjs';
 import { TextureMirror } from './texture-mirror.mjs';
 
-/** The same-thread WebGL2 renderer. The store is canonical across context loss. */
+/** Native WebGL2 rendering on a DOM or transferred canvas. The store survives loss. */
 export class WebGL2Renderer implements RendererLike {
   /** Canvas consumed by the pointer handler. */
-  readonly canvas: HTMLCanvasElement;
+  readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   /** Context owned by this canvas. */
   readonly gl: WebGL2RenderingContext;
   /** Resolves when the initial resources are available. */
@@ -87,6 +101,10 @@ export class WebGL2Renderer implements RendererLike {
   declutterViewKey = '';
   /** Whether this renderer has released its browser listeners. */
   destroyed = false;
+  /** Optional drawing families disabled after a limit or allocation failure. */
+  readonly degraded = new Set<string>();
+  /** Allocation ledger for the current native context generation. */
+  ledger: GlLedger | null = null;
   private nodes: NodePipeline | null = null;
   private edges: EdgePipeline | null = null;
   private labels: LabelPipeline | null = null;
@@ -98,10 +116,14 @@ export class WebGL2Renderer implements RendererLike {
   private timer: GlFrameTimer | null = null;
   private lowRes: GlSceneTarget | null = null;
   private upscaler: GlUpscaler | null = null;
+  private exportTarget: GlExportTarget | null = null;
+  private pendingExports: ExportJob[] = [];
+  private readonly exportCopies = new Map<GlExportReadback, ExportJob>();
   private scaleSettleTimer: ReturnType<typeof setTimeout> | null = null;
   private rasterPromotionTimer: ReturnType<typeof setTimeout> | null = null;
   private seenCompactEpoch = 0;
   private readonly observer: ResizeObserver | null;
+  private readonly container: HTMLElement | null;
   private readonly offInvalidate: () => void;
   private readonly offViewport: () => void;
   private readonly fences: WebGLSync[] = [];
@@ -120,7 +142,9 @@ export class WebGL2Renderer implements RendererLike {
   /** Mount the canvas and start building its context resources. */
   constructor(
     readonly host: RenderHost,
-    private readonly container: HTMLElement,
+    mount:
+      | HTMLElement
+      | { canvas: OffscreenCanvas; width: number; height: number; dpr: number },
     readonly opts: RendererOptions,
   ) {
     this.store = host.store;
@@ -129,17 +153,16 @@ export class WebGL2Renderer implements RendererLike {
       opts.renderScaleMax,
     );
 
-    if (container.ownerDocument == null) {
-      throw new Error('WebGL2 needs a container in a browser document');
-    }
-
-    const canvas = mountCanvas(container);
+    const offscreen = 'canvas' in mount ? mount : null;
+    const container = offscreen == null ? (mount as HTMLElement) : null;
+    this.container = container;
+    const canvas = offscreen?.canvas ?? mountCanvas(container!);
     const gl = canvas.getContext('webgl2', {
       antialias: false,
       premultipliedAlpha: true,
     });
     if (gl == null) {
-      canvas.remove();
+      if (container != null) (canvas as HTMLCanvasElement).remove();
       throw new Error('Could not get a WebGL2 canvas context');
     }
 
@@ -157,32 +180,59 @@ export class WebGL2Renderer implements RendererLike {
       this.scheduleRasterPromotion();
     });
     this.observer =
-      typeof ResizeObserver === 'undefined'
+      typeof ResizeObserver === 'undefined' || container == null
         ? null
         : new ResizeObserver(this.onResize);
-    this.observer?.observe(this.container);
-    this.resize();
-    this.watchDpr();
+    if (container != null) {
+      this.observer?.observe(container);
+      this.resize();
+      this.watchDpr();
+    } else if (offscreen != null) {
+      this.setSize(offscreen.width, offscreen.height, offscreen.dpr);
+    }
     watchFonts(this);
     this.ready = Promise.resolve().then(() => {
-      if (!this.destroyed && this.restore == null) this.rebuild();
+      if (this.destroyed || this.restore != null) return;
+      try {
+        this.rebuild();
+      } catch (error) {
+        if (error instanceof GlAllocationError)
+          this.reportAllocation(error.info, 'frames');
+        throw error;
+      }
     });
   }
 
   private rebuild(): void {
     this.store.flushDerived();
-    this.mirror = new TextureMirror(this.gl, this.store);
+    const layout = textureLayout(this.gl);
+    // GL exposes no general buffer-size query. Buffer offsets and the
+    // largest instanced count (two cases per edge) use signed API reach.
+    const fit = {
+      limits: {
+        maxTextureTexels: layout.maxTexels,
+        maxBufferSize: 0x7fffffff,
+        maxDrawSlots: 0x3fffffff,
+      },
+      nodes: essentialWidest(GROUP_NODES),
+      edges: essentialWidest(GROUP_EDGES),
+    };
+    preflight(this, fit);
+    this.host.reportDeviceFit(fit);
+    this.degraded.clear();
+    this.ledger = new GlLedger(this.gl);
+    this.mirror = new TextureMirror(this.gl, this.store, layout, (info) =>
+      this.reportAllocation(info),
+    );
     this.records = new RecordTextures(this.gl, this.mirror.layout);
     this.nodes = new NodePipeline(this.gl);
     this.timer = new GlFrameTimer(this.gl);
-    this.labelLayer = createGlLabelLayout(
-      this.gl,
-      this.mirror.layout,
-      this.store,
-    );
-    this.labelLayer.setMaxGlyphs(
-      Math.floor((this.mirror.layout.maxTexels * 4) / GLYPH_WORDS),
-    );
+    this.withFeature('labels', () => {
+      this.labelLayer = createGlLabelLayout(this.gl, layout, this.store);
+      this.labelLayer.setMaxGlyphs(
+        Math.floor((layout.maxTexels * 4) / GLYPH_WORDS),
+      );
+    });
     this.gl.enable(this.gl.BLEND);
     this.gl.blendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
     this.store.takeDelta();
@@ -240,10 +290,12 @@ export class WebGL2Renderer implements RendererLike {
   };
 
   private watchDpr(): void {
+    const container = this.container;
+    if (container == null) return;
     this.dprQuery?.removeEventListener('change', this.onDprChange);
     if (this.opts.pixelRatio == null || this.opts.pixelRatio === 'auto') {
       this.dprQuery =
-        this.container.ownerDocument.defaultView?.matchMedia(
+        container.ownerDocument.defaultView?.matchMedia(
           `(resolution: ${this.dpr}dppx)`,
         ) ?? null;
       this.dprQuery?.addEventListener('change', this.onDprChange);
@@ -252,16 +304,33 @@ export class WebGL2Renderer implements RendererLike {
 
   /** Re-measure CSS and drawing buffer dimensions. */
   resize(): void {
-    if (this.destroyed) return;
+    const container = this.container;
+    if (this.destroyed || container == null) return;
     const ratio = this.opts.pixelRatio;
     this.dpr =
       typeof ratio === 'number'
         ? ratio
-        : this.container.ownerDocument.defaultView?.devicePixelRatio || 1;
-    sizeCanvas(this.container, this.canvas, this.dpr);
+        : container.ownerDocument.defaultView?.devicePixelRatio || 1;
+    sizeCanvas(container, this.canvas as HTMLCanvasElement, this.dpr);
     this.picking?.invalidateCache();
     this.requestRender();
     this.scheduleRasterPromotion();
+  }
+
+  /** Apply the transferred canvas dimensions and DPR sent by the worker host. */
+  setSize(width: number, height: number, dpr: number): void {
+    if (this.destroyed) return;
+    this.dpr = dpr;
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    this.picking?.invalidateCache();
+    this.requestRender();
+    this.scheduleRasterPromotion();
+  }
+
+  /** Rebuild text that used a fallback before a worker font arrived. */
+  fontFacesLanded(faces: readonly { family: string }[]): void {
+    facesLanded(this, faces);
   }
 
   /** Coalesce invalidations into the next frame with room on the GPU queue. */
@@ -271,16 +340,56 @@ export class WebGL2Renderer implements RendererLike {
   }
 
   private schedule(): void {
-    if (this.destroyed || this.mirror == null || this.frameId != null) return;
+    if (
+      this.destroyed ||
+      this.mirror == null ||
+      this.frameId != null ||
+      this.degraded.has('frames')
+    )
+      return;
     this.frameId = requestAnimationFrame(() => {
       this.frameId = null;
       try {
         this.draw();
       } catch (error) {
+        if (error instanceof GlAllocationError) {
+          this.reportAllocation(error.info, 'frames');
+          return;
+        }
         this.releaseResources();
         this.host.emitError(String(error));
       }
     });
+  }
+
+  private reportAllocation(info: GpuErrorInfo, fallback?: string): void {
+    const feature =
+      (info.label == null ? null : featureOf(info.label)) ?? fallback;
+    if (feature == null) {
+      this.host.emitGpuError(info);
+      return;
+    }
+    if (this.degraded.has(feature)) return;
+    this.degraded.add(feature);
+    if (feature === 'labels') this.labelLayer?.disable();
+    if (feature === 'frames') {
+      this.picking?.destroy();
+      this.picking = null;
+      this.completeCounts(null);
+      this.releaseExports();
+    }
+    this.host.emitGpuError({ ...info, degraded: feature });
+    if (feature !== 'frames') this.requestRender();
+  }
+
+  private withFeature(feature: string, run: () => void): void {
+    if (this.degraded.has(feature)) return;
+    try {
+      run();
+    } catch (error) {
+      if (!(error instanceof GlAllocationError)) throw error;
+      this.reportAllocation(error.info, feature);
+    }
   }
 
   private draw(): void {
@@ -293,6 +402,7 @@ export class WebGL2Renderer implements RendererLike {
       this.fences.shift();
     }
     const start = performance.now();
+    this.collectExports();
     this.host.animations.tick(start);
     this.timer?.collect();
     const picking = this.picking;
@@ -333,10 +443,14 @@ export class WebGL2Renderer implements RendererLike {
     } else if (this.needsDraw) {
       this.scaleCtl.frameStalled(start);
     }
+    if (!this.needsDraw && this.pendingExports.length > 0)
+      this.submitExports(mirror);
     if (
       this.needsDraw ||
       this.fences.length > 0 ||
       picking?.pending() ||
+      this.pendingExports.length > 0 ||
+      this.exportCopies.size > 0 ||
       this.host.animations.active()
     )
       this.schedule();
@@ -369,19 +483,23 @@ export class WebGL2Renderer implements RendererLike {
   }
 
   private prepareScene(mirror: TextureMirror): AnnotationView[] {
-    this.prepareLabels();
+    this.withFeature('labels', () => this.prepareLabels());
     const authored = this.host.annotationViews?.() ?? [];
     if (
       this.records != null &&
       (this.store.images.liveCount() > 0 || authored.length > 0)
     )
-      this.imageArrays ??= new GlImageArrays(this.gl, this.records);
+      this.withFeature('images', () => {
+        this.imageArrays ??= new GlImageArrays(this.gl, this.records!);
+      });
     if (this.labelLayer != null && authored.length > 0) {
       this.annotations ??= new GlAnnotationPipeline(this.gl, mirror.layout);
       this.annotations.prepare(authored, this.labelLayer.atlas);
     }
-    if (this.imageArrays?.sync(this.store.images))
-      this.scheduleRasterPromotion();
+    this.withFeature('images', () => {
+      if (this.imageArrays?.sync(this.store.images))
+        this.scheduleRasterPromotion();
+    });
     return authored;
   }
 
@@ -411,7 +529,19 @@ export class WebGL2Renderer implements RendererLike {
       labelLayer.onCompacted();
     }
     labelLayer.process();
-    if (labelLayer.unfitBytes() > 0) labelLayer.disable();
+    const over = labelLayer.unfitBytes();
+    if (over > 0) {
+      this.reportAllocation(
+        {
+          kind: 'unfit',
+          label: 'cy-gpu:glyphs',
+          bytes: over,
+          message: 'The glyph stream exceeds the WebGL2 texture limit',
+        },
+        'labels',
+      );
+      return;
+    }
     checkFonts(this);
     if (labelLayer.takeMaxFontRose()) this.scheduleRasterPromotion();
     updateDeclutter(this);
@@ -428,7 +558,8 @@ export class WebGL2Renderer implements RendererLike {
   }
 
   private promoteImages(): void {
-    if (this.store.images.liveCount() === 0) return;
+    if (this.store.images.liveCount() === 0 || this.degraded.has('images'))
+      return;
     const { host, dpr, gl } = this;
     const pan = host.viewport.pan();
     promoteVectorImages(host, {
@@ -449,7 +580,9 @@ export class WebGL2Renderer implements RendererLike {
       this.rasterPromotionTimer = null;
       this.promoteImages();
       const zoomDpr = this.host.viewport.zoom() * this.dpr;
-      if (this.labelLayer?.maybePromote(zoomDpr)) this.requestRender();
+      this.withFeature('labels', () => {
+        if (this.labelLayer?.maybePromote(zoomDpr)) this.requestRender();
+      });
     }, RASTER_PROMOTE_DELAY_MS);
   }
 
@@ -492,6 +625,12 @@ export class WebGL2Renderer implements RendererLike {
       nodeLodPx: this.opts.nodeLodPx ?? DEFAULT_NODE_LOD_PX,
       imageMinPx: (this.opts.imageMinPx ?? DEFAULT_IMAGE_MIN_PX) * scale,
     };
+    const drawImages =
+      imageArrays != null &&
+      records != null &&
+      store.imageCount() > 0 &&
+      !this.degraded.has('images');
+    const drawCharts = store.chartCount() > 0 && !this.degraded.has('charts');
     const drawAnnotations = (layer: 'background' | 'foreground'): void => {
       if (
         authored.length === 0 ||
@@ -507,6 +646,7 @@ export class WebGL2Renderer implements RendererLike {
         imageArrays,
         records,
         mirror,
+        !this.degraded.has('images'),
       );
     };
 
@@ -514,26 +654,23 @@ export class WebGL2Renderer implements RendererLike {
     drawAnnotations('background');
     if (store.parentCount() > 0) {
       nodes.drawBodies(mirror, frame, store, 'parents');
-      if (
-        imageArrays != null &&
-        records != null &&
-        store.images.liveCount() > 0
-      )
+      if (drawImages)
         nodes.drawImages(mirror, frame, store, true, imageArrays, records);
-      if (store.chartCount() > 0) nodes.drawCharts(mirror, frame, store, true);
+      if (drawCharts) nodes.drawCharts(mirror, frame, store, true);
     }
     this.drawEdges(mirror, frame);
     if (store.ghostCount() > 0)
       nodes.drawBodies(mirror, frame, store, 'ghosts');
     if (store.underlayCount() > 0) nodes.drawLayer(mirror, frame, store, true);
     nodes.drawBodies(mirror, frame, store, 'leaf');
-    if (imageArrays != null && records != null && store.images.liveCount() > 0)
+    if (drawImages)
       nodes.drawImages(mirror, frame, store, false, imageArrays, records);
-    if (store.chartCount() > 0) nodes.drawCharts(mirror, frame, store, false);
+    if (drawCharts) nodes.drawCharts(mirror, frame, store, false);
     if (store.overlayCount() > 0) nodes.drawLayer(mirror, frame, store, false);
     if (
       this.labelLayer != null &&
       this.records != null &&
+      !this.degraded.has('labels') &&
       this.labelLayer.count() > 0
     ) {
       this.labels ??= new LabelPipeline(this.gl);
@@ -553,7 +690,7 @@ export class WebGL2Renderer implements RendererLike {
     const edges = (this.edges ??= new EdgePipeline(this.gl));
     const frame = this.edgeFrame(viewport);
 
-    const curved = store.hasCurvedEdges();
+    const curved = store.hasCurvedEdges() && !this.degraded.has('curves');
     if (store.edgeUnderlayCount() > 0) {
       edges.drawStrokes(mirror, frame, slots, 'underlay');
       if (curved) edges.drawCurvedLayer(mirror, frame, slots, 'underlay');
@@ -588,7 +725,10 @@ export class WebGL2Renderer implements RendererLike {
       edgeWidthFloor: opts.edgeWidthFloor ?? DEFAULT_EDGE_WIDTH_FLOOR,
       edgeDim:
         pickPadPx == null && opts.edgeDimming
-          ? Math.min(0.85, Math.max(0, 1 - host.viewport.zoom()) * 0.85)
+          ? Math.min(
+              0.85,
+              Math.max(0, 1 - (view.edgeZoom ?? host.viewport.zoom())) * 0.85,
+            )
           : 0,
       haystackSlack: store.haystackSlack(),
       curveSlack: store.curveSlack(),
@@ -620,7 +760,7 @@ export class WebGL2Renderer implements RendererLike {
       },
       pad,
     );
-    const curved = store.hasCurvedEdges();
+    const curved = store.hasCurvedEdges() && !this.degraded.has('curves');
     const ends = host.arrowEnds();
     for (const curvedStream of [false, true]) {
       if (curvedStream && !curved) continue;
@@ -655,7 +795,8 @@ export class WebGL2Renderer implements RendererLike {
     y: number,
     pads?: { nodePadPx?: number; edgePadPx?: number },
   ): Promise<number | null> {
-    if (this.destroyed || this.mirror == null) return null;
+    if (this.destroyed || this.mirror == null || this.degraded.has('frames'))
+      return null;
     const xPx = x * this.dpr;
     const yPx = y * this.dpr;
     const nodePad = (pads?.nodePadPx ?? 0) * this.dpr;
@@ -664,7 +805,14 @@ export class WebGL2Renderer implements RendererLike {
     const nodeId = hit == null ? null : hit.slot + 1;
     if ((hit != null && !hit.isParent) || this.store.count(GROUP_EDGES) === 0)
       return nodeId;
-    const picking = (this.picking ??= new GlPicking(this.gl));
+    let picking: GlPicking;
+    try {
+      picking = this.picking ??= new GlPicking(this.gl);
+    } catch (error) {
+      if (!(error instanceof GlAllocationError)) throw error;
+      this.reportAllocation(error.info);
+      return nodeId;
+    }
     const cached = picking.cachedIdAt(xPx, yPx, edgePad);
     if (cached != null) return cached || nodeId;
     const epoch = this.store.compactEpoch;
@@ -680,7 +828,8 @@ export class WebGL2Renderer implements RendererLike {
 
   /** Return visible elements using the scene's cull inputs and scale. */
   async viewportCounts(): Promise<ViewportCounts | null> {
-    if (this.destroyed || this.mirror == null) return null;
+    if (this.destroyed || this.mirror == null || this.degraded.has('frames'))
+      return null;
     return new Promise((resolve) => {
       this.countWaiters.push(resolve);
       this.requestRender();
@@ -698,6 +847,7 @@ export class WebGL2Renderer implements RendererLike {
             view,
             this.opts.hidePx ?? DEFAULT_HIDE_PX,
             this.opts.edgeWidthFloor ?? DEFAULT_EDGE_WIDTH_FLOOR,
+            !this.degraded.has('curves'),
           );
     for (const resolve of waiters) resolve(counts);
   }
@@ -707,9 +857,119 @@ export class WebGL2Renderer implements RendererLike {
     return false;
   }
 
-  /** Image export is added with the framebuffer export pass. */
-  async exportImage(): Promise<never> {
-    throw new Error('Image export is unavailable on the WebGL2 renderer');
+  /** Resolve public export geometry through the same model viewport as WebGPU. */
+  async exportImage(opts: ExportOptions = {}): Promise<ExportedImage> {
+    await this.ready;
+    if (this.container == null)
+      throw new Error('The WebGL2 worker requires a resolved export view');
+    return this.exportFromView(
+      resolveExportView(
+        opts,
+        this.container.clientWidth,
+        this.container.clientHeight,
+        () => this.host.bounds?.() ?? this.store.boundingBox(),
+        this.host.viewport,
+      ),
+    );
+  }
+
+  /** Queue an already resolved figure for the next coherent frame. */
+  async exportFromView(view: ExportView): Promise<ExportedImage> {
+    await this.ready;
+    const viewState = {
+      zoomDpr: view.zoom,
+      panX: view.panX,
+      panY: view.panY,
+      vw: view.wPx,
+      vh: view.hPx,
+    };
+    if (this.store.images.liveCount() > 0 && !this.degraded.has('images')) {
+      const waitForImages = async () => {
+        if (!this.store.images.busy()) return;
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            this.store.images.whenSettled(),
+            new Promise<void>((resolve) => {
+              timeout = setTimeout(resolve, 2000);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timeout);
+        }
+      };
+      await waitForImages();
+      promoteVectorImages(this.host, viewState, false);
+      await waitForImages();
+    }
+    if (
+      this.destroyed ||
+      this.mirror == null ||
+      this.gl.isContextLost() ||
+      this.degraded.has('frames')
+    )
+      throw new Error('Cannot export an image: the renderer is unavailable');
+    this.withFeature('labels', () => {
+      this.labelLayer?.maybePromote(view.zoom);
+    });
+    return new Promise((resolve, reject) => {
+      this.pendingExports.push({ view, resolve, reject });
+      this.schedule();
+    });
+  }
+
+  private submitExports(mirror: TextureMirror): void {
+    this.syncStore(mirror);
+    const authored = this.prepareScene(mirror);
+    const jobs = this.pendingExports;
+    this.pendingExports = [];
+    for (const job of jobs) {
+      try {
+        this.exportTarget ??= new GlExportTarget(this.gl);
+        const { records, labelLayer } = this;
+        const figure = exportDeclutterGate(this, job.view);
+        if (figure != null) records?.syncLabelGate(figure);
+        const bg = job.view.bg;
+        const a = bg?.[3] ?? 0;
+        const under =
+          bg == null
+            ? ([0, 0, 0, 0] as const)
+            : ([
+                (bg[0] / 255) * a,
+                (bg[1] / 255) * a,
+                (bg[2] / 255) * a,
+                a,
+              ] as const);
+        try {
+          const copy = this.exportTarget.submit(job.view, (tile) => {
+            this.clearTarget(tile, under);
+            this.drawTiers(mirror, authored, tile, 1, under);
+          });
+          this.exportCopies.set(copy, job);
+        } finally {
+          if (figure != null && labelLayer != null)
+            records?.syncLabelGate(labelLayer.declutter.gate);
+        }
+      } catch (error) {
+        if (error instanceof GlAllocationError)
+          this.host.emitGpuError(error.info);
+        job.reject(error as Error);
+      }
+    }
+  }
+
+  private collectExports(): void {
+    for (const [copy, job] of this.exportCopies) {
+      try {
+        const image = copy.collect();
+        if (image == null) continue;
+        job.resolve(image);
+      } catch (error) {
+        job.reject(error as Error);
+      }
+      this.exportCopies.delete(copy);
+      copy.destroy();
+    }
   }
 
   /** Read the backend and its counters. */
@@ -732,7 +992,7 @@ export class WebGL2Renderer implements RendererLike {
       labelShapeHits: this.labelLayer?.memoHits ?? 0,
       labelShapeMisses: this.labelLayer?.memoMisses ?? 0,
       glyphAtlasTier: this.labelLayer?.atlas.tier ?? 1,
-      gpu: emptyGpuStats(),
+      gpu: this.ledger?.snapshot() ?? emptyGpuStats(),
     };
   }
 
@@ -767,6 +1027,7 @@ export class WebGL2Renderer implements RendererLike {
     this.lowRes = null;
     this.upscaler?.destroy();
     this.upscaler = null;
+    this.releaseExports();
     if (this.scaleSettleTimer != null) clearTimeout(this.scaleSettleTimer);
     this.scaleSettleTimer = null;
     this.records?.destroy();
@@ -779,9 +1040,25 @@ export class WebGL2Renderer implements RendererLike {
     this.labels = null;
     this.labelLayer?.destroy();
     this.labelLayer = null;
+    this.ledger?.close();
     if (this.rasterPromotionTimer != null)
       clearTimeout(this.rasterPromotionTimer);
     this.rasterPromotionTimer = null;
+  }
+
+  private releaseExports(): void {
+    const exportError = new Error(
+      'WebGL2 renderer became unavailable before export completed',
+    );
+    for (const job of this.pendingExports) job.reject(exportError);
+    this.pendingExports.length = 0;
+    for (const [copy, job] of this.exportCopies) {
+      copy.destroy();
+      job.reject(exportError);
+    }
+    this.exportCopies.clear();
+    this.exportTarget?.destroy();
+    this.exportTarget = null;
   }
 
   /** Release browser listeners and renderer resources. */
@@ -798,7 +1075,7 @@ export class WebGL2Renderer implements RendererLike {
     this.offViewport();
     this.observer?.disconnect();
     if (this.onFontsLoadingDone != null) {
-      this.container.ownerDocument.fonts.removeEventListener(
+      this.container?.ownerDocument.fonts.removeEventListener(
         'loadingdone',
         this.onFontsLoadingDone,
       );
@@ -807,6 +1084,6 @@ export class WebGL2Renderer implements RendererLike {
     this.dprQuery?.removeEventListener('change', this.onDprChange);
     this.canvas.removeEventListener('webglcontextlost', this.onLost);
     this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
-    this.canvas.remove();
+    if (this.container != null) (this.canvas as HTMLCanvasElement).remove();
   }
 }

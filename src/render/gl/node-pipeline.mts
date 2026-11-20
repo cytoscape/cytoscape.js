@@ -1,3 +1,4 @@
+import { dropGlBuffer, uploadGlBuffer } from './ledger.mjs';
 import type { FrameView } from './frame-view.mjs';
 import { COL, GROUP_NODES } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
@@ -69,8 +70,8 @@ export class NodePipeline {
     const parents = gl.createBuffer();
     if (vao == null || quad == null || parents == null) {
       gl.deleteVertexArray(vao);
-      gl.deleteBuffer(quad);
-      gl.deleteBuffer(parents);
+      dropGlBuffer(gl, quad);
+      dropGlBuffer(gl, parents);
       throw new Error('WebGL2 could not allocate node draw bindings');
     }
 
@@ -78,12 +79,21 @@ export class NodePipeline {
     this.quad = quad;
     this.parents = parents;
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quad);
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      new Uint16Array([0, 1, 2, 2, 1, 3]),
-      gl.STATIC_DRAW,
-    );
+    try {
+      uploadGlBuffer(
+        gl,
+        quad,
+        gl.ELEMENT_ARRAY_BUFFER,
+        new Uint16Array([0, 1, 2, 2, 1, 3]),
+        gl.STATIC_DRAW,
+        'cy-gpu:node-quad',
+      );
+    } catch (error) {
+      gl.deleteVertexArray(vao);
+      dropGlBuffer(gl, quad);
+      dropGlBuffer(gl, parents);
+      throw error;
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, parents);
     gl.vertexAttribIPointer(0, 1, gl.UNSIGNED_INT, 0, 0);
     gl.vertexAttribDivisor(0, 1);
@@ -108,6 +118,10 @@ export class NodePipeline {
     gl.uniform2f(loc('panPx'), frame.panX, frame.panY);
     gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
     gl.uniform1i(loc('emphasisPass'), frame.emphasisPass);
+    gl.uniform1i(
+      loc('hasGradients'),
+      Number(mirror.hasGradients(COL.NODE_GRADIENT)),
+    );
     gl.uniform1f(loc('hidePx'), frame.hidePx);
     gl.uniform1f(loc('nodeLodPx'), frame.nodeLodPx);
     gl.uniform1f(loc('imageMinPx'), frame.imageMinPx);
@@ -202,8 +216,14 @@ export class NodePipeline {
     const { gl } = this;
     if (order != null) {
       if (this.parentOrder !== order) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.parents);
-        gl.bufferData(gl.ARRAY_BUFFER, order, gl.DYNAMIC_DRAW);
+        uploadGlBuffer(
+          gl,
+          this.parents,
+          gl.ARRAY_BUFFER,
+          order,
+          gl.DYNAMIC_DRAW,
+          'cy-gpu:parent-order',
+        );
         this.parentOrder = order;
       }
       gl.enableVertexAttribArray(0);
@@ -317,8 +337,8 @@ export class NodePipeline {
   destroy(): void {
     const { gl } = this;
     gl.deleteVertexArray(this.vao);
-    gl.deleteBuffer(this.quad);
-    gl.deleteBuffer(this.parents);
+    dropGlBuffer(gl, this.quad);
+    dropGlBuffer(gl, this.parents);
     for (const program of [
       this.body,
       this.depth,

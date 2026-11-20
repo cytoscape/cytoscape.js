@@ -44,10 +44,7 @@ const attachRenderer = (
   const opts = { pixelRatio: options.pixelRatio, ...options.renderer };
   const backend = opts.backend ?? 'auto';
   const host = coreRenderHost(cy, () => createBrowserImageDecoder());
-  const worker =
-    opts.worker === true && backend !== 'webgl2'
-      ? new WorkerRenderer(cy, container, opts)
-      : null;
+  const worker = opts.worker === true;
   const mountAttempt = new AbortController();
   cy._rendererMount = mountAttempt;
   const active = (): boolean => !mountAttempt.signal.aborted && !cy._destroyed;
@@ -61,14 +58,7 @@ const attachRenderer = (
     let chosen = backend;
     let gpuFailure: unknown;
 
-    if (opts.worker === true) {
-      // The worker negotiates in its own realm. Its WebGL2 port is a
-      // separate stage; a worker request always stays in the worker.
-      if (chosen === 'webgl2') {
-        throw new Error('The WebGL2 renderer currently needs the main thread');
-      }
-      chosen = 'webgpu';
-    } else if (chosen === 'auto') {
+    if (!worker && chosen === 'auto') {
       try {
         await requireHardwareGpu();
         chosen = 'webgpu';
@@ -80,11 +70,7 @@ const attachRenderer = (
 
     if (!active()) return;
 
-    if (
-      chosen === 'webgpu' &&
-      worker == null &&
-      globalThis.navigator?.gpu == null
-    ) {
+    if (chosen === 'webgpu' && !worker && globalThis.navigator?.gpu == null) {
       throw new Error(
         'WebGPU is required to render but is unavailable in this browser; ' +
           'omit the container option to run headless',
@@ -93,10 +79,11 @@ const attachRenderer = (
 
     let renderer: Renderer | WorkerRenderer | WebGL2Renderer | null = null;
     try {
-      renderer =
-        chosen === 'webgl2'
+      renderer = worker
+        ? new WorkerRenderer(cy, container, opts)
+        : chosen === 'webgl2'
           ? new WebGL2Renderer({ ...host, gpuMappers: null }, container, opts)
-          : (worker ?? new Renderer(host, container, opts));
+          : new Renderer(host, container, opts);
       renderer.onDeviceLost = (message: string, restored?: Promise<void>) =>
         cy._handleDeviceLost(message, restored);
       cy._renderer = renderer;
@@ -110,7 +97,7 @@ const attachRenderer = (
         cy._renderer = null;
         cy._gpuFit = null;
       }
-      if (backend === 'auto' && chosen === 'webgl2') {
+      if (!worker && backend === 'auto' && chosen === 'webgl2') {
         const unavailable = new Error(
           `Neither WebGPU nor WebGL2 could render (${String(gpuFailure)}; ${String(error)})`,
         );

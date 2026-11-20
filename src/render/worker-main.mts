@@ -1,4 +1,6 @@
 import { Renderer } from './renderer.mjs';
+import { WebGL2Renderer } from './gl/renderer.mjs';
+import { requireHardwareGpu } from '../gpu-context.mjs';
 import { RemoteModelView } from './remote-view.mjs';
 import type {
   MainMessage,
@@ -44,7 +46,8 @@ interface WorkerScope {
 export function runRenderWorker(
   scope: WorkerScope = globalThis as unknown as WorkerScope,
 ): void {
-  let engine: Renderer | null = null;
+  let engine: Renderer | WebGL2Renderer | null = null;
+  let mounting: MainMessage[] | null = null;
   let view: RemoteModelView | null = null;
   // the force run open here (129.2), its id and the state poll that
   // posts `forcestate` when converged / idle flip
@@ -147,108 +150,152 @@ export function runRenderWorker(
       post({ kind: 'raster', request: { id, blob, targetPx, sdf } });
     });
 
-  scope.onmessage = (e: MessageEvent) => {
-    const msg = e.data as MainMessage;
+  const initialize = async (
+    msg: MainMessage & { kind: 'init' },
+  ): Promise<void> => {
+    view = new RemoteModelView((dims) => {
+      post({ kind: 'labeldims', dims });
+    });
+    arrows = msg.batch.arrows;
+    viewport.panX = msg.batch.viewport.panX;
+    viewport.panY = msg.batch.viewport.panY;
+    viewport.zoom = msg.batch.viewport.zoom;
+    view.applyBatch(msg.batch);
+
+    const host: RenderHost = {
+      store: view,
+      annotationViews: () => view!.annotations,
+      viewport: {
+        pan: () => ({ x: viewport.panX, y: viewport.panY }),
+        zoom: () => viewport.zoom,
+      },
+      animations: {
+        // the animation manager keeps its own main-side clock; a
+        // position tween reaches this side's runtime through the
+        // tween messages (round 144), and a registered batch keeps
+        // the frame loop running until the main side releases it
+        tick: () => {},
+        active: () => tweens?.active() ?? false,
+        attachDriver: (sink) => {
+          tweens = sink as GpuTweenRuntime;
+
+          for (const pending of pendingTweens.values()) {
+            registerTween(tweens, pending);
+          }
+
+          pendingTweens.clear();
+        },
+        detachDriver: () => {
+          tweens = null;
+        },
+      },
+      arrowEnds: () => arrows.ends,
+      midArrowEnds: () => arrows.mid,
+      onViewportChange: (cb) => {
+        viewportCbs.push(cb);
+
+        return () => {
+          const i = viewportCbs.indexOf(cb);
+
+          if (i >= 0) {
+            viewportCbs.splice(i, 1);
+          }
+        };
+      },
+      emitRender: () => {
+        post({
+          kind: 'frame',
+          stats: engine!.stats(),
+        });
+      },
+      // never fires here: the dpr listener arms only on a container
+      // mount, and a worker has no matchMedia — the main thread
+      // re-resolves the ratio and emits on the core itself (91.2)
+      emitResize: () => {},
+      emitError: (message) => post({ kind: 'error', message }),
+      emitGpuError: (info) => post({ kind: 'gpuerror', info }),
+      reportDeviceFit: (fit) => post({ kind: 'devicefit', fit }),
+      gpuMappers: null,
+      // round 141: raster sources fetch and decode here, off the
+      // main thread; vectors raster main-side (rasterViaMain)
+      createImageDecoder: () =>
+        createBrowserImageDecoder(undefined, rasterViaMain),
+    };
+
+    let backend = msg.opts.backend ?? 'auto';
+    let gpuFailure: unknown;
+    if (backend === 'auto') {
+      try {
+        await requireHardwareGpu();
+        backend = 'webgpu';
+      } catch (error) {
+        gpuFailure = error;
+        backend = 'webgl2';
+      }
+    }
+    const target = {
+      canvas: msg.canvas,
+      width: msg.width,
+      height: msg.height,
+      dpr: msg.dpr,
+    };
+    try {
+      engine =
+        backend === 'webgl2'
+          ? new WebGL2Renderer(host, target, msg.opts)
+          : new Renderer(host, target, msg.opts);
+    } catch (error) {
+      if (gpuFailure != null) {
+        const unavailable = new Error(
+          `Neither WebGPU nor WebGL2 could render (${String(gpuFailure)}; ${String(error)})`,
+        );
+        throw Object.assign(unavailable, { cause: error });
+      }
+      throw error;
+    }
+    engine.onDeviceLost = (message: string, restored?: Promise<void>) => {
+      void restored?.catch(() => {});
+      post({ kind: 'devicelost', message });
+    };
+
+    // the app's label fonts (round 141): registered from their bytes
+    // in this worker's FontFaceSet, the labels re-rastering as each
+    // face the atlas names lands
+    if (msg.fonts.length > 0) {
+      void registerWorkerFonts(
+        msg.fonts,
+        (face) => engine?.fontFacesLanded([face]),
+        (message) => post({ kind: 'error', message }),
+      ).then(({ loaded, failed }) => post({ kind: 'fonts', loaded, failed }));
+    }
+    void engine.ready.then(
+      () => post({ kind: 'ready', backend }),
+      (err: Error) => post({ kind: 'initerror', message: err.message }),
+    );
+  };
+
+  const handle = (msg: MainMessage): void => {
+    if (mounting != null) {
+      mounting.push(msg);
+      return;
+    }
 
     switch (msg.kind) {
       case 'init': {
-        view = new RemoteModelView((dims) => {
-          post({ kind: 'labeldims', dims });
-        });
-        arrows = msg.batch.arrows;
-        viewport.panX = msg.batch.viewport.panX;
-        viewport.panY = msg.batch.viewport.panY;
-        viewport.zoom = msg.batch.viewport.zoom;
-        view.applyBatch(msg.batch);
-
-        const host: RenderHost = {
-          store: view,
-          annotationViews: () => view!.annotations,
-          viewport: {
-            pan: () => ({ x: viewport.panX, y: viewport.panY }),
-            zoom: () => viewport.zoom,
+        mounting = [];
+        void initialize(msg).then(
+          () => {
+            const backlog = mounting!;
+            mounting = null;
+            for (const queued of backlog) handle(queued);
           },
-          animations: {
-            // the animation manager keeps its own main-side clock; a
-            // position tween reaches this side's runtime through the
-            // tween messages (round 144), and a registered batch keeps
-            // the frame loop running until the main side releases it
-            tick: () => {},
-            active: () => tweens?.active() ?? false,
-            attachDriver: (sink) => {
-              tweens = sink as GpuTweenRuntime;
-
-              for (const pending of pendingTweens.values()) {
-                registerTween(tweens, pending);
-              }
-
-              pendingTweens.clear();
-            },
-            detachDriver: () => {
-              tweens = null;
-            },
-          },
-          arrowEnds: () => arrows.ends,
-          midArrowEnds: () => arrows.mid,
-          onViewportChange: (cb) => {
-            viewportCbs.push(cb);
-
-            return () => {
-              const i = viewportCbs.indexOf(cb);
-
-              if (i >= 0) {
-                viewportCbs.splice(i, 1);
-              }
-            };
-          },
-          emitRender: () => {
+          (error: unknown) => {
+            mounting = null;
             post({
-              kind: 'frame',
-              stats: (engine as Renderer).stats(),
+              kind: 'initerror',
+              message: error instanceof Error ? error.message : String(error),
             });
           },
-          // never fires here: the dpr listener arms only on a container
-          // mount, and a worker has no matchMedia — the main thread
-          // re-resolves the ratio and emits on the core itself (91.2)
-          emitResize: () => {},
-          emitError: (message) => post({ kind: 'error', message }),
-          emitGpuError: (info) => post({ kind: 'gpuerror', info }),
-          reportDeviceFit: (fit) => post({ kind: 'devicefit', fit }),
-          gpuMappers: null,
-          // round 141: raster sources fetch and decode here, off the
-          // main thread; vectors raster main-side (rasterViaMain)
-          createImageDecoder: () =>
-            createBrowserImageDecoder(undefined, rasterViaMain),
-        };
-
-        engine = new Renderer(
-          host,
-          {
-            canvas: msg.canvas,
-            width: msg.width,
-            height: msg.height,
-            dpr: msg.dpr,
-          },
-          msg.opts,
-        );
-        engine.onDeviceLost = (message) =>
-          post({ kind: 'devicelost', message });
-
-        // the app's label fonts (round 141): registered from their bytes
-        // in this worker's FontFaceSet, the labels re-rastering as each
-        // face the atlas names lands
-        if (msg.fonts.length > 0) {
-          void registerWorkerFonts(
-            msg.fonts,
-            (face) => engine?.fontFacesLanded([face]),
-            (message) => post({ kind: 'error', message }),
-          ).then(({ loaded, failed }) =>
-            post({ kind: 'fonts', loaded, failed }),
-          );
-        }
-        engine.ready.then(
-          () => post({ kind: 'ready' }),
-          (err: Error) => post({ kind: 'initerror', message: err.message }),
         );
         break;
       }
@@ -380,9 +427,9 @@ export function runRenderWorker(
           infinite: w.infinite,
         };
         const runtime =
-          engine == null
-            ? null
-            : engine.startForce(inputs, msg.stepsPerFrame, msg.present);
+          engine instanceof Renderer
+            ? engine.startForce(inputs, msg.stepsPerFrame, msg.present)
+            : null;
 
         if (runtime == null) {
           post({
@@ -426,7 +473,7 @@ export function runRenderWorker(
       }
 
       case 'forcewake': {
-        engine?.wakeForce();
+        if (engine instanceof Renderer) engine.wakeForce();
         break;
       }
 
@@ -456,7 +503,7 @@ export function runRenderWorker(
       case 'forcefinish': {
         if (force != null && force.id === msg.id) {
           closeForce();
-          engine?.finishForce();
+          if (engine instanceof Renderer) engine.finishForce();
         }
         break;
       }
@@ -530,4 +577,5 @@ export function runRenderWorker(
       }
     }
   };
+  scope.onmessage = (event) => handle(event.data as MainMessage);
 }

@@ -31,7 +31,9 @@ import { destroyCounts } from './counts.mjs';
  * @param device — the renderer's device
  * @returns the fit
  */
-export function deviceFit(device: { limits: DeviceLimits }): DeviceFit {
+export function deviceFit(device: {
+  limits: DeviceLimits;
+}): DeviceFit<DeviceLimits> {
   return {
     limits: readLimits(device),
     nodes: essentialWidest(GROUP_NODES),
@@ -49,7 +51,7 @@ export function deviceFit(device: { limits: DeviceLimits }): DeviceFit {
  * @throws GpuUnfitError when either group already outgrows the device
  *   (`cy.ready` rejects with it)
  */
-export function preflight(rd: Renderer, fit: DeviceFit): void {
+export function preflight(rd: Pick<Renderer, 'store'>, fit: DeviceFit): void {
   for (const group of [GROUP_NODES, GROUP_EDGES] as GroupName[]) {
     const reason = groupUnfit(
       group,

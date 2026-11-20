@@ -34,6 +34,7 @@ the second half of the samples: flat means every one of them equal.
  * @param {number} o.edges — the fixed edge count
  * @param {number} o.churn — nodes removed and re-added per cycle
  * @param {number} [o.leakBytes] — the control: bytes leaked per cycle
+ * @param {string} [o.backend] — explicit device lane for a browser run
  * @param {number} [o.seed] — the churn's PRNG seed
  * @returns {Promise<{ ms: number, samples: object[] }>}
  */
@@ -68,7 +69,11 @@ export async function soakInPage(o) {
     // at whatever scale the load drives — real allocations, bounded, and
     // timing-dependent (SwiftShader under parallel workers moved them
     // mid-run) — so the soak pins the scale and the ledger is exact
-    renderer: { renderScaleMin: 1, renderScaleMax: 1 },
+    renderer: {
+      backend: o.backend ?? 'webgpu',
+      renderScaleMin: 1,
+      renderScaleMax: 1,
+    },
     style: {
       nodes: {
         label: { data: 'label' },
@@ -88,7 +93,9 @@ export async function soakInPage(o) {
   const samples = [];
   let next = N;
   const sample = async (cycle) => {
-    await cy.renderer().device.queue.onSubmittedWorkDone();
+    const renderer = cy.renderer();
+    if (renderer.gl != null) renderer.gl.finish();
+    else await renderer.device.queue.onSubmittedWorkDone();
     await frame();
     await frame();
 
@@ -166,11 +173,23 @@ export async function soakInPage(o) {
 
     if (o.leakBytes > 0) {
       // the control: allocated on the renderer's device, never destroyed
-      cy.renderer().device.createBuffer({
-        label: 'soak-leak',
-        size: o.leakBytes,
-        usage: 0x0008, // COPY_DST
-      });
+      const renderer = cy.renderer();
+      if (renderer.gl != null) {
+        const { gl, ledger } = renderer;
+        ledger.uploadBuffer(
+          gl.createBuffer(),
+          gl.ARRAY_BUFFER,
+          o.leakBytes,
+          gl.STATIC_DRAW,
+          'soak-leak',
+        );
+      } else {
+        renderer.device.createBuffer({
+          label: 'soak-leak',
+          size: o.leakBytes,
+          usage: 0x0008, // COPY_DST
+        });
+      }
     }
 
     await frame();

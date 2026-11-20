@@ -1,3 +1,10 @@
+import {
+  checkGlAllocation,
+  dropGlBuffer,
+  dropGlDepth,
+  dropGlTexture,
+  uploadGlBuffer,
+} from './ledger.mjs';
 import { PICK_TILE } from '../picking.mjs';
 
 type Point = { x: number; y: number; pad: number };
@@ -48,6 +55,13 @@ export class GlPicking {
         throw new Error('WebGL2 could not allocate the pick tile');
       gl.bindTexture(gl.TEXTURE_2D, this.texture);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32UI, PICK_TILE, PICK_TILE);
+      checkGlAllocation(
+        gl,
+        this.texture,
+        'textures',
+        'cy-gpu:pick-tile',
+        TILE_AREA * 4,
+      );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
@@ -56,6 +70,13 @@ export class GlPicking {
         gl.DEPTH_COMPONENT32F,
         PICK_TILE,
         PICK_TILE,
+      );
+      checkGlAllocation(
+        gl,
+        this.depth,
+        'textures',
+        'cy-gpu:pick-depth',
+        TILE_AREA * 4,
       );
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
       gl.framebufferTexture2D(
@@ -78,8 +99,14 @@ export class GlPicking {
         if (buffer == null)
           throw new Error('WebGL2 could not allocate pick staging');
         this.free.push(buffer);
-        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
-        gl.bufferData(gl.PIXEL_PACK_BUFFER, TILE_AREA * 4, gl.STREAM_READ);
+        uploadGlBuffer(
+          gl,
+          buffer,
+          gl.PIXEL_PACK_BUFFER,
+          TILE_AREA * 4,
+          gl.STREAM_READ,
+          'cy-gpu:pick-staging',
+        );
       }
     } catch (error) {
       this.destroy();
@@ -208,13 +235,13 @@ export class GlPicking {
     for (const f of this.flights) {
       for (const resolve of f.request.resolvers) resolve(null);
       gl.deleteSync(f.fence);
-      gl.deleteBuffer(f.buffer);
+      dropGlBuffer(gl, f.buffer);
     }
     for (const resolve of this.request?.resolvers ?? []) resolve(null);
-    for (const buffer of this.free) gl.deleteBuffer(buffer);
+    for (const buffer of this.free) dropGlBuffer(gl, buffer);
     gl.deleteFramebuffer(this.framebuffer);
-    gl.deleteTexture(this.texture);
-    gl.deleteRenderbuffer(this.depth);
+    dropGlTexture(gl, this.texture);
+    dropGlDepth(gl, this.depth);
     this.flights.length = 0;
     this.free.length = 0;
     this.request = null;

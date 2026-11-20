@@ -417,6 +417,7 @@ export class WorkerRenderer implements ForceHostLike {
     () => {};
   /** the worker acknowledged its device (the `ready` message) */
   private isReady = false;
+  private remoteTweens = false;
   /** the force run open in the worker (129.2), or null */
   private forceRun: RemoteForceRuntime | null = null;
 
@@ -458,7 +459,7 @@ export class WorkerRenderer implements ForceHostLike {
       ? globalThis.devicePixelRatio || 1
       : (opts.pixelRatio as number);
     this.lastStats = {
-      backend: 'webgpu',
+      backend: opts.backend === 'webgl2' ? 'webgl2' : 'webgpu',
       frames: 0,
       cpuFrameMs: 0,
       gpuFrameMs: 0,
@@ -559,10 +560,7 @@ export class WorkerRenderer implements ForceHostLike {
     this.offInvalidate = cy._store.onInvalidate(() => this.scheduleBatch());
     // position tweens evaluate on the worker's device (round 144); the
     // manager keeps its own clock (drives: false)
-    cy._animations.attachDriver(
-      new RemoteTweenSink((msg, transfer) => this.post(msg, transfer)),
-      false,
-    );
+    if (opts.backend === 'webgpu') this.attachTweenDriver();
     this.onViewport = () => {
       const pan = cy._viewport.pan();
 
@@ -581,6 +579,15 @@ export class WorkerRenderer implements ForceHostLike {
         : null;
     this.resizeObserver?.observe(container);
     this.armDprListener();
+  }
+
+  private attachTweenDriver(): void {
+    if (this.remoteTweens || this.destroyed) return;
+    this.remoteTweens = true;
+    this.cy._animations.attachDriver(
+      new RemoteTweenSink((msg, transfer) => this.post(msg, transfer)),
+      false,
+    );
   }
 
   /**
@@ -699,7 +706,12 @@ export class WorkerRenderer implements ForceHostLike {
     stepsPerFrame: number,
     present: boolean = true,
   ): ForceRuntimeLike | null {
-    if (this.destroyed || !this.isReady || this.forceRun != null) {
+    if (
+      this.destroyed ||
+      !this.isReady ||
+      this.forceRun != null ||
+      this.lastStats.backend === 'webgl2'
+    ) {
       return null;
     }
 
@@ -944,7 +956,7 @@ export class WorkerRenderer implements ForceHostLike {
     this.offInvalidate();
     this.cy._store.images.setJournal(false);
     this.cy.off('viewport', this.onViewport);
-    this.cy._animations.detachDriver();
+    if (this.remoteTweens) this.cy._animations.detachDriver();
 
     for (const resolve of this.pendingPicks.values()) {
       resolve(null);
@@ -1072,6 +1084,8 @@ export class WorkerRenderer implements ForceHostLike {
   ): void {
     switch (msg.kind) {
       case 'ready': {
+        this.lastStats = { ...this.lastStats, backend: msg.backend };
+        if (msg.backend === 'webgpu') this.attachTweenDriver();
         this.isReady = true;
         readyResolve();
         break;

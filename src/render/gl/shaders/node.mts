@@ -98,6 +98,7 @@ uniform usampler2D borderColors;
 uniform sampler2D borderWidths;
 uniform sampler2D opacities;
 uniform usampler2D gradients;
+uniform bool hasGradients;
 uniform usampler2D borderGeometry;
 uniform float zoomDpr;
 uniform float nodeLodPx;
@@ -155,7 +156,7 @@ void main() {
   vec4 color = unpackColor(texelFetch(fillColors, at, 0).x);
 
   if (!plain) {
-    uvec4 first = texelFetch(gradients, address(instanceSlot * 2u), 0);
+    uvec4 first = hasGradients ? texelFetch(gradients, address(instanceSlot * 2u), 0) : uvec4(0u);
     uint kind = first.x & 3u;
     if (kind != 0u) {
       float t;
@@ -265,7 +266,7 @@ void main() {
   float bw = texelFetch(borderWidths, at, 0).x * zoomDpr;
   uvec4 geom = texelFetch(borderGeometry, at, 0);
   uint style = (geom.y >> ${BORDER_STYLE_SHIFT}u) & ${STROKE_STYLE_MASK}u;
-  uint gradient = texelFetch(gradients, address(instanceSlot * 2u), 0).x;
+  uint gradient = hasGradients ? texelFetch(gradients, address(instanceSlot * 2u), 0).x : 0u;
 
   if (texelFetch(opacities, at, 0).x * alphaComp < 1.0 ||
       (fill >> 24u) < 255u ||

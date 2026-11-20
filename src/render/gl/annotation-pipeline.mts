@@ -24,7 +24,13 @@ export class GlAnnotationPipeline {
     private readonly gl: WebGL2RenderingContext,
     private readonly layout: TextureLayout,
   ) {
-    this.storage = new DataTexture(gl, layout, 4, false, 'annotation records');
+    this.storage = new DataTexture(
+      gl,
+      layout,
+      4,
+      false,
+      'cy-gpu:annotation-instances',
+    );
   }
 
   /** Refresh the GPU stream when authoring, attachments or caption metrics change. */
@@ -45,6 +51,7 @@ export class GlAnnotationPipeline {
     images: GlImageArrays,
     records: RecordTextures,
     mirror: TextureMirror,
+    imagePaint: boolean,
   ): void {
     const visible = this.records.visible(layer, frame);
     if (visible.length === 0) return;
@@ -62,6 +69,7 @@ export class GlAnnotationPipeline {
     gl.uniform2f(loc('viewportPx'), frame[0], frame[1]);
     gl.uniform2f(loc('panPx'), frame[2], frame[3]);
     gl.uniform1f(loc('zoomDpr'), frame[4]);
+    gl.uniform1i(loc('imagePaint'), Number(imagePaint));
     const textures = [
       ['annotationRecords', gl.TEXTURE_2D, this.storage.texture],
       ['glyphAtlas', gl.TEXTURE_2D, atlas.texture],

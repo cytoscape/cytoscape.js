@@ -269,6 +269,30 @@ export function applyExportGate(
   rd: Renderer,
   view: ExportView,
 ): (() => void) | null {
+  const figure = exportDeclutterGate(rd, view);
+  if (figure == null) return null;
+  const device = rd.device as GPUDevice;
+  const gate = labelGate(rd);
+  const n = Math.min(gate.cap, figure.length);
+  device.queue.writeBuffer(gate.buffer, 0, figure.buffer, 0, n * 4);
+
+  return () => {
+    const screen = rd.labelLayer!.declutter.gate;
+    device.queue.writeBuffer(
+      gate.buffer,
+      0,
+      screen.buffer,
+      screen.byteOffset,
+      Math.min(gate.cap, screen.length) * 4,
+    );
+  };
+}
+
+/** Compute an export's detached label gate without altering the screen grid. */
+export function exportDeclutterGate(
+  rd: DeclutterHost,
+  view: ExportView,
+): Float32Array | null {
   const layer = rd.labelLayer;
 
   if (
@@ -279,9 +303,7 @@ export function applyExportGate(
     return null; // under `none` the gate is view-independent
   }
 
-  const device = rd.device as GPUDevice;
-  const gate = labelGate(rd);
-  const figure = layer.declutter.runDetached(
+  return layer.declutter.runDetached(
     LABEL_DECLUTTER_CULL,
     {
       zoom: rd.host.viewport.zoom(),
@@ -295,19 +317,4 @@ export function applyExportGate(
     rd.store.column(COL.NODE_POSITION) as Float32Array,
     rd.store.column(COL.NODE_FLAGS) as Uint32Array,
   );
-  const n = Math.min(gate.cap, figure.length);
-
-  device.queue.writeBuffer(gate.buffer, 0, figure.buffer, 0, n * 4);
-
-  return () => {
-    const screen = layer.declutter.gate;
-
-    device.queue.writeBuffer(
-      gate.buffer,
-      0,
-      screen.buffer,
-      screen.byteOffset,
-      Math.min(gate.cap, screen.length) * 4,
-    );
-  };
 }

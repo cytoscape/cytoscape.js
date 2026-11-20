@@ -185,7 +185,7 @@ describe('gpu/core: introspection, data, scratch, renderer, aliases', function (
       }
     });
 
-    it('explicit WebGL2 worker mounting rejects ready', async function () {
+    it('an explicit WebGL2 worker needs browser worker and canvas support', async function () {
       const graph = cytoscape({
         container: {},
         renderer: { backend: 'webgl2', worker: true },
@@ -193,7 +193,7 @@ describe('gpu/core: introspection, data, scratch, renderer, aliases', function (
       try {
         await assert.rejects(
           graph.ready,
-          /WebGL2 renderer currently needs the main thread/,
+          /renderer.worker requires Worker and OffscreenCanvas support/,
         );
       } finally {
         graph.destroy();

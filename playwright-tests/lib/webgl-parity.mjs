@@ -11,6 +11,42 @@ export const WEBGL_PARITY = Object.freeze({
   maxDiffRatio: 0.001,
 });
 
+/** Probe GL on a transferred canvas inside a real worker. */
+export async function workerWebgl2Reach(page) {
+  return page.evaluate(async () => {
+    if (
+      typeof Worker === 'undefined' ||
+      !HTMLCanvasElement.prototype.transferControlToOffscreen
+    )
+      return false;
+    const source = URL.createObjectURL(
+      new Blob(
+        [
+          `onmessage = ({data}) => {
+      const gl = data.getContext('webgl2');
+      postMessage(gl != null && String(gl.getParameter(gl.VERSION)).includes('WebGL 2'));
+    }`,
+        ],
+        { type: 'text/javascript' },
+      ),
+    );
+    const worker = new Worker(source);
+    const canvas = document
+      .createElement('canvas')
+      .transferControlToOffscreen();
+    try {
+      return await new Promise((resolve) => {
+        worker.onmessage = (event) => resolve(event.data);
+        worker.onerror = () => resolve(false);
+        worker.postMessage(canvas, [canvas]);
+      });
+    } finally {
+      worker.terminate();
+      URL.revokeObjectURL(source);
+    }
+  });
+}
+
 /** Compare encoded captures and attach both inputs plus the counted diff. */
 export async function compareBackends(
   webgl2Png,

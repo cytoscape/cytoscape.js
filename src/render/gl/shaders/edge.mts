@@ -108,6 +108,7 @@ uniform usampler2D lineStyles;
 uniform sampler2D dashPatterns;
 uniform sampler2D dashMetas;
 uniform usampler2D edgeGradients;
+uniform bool hasGradients;
 uniform float zoomDpr;
 uniform float edgeDim;
 
@@ -141,7 +142,7 @@ void main() {
     alpha = color.a * strokeCoverage(halfWidth, length(vec2(past, across)));
   } else {
     color = unpackColor(texelFetch(lineColors, at, 0).x);
-    uvec4 first = texelFetch(edgeGradients, address(slot * 2u), 0);
+    uvec4 first = hasGradients ? texelFetch(edgeGradients, address(slot * 2u), 0) : uvec4(0u);
     uint kind = first.x & 3u;
     if (kind != 0u) {
       float t = along / max(total, 1e-4);

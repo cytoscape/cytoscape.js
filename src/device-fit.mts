@@ -34,6 +34,13 @@ export interface DeviceLimits {
   maxComputeWorkgroupsPerDimension: number;
 }
 
+/** Texture storage and signed offset/count reach used by native WebGL2 draws. */
+export interface WebGL2Limits {
+  maxTextureTexels: number;
+  maxBufferSize: number;
+  maxDrawSlots: number;
+}
+
 /** A group's widest GPU column: the one that reaches a limit first. */
 export interface WidestColumn {
   /** the column id (e.g. `'edge.curveParams'`) */
@@ -48,8 +55,10 @@ export interface WidestColumn {
  * always the widest column the contract declares, since the 32-byte
  * gradient columns are allocated only once some element uses a gradient.
  */
-export interface DeviceFit {
-  limits: DeviceLimits;
+export interface DeviceFit<
+  Limits extends DeviceLimits | WebGL2Limits = DeviceLimits | WebGL2Limits,
+> {
+  limits: Limits;
   nodes: WidestColumn;
   edges: WidestColumn;
 }
@@ -132,8 +141,16 @@ export const groupUnfit = (
   slots: number,
   capacity: number,
   widest: WidestColumn,
-  limits: DeviceLimits,
+  limits: DeviceLimits | WebGL2Limits,
 ): string | null => {
+  if ('maxTextureTexels' in limits) {
+    const texels = capacity * Math.ceil(widest.bytes / 16);
+    if (texels > limits.maxTextureTexels)
+      return `grow the ${group} table to ${capacity} slots, and its '${widest.column}' column to a ${texels}-texel texture — past this WebGL2 context's ${limits.maxTextureTexels}-texel limit`;
+    if (capacity * 4 > limits.maxBufferSize || slots > limits.maxDrawSlots)
+      return `grow the ${group} table to ${capacity} slots — past this WebGL2 context's per-draw or buffer reach`;
+    return null;
+  }
   const bytes = capacity * widest.bytes;
   const bindable = bindableBytes(limits);
 

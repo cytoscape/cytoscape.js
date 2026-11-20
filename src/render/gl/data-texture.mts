@@ -1,3 +1,9 @@
+import {
+  checkGlAllocation,
+  dropGlTexture,
+  GlAllocationError,
+} from './ledger.mjs';
+
 /** Words share one linear address space per texture, across power-of-two rows. */
 export interface TextureLayout {
   readonly rowWidth: number;
@@ -43,7 +49,7 @@ export class DataTexture {
     readonly layout: TextureLayout,
     readonly components: 1 | 2 | 4,
     readonly isInteger: boolean,
-    private readonly label: string,
+    readonly label: string,
   ) {
     const index = Math.log2(components);
     this.internalFormat = (
@@ -73,28 +79,35 @@ export class DataTexture {
 
     if (allocate) {
       if (texels > this.layout.maxTexels) {
-        throw new RangeError(
-          `WebGL2 data texture ${this.label} needs ${texels} texels; limit is ${this.layout.maxTexels}`,
-        );
+        throw new GlAllocationError({
+          kind: 'unfit',
+          label: this.label,
+          bytes: data.byteLength,
+          message: `WebGL2 data texture ${this.label} needs ${texels} texels; limit is ${this.layout.maxTexels}`,
+        });
       }
       texture = gl.createTexture();
-      if (texture == null) {
-        throw new Error(`WebGL2 could not create data texture ${this.label}`);
-      }
       const width = Math.min(this.layout.rowWidth, Math.max(1, texels));
       const height = Math.max(1, Math.ceil(texels / width));
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, this.internalFormat, width, height);
-      const error = gl.getError();
-      if (error !== gl.NO_ERROR) {
-        gl.deleteTexture(texture);
-        throw new Error(
-          `WebGL2 could not allocate data texture ${this.label} (GL error ${error})`,
+      try {
+        if (texture != null) {
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texStorage2D(gl.TEXTURE_2D, 1, this.internalFormat, width, height);
+        }
+        checkGlAllocation(
+          gl,
+          texture,
+          'textures',
+          this.label,
+          width * height * components * 4,
         );
+      } catch (error) {
+        dropGlTexture(gl, texture);
+        throw error;
       }
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-      gl.deleteTexture(this.texture);
+      dropGlTexture(gl, this.texture);
       this.texture = texture;
       this.width = width;
       this.height = height;
@@ -165,7 +178,7 @@ export class DataTexture {
 
   /** Release the texture immediately; WebGL keeps in-flight commands safe. */
   destroy(): void {
-    this.gl.deleteTexture(this.texture);
+    dropGlTexture(this.gl, this.texture);
     this.texture = null;
     this.words = -1;
   }

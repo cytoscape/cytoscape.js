@@ -294,7 +294,7 @@ export type MainMessage =
 
 /** Worker → main messages. */
 export type WorkerMessage =
-  | { kind: 'ready' }
+  | { kind: 'ready'; backend: RendererStats['backend'] }
   | { kind: 'initerror'; message: string }
   | { kind: 'frame'; stats: RendererStats }
   | { kind: 'pickresult'; id: number; hit: number | null }

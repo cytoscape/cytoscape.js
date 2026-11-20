@@ -1,3 +1,4 @@
+import { dropGlBuffer, uploadGlBuffer } from './ledger.mjs';
 import type { FrameView } from './frame-view.mjs';
 import { COL } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
@@ -39,18 +40,26 @@ export class LabelPipeline {
     const indices = gl.createBuffer();
     if (vao == null || indices == null) {
       gl.deleteVertexArray(vao);
-      gl.deleteBuffer(indices);
+      dropGlBuffer(gl, indices);
       throw new Error('WebGL2 could not allocate label draw bindings');
     }
     this.vao = vao;
     this.indices = indices;
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      new Uint16Array([0, 1, 2, 2, 1, 3]),
-      gl.STATIC_DRAW,
-    );
+    try {
+      uploadGlBuffer(
+        gl,
+        indices,
+        gl.ELEMENT_ARRAY_BUFFER,
+        new Uint16Array([0, 1, 2, 2, 1, 3]),
+        gl.STATIC_DRAW,
+        'cy-gpu:label-quad',
+      );
+    } catch (error) {
+      gl.deleteVertexArray(vao);
+      dropGlBuffer(gl, indices);
+      throw error;
+    }
     gl.bindVertexArray(null);
   }
 
@@ -131,7 +140,7 @@ export class LabelPipeline {
   /** Release the quad geometry and any programs linked on this context. */
   destroy(): void {
     this.gl.deleteVertexArray(this.vao);
-    this.gl.deleteBuffer(this.indices);
+    dropGlBuffer(this.gl, this.indices);
     for (const program of this.programs)
       this.gl.deleteProgram(program?.handle ?? null);
   }

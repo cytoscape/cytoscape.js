@@ -1,3 +1,4 @@
+import { checkGlAllocation, dropGlTexture } from './ledger.mjs';
 import {
   IMAGE_KIND_SDF,
   IMAGE_READY,
@@ -123,23 +124,38 @@ export class GlImageArrays {
   ): WebGLTexture {
     const { gl } = this;
     const texture = gl.createTexture();
-    if (texture == null)
-      throw new Error('WebGL2 could not allocate an image array');
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
-    gl.texStorage3D(
-      gl.TEXTURE_2D_ARRAY,
-      mips,
-      icon ? gl.R8 : gl.RGBA8,
-      size,
-      size,
-      layers,
-    );
-    const error = gl.getError();
-    if (error !== gl.NO_ERROR) {
-      gl.deleteTexture(texture);
-      throw new Error(
-        `WebGL2 could not allocate ${size}px image layers (GL error ${error})`,
+    const label =
+      size === 1
+        ? icon
+          ? 'cy-gpu:icon-placeholder'
+          : 'cy-gpu:image-placeholder'
+        : icon
+          ? 'cy-gpu:image-icons'
+          : `cy-gpu:image-tier-${size}`;
+    let texels = 0;
+    for (let mip = 0; mip < mips; mip++) texels += (size >> mip) ** 2;
+    try {
+      if (texture != null) {
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+        gl.texStorage3D(
+          gl.TEXTURE_2D_ARRAY,
+          mips,
+          icon ? gl.R8 : gl.RGBA8,
+          size,
+          size,
+          layers,
+        );
+      }
+      checkGlAllocation(
+        gl,
+        texture,
+        'textures',
+        label,
+        texels * layers * (icon ? 1 : 4),
       );
+    } catch (error) {
+      dropGlTexture(gl, texture);
+      throw error;
     }
     gl.texParameteri(
       gl.TEXTURE_2D_ARRAY,
@@ -189,7 +205,7 @@ export class GlImageArrays {
           );
         }
       }
-      gl.deleteTexture(old.texture);
+      dropGlTexture(gl, old.texture);
     }
     const next = { texture, layers, mipLevels };
     this.arrays[tier] = next;
@@ -300,9 +316,9 @@ export class GlImageArrays {
   destroy(): void {
     const { gl } = this;
     for (const array of this.arrays)
-      if (array != null) gl.deleteTexture(array.texture);
-    gl.deleteTexture(this.placeholder);
-    gl.deleteTexture(this.placeholderIcon);
+      if (array != null) dropGlTexture(gl, array.texture);
+    dropGlTexture(gl, this.placeholder);
+    dropGlTexture(gl, this.placeholderIcon);
     gl.deleteFramebuffer(this.reader);
     gl.deleteFramebuffer(this.writer);
   }

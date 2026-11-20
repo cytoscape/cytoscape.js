@@ -17,9 +17,15 @@ export class RecordTextures {
 
   /** Set up descriptors for renderer-owned records. */
   constructor(gl: WebGL2RenderingContext, layout: TextureLayout) {
-    this.glyphs = new DataTexture(gl, layout, 4, true, 'glyph records');
-    this.labelGate = new DataTexture(gl, layout, 1, false, 'label gate');
-    this.imageTable = new DataTexture(gl, layout, 4, true, 'image table');
+    this.glyphs = new DataTexture(gl, layout, 4, true, 'cy-gpu:glyphs');
+    this.labelGate = new DataTexture(gl, layout, 1, false, 'cy-gpu:label-gate');
+    this.imageTable = new DataTexture(
+      gl,
+      layout,
+      4,
+      true,
+      'cy-gpu:image-table',
+    );
   }
 
   /**

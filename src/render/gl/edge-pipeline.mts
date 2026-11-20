@@ -1,3 +1,4 @@
+import { dropGlBuffer, uploadGlBuffer } from './ledger.mjs';
 import type { FrameView } from './frame-view.mjs';
 import { COL } from '../../contract.mjs';
 import type { ColumnId } from '../../contract.mjs';
@@ -75,13 +76,12 @@ export class EdgePipeline {
     const quad = gl.createBuffer();
     if (vao == null || quad == null) {
       gl.deleteVertexArray(vao);
-      gl.deleteBuffer(quad);
+      dropGlBuffer(gl, quad);
       throw new Error('WebGL2 could not allocate edge draw bindings');
     }
     this.vao = vao;
     this.quad = quad;
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, quad);
     const indices = new Uint16Array(CURVE_SEGS * 6);
     for (let step = 0; step < CURVE_SEGS; step++) {
       const base = step * 4;
@@ -90,7 +90,20 @@ export class EdgePipeline {
         step * 6,
       );
     }
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    try {
+      uploadGlBuffer(
+        gl,
+        quad,
+        gl.ELEMENT_ARRAY_BUFFER,
+        indices,
+        gl.STATIC_DRAW,
+        'cy-gpu:edge-quad',
+      );
+    } catch (error) {
+      gl.deleteVertexArray(vao);
+      dropGlBuffer(gl, quad);
+      throw error;
+    }
     gl.bindVertexArray(null);
   }
 
@@ -109,6 +122,10 @@ export class EdgePipeline {
     gl.uniform2f(loc('panPx'), frame.panX, frame.panY);
     gl.uniform1f(loc('zoomDpr'), frame.zoomDpr);
     gl.uniform1i(loc('emphasisPass'), frame.emphasisPass);
+    gl.uniform1i(
+      loc('hasGradients'),
+      Number(mirror.hasGradients(COL.EDGE_GRADIENT)),
+    );
     gl.uniform1f(loc('edgeWidthFloor'), frame.edgeWidthFloor);
     gl.uniform1f(loc('edgeDim'), frame.edgeDim);
     gl.uniform1f(loc('haystackSlack'), frame.haystackSlack);
@@ -281,7 +298,7 @@ export class EdgePipeline {
   /** Release the draw bindings and any programs linked on this context. */
   destroy(): void {
     this.gl.deleteVertexArray(this.vao);
-    this.gl.deleteBuffer(this.quad);
+    dropGlBuffer(this.gl, this.quad);
     this.gl.deleteProgram(this.line?.handle ?? null);
     this.gl.deleteProgram(this.curvedLayer?.handle ?? null);
     for (const program of [

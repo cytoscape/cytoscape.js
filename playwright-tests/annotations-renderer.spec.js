@@ -1,12 +1,9 @@
 import { test, expect } from './lib/shared-page.mjs';
+import { workerWebgl2Reach } from './lib/webgl-parity.mjs';
 const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
 const webgl2Project = () => test.info().project.name.startsWith('webgl2-');
 const setup = async (page, worker = false) => {
   const backend = webgl2Project() ? 'webgl2' : 'webgpu';
-  test.skip(
-    backend === 'webgl2' && worker,
-    'WebGL2 worker arrives in round 137.9',
-  );
   await page.setViewportSize({ width: 800, height: 600 });
   await page.goto(PAGE);
   const available = await page.evaluate(async () => ({
@@ -21,6 +18,11 @@ const setup = async (page, worker = false) => {
     'no WebGPU adapter available',
   );
   test.skip(worker && !available.workerCanvas, 'no OffscreenCanvas workers');
+  if (worker && backend === 'webgl2')
+    test.skip(
+      !(await workerWebgl2Reach(page)),
+      'OffscreenCanvas WebGL2 context unavailable in this worker',
+    );
   await page.evaluate(
     async ({ backend, worker }) => {
       const cy = window.makeCy({
@@ -144,7 +146,6 @@ for (const worker of [false, true])
     test('full exports include offscreen image and caption bounds', async ({
       page,
     }) => {
-      test.skip(webgl2Project(), 'WebGL2 export arrives in round 137.9');
       await setup(page, worker);
       const exported = await page.evaluate(async () => {
         cy.addAnnotation({

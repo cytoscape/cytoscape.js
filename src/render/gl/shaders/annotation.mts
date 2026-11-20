@@ -59,6 +59,7 @@ ${NODE_SDF}
 ${ARROW_SDF}
 uniform sampler2D glyphAtlas;
 uniform usampler2D imageTable;
+uniform bool imagePaint;
 uniform highp sampler2DArray tier0;
 uniform highp sampler2DArray tier1;
 uniform highp sampler2DArray tier2;
@@ -123,7 +124,7 @@ void main() {
     float alpha = glyphCoverage() * fill.a;
     colorOut = vec4(fill.rgb * alpha, alpha);
   } else if (mode == 3.0) {
-    colorOut = imageColor(uint(extra.x), fill.a);
+    colorOut = imagePaint ? imageColor(uint(extra.x), fill.a) : vec4(0.0);
   } else if (mode == 4.0) {
     float sd = arrowSD(uint(info.y), vLocal, extra.z * zoomDpr, extra.w);
     float alpha = (1.0 - smoothstep(-0.5, 0.5, sd)) * fill.a;

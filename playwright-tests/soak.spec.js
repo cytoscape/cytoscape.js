@@ -30,6 +30,9 @@ first CI run, since every run after round 138.4 had died earlier on the
 GeneMANIA fixture.  Each budget is now about twice the runner's figure.
 */
 
+const backend = () =>
+  test.info().project.name.startsWith('webgl2-') ? 'webgl2' : 'webgpu';
+
 const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
 
 const hasAdapter = async (page) =>
@@ -52,12 +55,16 @@ test.describe('the renderer soak (round 138)', () => {
   test('control: a buffer leaked every cycle shows in the ledger, to the byte', async ({
     page,
   }) => {
-    test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
+    test.skip(
+      backend() === 'webgpu' && !(await hasAdapter(page)),
+      'no WebGPU adapter available',
+    );
     test.setTimeout(240000);
 
     const LEAK = 4096;
     const { samples } = await page.evaluate(soakInPage, {
       ...SCENE,
+      backend: backend(),
       cycles: 100,
       block: 10,
       leakBytes: LEAK,
@@ -78,11 +85,15 @@ test.describe('the renderer soak (round 138)', () => {
   test('add / remove / restyle / zoom at a fixed size: the ledger stays flat', async ({
     page,
   }) => {
-    test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
+    test.skip(
+      backend() === 'webgpu' && !(await hasAdapter(page)),
+      'no WebGPU adapter available',
+    );
     test.setTimeout(360000);
 
     const { samples } = await page.evaluate(soakInPage, {
       ...SCENE,
+      backend: backend(),
       cycles: 200,
       block: 20,
     });
@@ -102,16 +113,21 @@ test.describe('the renderer soak (round 138)', () => {
 
     // and it was a real scene: megabytes live, a hundred-odd buffers
     expect(samples.at(-1).liveBytes).toBeGreaterThan(1e6);
-    expect(samples.at(-1).buffers).toBeGreaterThan(100);
+    if (backend() === 'webgl2')
+      expect(samples.at(-1).textures).toBeGreaterThan(30);
+    else expect(samples.at(-1).buffers).toBeGreaterThan(100);
   });
 
   test('device loss and recovery, five times: the same ledger each time, the lost one closed', async ({
     page,
   }) => {
-    test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
+    test.skip(
+      backend() === 'webgpu' && !(await hasAdapter(page)),
+      'no WebGPU adapter available',
+    );
     test.setTimeout(240000);
 
-    const out = await page.evaluate(async () => {
+    const out = await page.evaluate(async (backend) => {
       const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
       const els = [];
 
@@ -134,7 +150,7 @@ test.describe('the renderer soak (round 138)', () => {
 
       const cy = window.makeCy({
         elements: els,
-        renderer: { renderScaleMin: 1, renderScaleMax: 1 }, // as the soak
+        renderer: { backend, renderScaleMin: 1, renderScaleMax: 1 }, // as the soak
         style: {
           nodes: {
             label: { data: 'label' },
@@ -151,7 +167,9 @@ test.describe('the renderer soak (round 138)', () => {
       await cy.ready;
 
       const settle = async () => {
-        await cy.renderer().device.queue.onSubmittedWorkDone();
+        const renderer = cy.renderer();
+        if (renderer.gl != null) renderer.gl.finish();
+        else await renderer.device.queue.onSubmittedWorkDone();
         cy.panBy({ x: 1, y: 0 });
         await frame();
         await frame();
@@ -169,9 +187,20 @@ test.describe('the renderer soak (round 138)', () => {
 
       for (let k = 0; k < 5; k++) {
         const old = cy.renderer();
+        const oldLedger = old.ledger;
         const restored = new Promise((r) => cy.one('devicerestored', r));
 
-        old._debugLoseDevice();
+        if (old.gl != null) {
+          const extension = old.gl.getExtension('WEBGL_lose_context');
+          if (extension == null)
+            throw new Error('WebGL2 context loss extension unavailable');
+          old.canvas.addEventListener(
+            'webglcontextlost',
+            () => setTimeout(() => extension.restoreContext(), 35),
+            { once: true },
+          );
+          extension.loseContext();
+        } else old._debugLoseDevice();
         await restored;
         await settle();
 
@@ -179,9 +208,9 @@ test.describe('the renderer soak (round 138)', () => {
           liveBytes: cy.stats().gpu.liveBytes,
           allocations: cy.stats().gpu.allocations,
           listeners: cy._emitter.listeners.length,
-          fresh: cy.renderer() !== old,
-          oldClosed: old.ledger.closed,
-          oldLive: old.ledger.snapshot().liveBytes,
+          fresh: cy.renderer().ledger !== oldLedger,
+          oldClosed: oldLedger.closed,
+          oldLive: oldLedger.snapshot().liveBytes,
           drew: cy.stats().frames > 0,
         });
       }
@@ -189,7 +218,7 @@ test.describe('the renderer soak (round 138)', () => {
       cy.destroy();
 
       return { first, recoveries };
-    });
+    }, backend());
 
     expect(out.first.liveBytes).toBeGreaterThan(1e6);
 

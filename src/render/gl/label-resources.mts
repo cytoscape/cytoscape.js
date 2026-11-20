@@ -1,3 +1,4 @@
+import { checkGlAllocation, dropGlTexture } from './ledger.mjs';
 import { GlyphAtlasRaster } from '../glyph-atlas.mjs';
 import { GlyphRunBuffer } from '../glyph-buffer.mjs';
 import type { GlyphBufferTarget } from '../glyph-buffer.mjs';
@@ -20,10 +21,22 @@ export function createGlLabelLayout(
   const atlas = new GlyphAtlasRaster<WebGLTexture>({
     create: (edge) => {
       const texture = gl.createTexture();
-      if (texture == null)
-        throw new Error('WebGL2 could not allocate a glyph atlas');
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, edge, edge);
+      try {
+        if (texture != null) {
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, edge, edge);
+        }
+        checkGlAllocation(
+          gl,
+          texture,
+          'textures',
+          'cy-gpu:glyph-atlas',
+          edge * edge,
+        );
+      } catch (error) {
+        dropGlTexture(gl, texture);
+        throw error;
+      }
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -46,11 +59,11 @@ export function createGlLabelLayout(
       );
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     },
-    destroy: (texture) => gl.deleteTexture(texture),
+    destroy: (texture) => dropGlTexture(gl, texture),
   });
 
   const target: GlyphBufferTarget<DataTexture> = {
-    create: () => new DataTexture(gl, layout, 4, true, 'glyph records'),
+    create: () => new DataTexture(gl, layout, 4, true, 'cy-gpu:glyphs'),
     write: (stream, words, start, end) => stream.sync(words, start, end),
     retire: (stream) => stream.destroy(),
     destroy: (stream) => stream.destroy(),

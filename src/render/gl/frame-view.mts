@@ -5,6 +5,8 @@ export interface FrameView {
   panX: number;
   panY: number;
   zoomDpr: number;
+  /** Optional figure zoom for the edge dimming rule. */
+  edgeZoom?: number;
   /** 0 admits all elements, 1 the dimmed tier, 2 the emphasized tier. */
   emphasisPass: number;
 }

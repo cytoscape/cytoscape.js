@@ -307,3 +307,31 @@ the snapped attachment and final pixels. The nine original bundle hit
 and stability checks passed in Chromium, Firefox and WebKit. A
 last-draw-wins control failed the source-end bezier probe on 60 points.
 Omitting the emphasis veil changed 9,239 pixels (3.2809%).
+
+### WebGL2 export and worker runtime
+
+The PNG and JPEG APIs use the existing export view and encoder. WebGL2
+draws that view in framebuffer tiles, capped at 2,048 pixels per edge to
+bound scratch storage. The pack pass flips each tile and converts
+premultiplied colors to straight alpha. Tile rows go into one PBO at their
+final offsets. A fence gates the readback. The figure's label declutter
+gate is restored after the draw commands are queued.
+
+The worker selects its backend in its own realm and reports the context
+that reached readiness. WebGL2 draws directly to the transferred
+OffscreenCanvas. Main-thread worker input, annotation state, viewport
+updates, fonts and images use the same message protocol as WebGPU. The
+measured Chromium and Firefox worker contexts passed the annotation and
+export fixtures. This WebKit build could create WebGL2 on the main
+thread, but returned null for WebGL2 in a worker on a transferred canvas.
+The browser fixtures check that a worker request reports that failure.
+
+WebGL2 reports the texture layout's actual texel limit to the model.
+Buffer offsets and instance counts use their signed API bounds. The
+allocation ledger assigns native buffers, textures and depth storage to
+the existing resource labels. GL allocation checks report their failure
+through `gpuerror`. Optional scene resources degrade by the existing
+family names. The same churn, leak control and five-loss recovery probes
+check all three graphics engines. A full export matched WebGPU across
+forced 64-pixel framebuffer tiles in Chromium, and worker and main-thread
+exports matched byte for byte in Chromium and Firefox.

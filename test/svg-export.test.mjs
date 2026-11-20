@@ -90,6 +90,19 @@ describe('SVG export', () => {
     expect(warnings).to.have.length(0);
   });
 
+  it('fits full exports to the supplied headless label advances', async () => {
+    cy = fixture({
+      elements: [a],
+      style: {
+        nodes: { label: 'wide', 'font-size': 20, 'text-valign': 'center' },
+      },
+    });
+    const previousBounds = cy.boundingBox();
+    const result = await cy.svg({ full: true, advanceOf: () => 50 });
+    expect(result.output).to.include('width="200"');
+    expect(cy.boundingBox()).to.deep.equal(previousBounds);
+  });
+
   it('follows edge line ends and target tangent and preserves annotations', async () => {
     cy = fixture({
       style: {

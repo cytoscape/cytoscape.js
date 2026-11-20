@@ -56,6 +56,10 @@ Each warning has `code` and `message`. Where applicable, it also has
 | Images | SVG image layers. Some effects, including SDF rasterization, filtering and raster resolution, depend on the source and SVG viewer. |
 | Animation and viewport | SVG uses current CPU model values at capture time. Raster export normally reads the rendered frame and can include the effects of an in-progress GPU animation. |
 
+A full headless export of the `ndex-x-large` fixture produced about 89 MB of
+SVG with the default stylesheet (19,607 nodes and 464,657 edges). File size
+and viewer performance depend on graph size, styles and embedded resources.
+
 ## Fonts and measurements
 
 `cy-sans-serif` is the default label family. It bundles Inter. Use
@@ -68,7 +72,7 @@ provides an advance. [Bundled font sources and license](https://github.com/cytos
 For a custom font, supply `advanceOf(character, font)` in headless mode.
 The font argument includes `family`, `style`, `weight` and `size`. Return
 a nonnegative advance in model pixels, or `undefined` for the default.
-Register the corresponding face in the viewing environment.
+Full headless exports fit graph label bounds using these advances. Register the corresponding face in the viewing environment.
 
 Generate the callback from a TTF, OTF, WOFF or WOFF2 file with the packaged
 `src/fonts/generate-metrics.py`. Install Python FontTools with Brotli support.

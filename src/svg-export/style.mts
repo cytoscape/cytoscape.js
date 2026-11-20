@@ -2,8 +2,6 @@ import { color2tuple } from '../util/colors.mjs';
 import { svgElement as tag, paint } from './xml.mjs';
 import type { SvgDefs } from './xml.mjs';
 
-export type ReadStyle = (prop: string) => string | number | undefined;
-
 /** Convert a resolved style color and its alpha factor to SVG paint. */
 export function cssColor(value: unknown, opacity: number = 1): string {
   const color = typeof value === 'string' ? color2tuple(value) : null;

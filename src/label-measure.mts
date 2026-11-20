@@ -15,8 +15,9 @@ So where a 2D canvas exists — a document, or an `OffscreenCanvas` in a
 worker — the store measures instead: the same `breakLines` over the
 same `measureText` advances the atlas uses, at the atlas's measuring
 size (`SDF_FONT_SIZE`, 32 px) scaled to the em, so the number here is
-the number the label layer writes back.  Headless Node has neither and
-keeps the estimate (a recorded deviation, as before).
+the number the label layer writes back. The bundled faces have exact advances
+as soon as the graph is constructed. Other glyphs use a canvas when
+available and a headless estimate otherwise.
 */
 import {
   builtinAdvance,
@@ -166,18 +167,24 @@ export const measureBlock = (
   fontSize: number,
   opts: WrapOpts,
   font: LabelFont,
-): { width: number; height: number; lines: number } | null => {
+): { width: number; height: number; lines: number; exact: boolean } | null => {
   const m = measurerFor(font);
   if (m == null && (installed != null || bundledFace(font.family) == null))
     return null;
 
   const described = { ...font, size: fontSize };
   const scale = fontSize / MEASURE_PX;
+  let exact = true;
   const lines = breakLines(
     text,
-    (ch) =>
-      (installed == null ? builtinAdvance(ch, described) : undefined) ??
-      (m == null ? estimateAdvance(ch, described) : m.advanceOf(ch) * scale),
+    (ch) => {
+      const advance =
+        installed == null ? builtinAdvance(ch, described) : undefined;
+      if (advance != null) return advance;
+      if (m != null) return m.advanceOf(ch) * scale;
+      exact = false;
+      return estimateAdvance(ch, described);
+    },
     opts,
   );
 
@@ -185,6 +192,7 @@ export const measureBlock = (
     width: lines.reduce((w, l) => Math.max(w, l.width), 0),
     height: (lines.length - 1) * fontSize * opts.lineHeight + fontSize,
     lines: lines.length,
+    exact,
   };
 };
 

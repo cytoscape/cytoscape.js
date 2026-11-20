@@ -6,6 +6,7 @@ import { clone } from './core/clone.mjs';
 import type { Core } from './core.mjs';
 import { checkExportSignal } from './export-resources.mjs';
 import { resolveExportView } from './export-view.mjs';
+import { bundledFace } from './fonts/builtin.mjs';
 import type { ExportResult, SvgExportOptions } from './public-types.mjs';
 import { svgAnnotation } from './svg-export/annotations.mjs';
 import { svgEdge } from './svg-export/edges.mjs';
@@ -62,9 +63,22 @@ export async function exportSvg(
     options.includeSelection === false &&
     (cy.elements({ selected: true }).nonempty() ||
       !cy.annotations({ selected: true }).empty());
-  const scene = selected ? clone(cy, {}, false) : cy;
+  const store = cy._store;
+  const metricBounds =
+    options.full === true &&
+    !mounted &&
+    (options.advanceOf != null || bundledFace(store.labelFont) == null) &&
+    Object.values(store.labels).some((stream) => stream.some(Boolean));
+  const scene = selected || metricBounds ? clone(cy, {}, !selected, true) : cy;
   try {
-    const { svg, warnings } = serialize(scene, cy, options, resources, mounted);
+    const { svg, warnings } = serialize(
+      scene,
+      cy,
+      options,
+      resources,
+      mounted,
+      metricBounds,
+    );
     if (cy._animations.active() || cy._renderer?.forceActive())
       warnings.push({
         code: 'animation-active',
@@ -82,7 +96,7 @@ export async function exportSvg(
 
     return { output, warnings };
   } finally {
-    if (selected) scene.destroy();
+    if (scene !== cy) scene.destroy();
   }
 }
 
@@ -92,9 +106,20 @@ function serialize(
   options: SvgExportOptions,
   resources: SvgResources,
   mounted: boolean,
+  metricBounds: boolean,
 ) {
   const store = scene._store;
   store.flushDerived();
+  const labels = new SvgLabels(
+    resources,
+    mounted,
+    options.advanceOf,
+    metricBounds,
+  );
+  if (metricBounds) {
+    labels.measureBounds(store);
+    store.flushDerived();
+  }
   const container = source.container();
   const { wPx, hPx, zoom, panX, panY, bg } = resolveExportView(
     options,
@@ -110,7 +135,6 @@ function serialize(
   const height = hPx / zoom;
 
   const defs = new SvgDefs();
-  const labels = new SvgLabels(resources, mounted, options.advanceOf);
   const nodeSlots = Array.from(store.slotsOrdered(GROUP_NODES))
     .sort((a, b) => a - b)
     .filter((slot) => store.isDrawn(store.ref(GROUP_NODES, slot)));

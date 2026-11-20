@@ -136,7 +136,7 @@ describe('feature inventory', () => {
     expect(find('cy.json').Status).to.equal('Partial');
     expect(find('cy.json').Comments).to.include('import');
     expect(find('mid-source-arrow-fill').Status).to.equal('Excluded');
-    expect(find('cy.svg').Status).to.equal('Planned');
+    expect(find('cy.svg').Status).to.equal('Implemented');
     expect(find('z-index').Status).to.equal('Excluded');
     expect(find('content').Comments).to.include('label');
     expect(find('ani.completed').Comments).to.include('promise()');

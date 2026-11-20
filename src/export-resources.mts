@@ -39,6 +39,10 @@ export async function waitForResources(
   try {
     const tasks = load(controller.signal);
     const ended = new Promise<void>((resolve) => {
+      if (controller.signal.aborted) {
+        resolve();
+        return;
+      }
       controller.signal.addEventListener('abort', () => resolve(), {
         once: true,
       });

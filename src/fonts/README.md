@@ -16,10 +16,10 @@ the checked-in subset, metrics and data module from the corresponding upstream
 WOFF2 files, run:
 
 ```sh
-python src/fonts/generate-metrics.py Inter-Regular.woff2 src/fonts/sans-metrics.mjs \
-  --subset src/fonts/cy-sans-serif.woff2 --family CytoscapeSans --data src/fonts/sans-data.mjs
-python src/fonts/generate-metrics.py Iosevka-Regular.woff2 src/fonts/mono-metrics.mjs \
-  --subset src/fonts/cy-monospace.woff2 --family CytoscapeMono --data src/fonts/mono-data.mjs
+python src/fonts/generate-metrics.py Inter-Regular.woff2 src/fonts/sans-metrics.mts \
+  --subset src/fonts/cy-sans-serif.woff2 --family CytoscapeSans --data src/fonts/sans-data.mts
+python src/fonts/generate-metrics.py Iosevka-Regular.woff2 src/fonts/mono-metrics.mts \
+  --subset src/fonts/cy-monospace.woff2 --family CytoscapeMono --data src/fonts/mono-data.mts
 ```
 
 The default set covers printable ASCII, modern Greek including accents and

@@ -228,6 +228,7 @@ export function clone(
   core: Core,
   options: CloneOptions = {},
   includeSelection: boolean = true,
+  copyVisibility: boolean = !includeSelection,
 ): Core {
   if ((options as CytoscapeOptions).elements !== undefined) {
     throw new Error(
@@ -261,7 +262,7 @@ export function clone(
   cy.batch(() => {
     carryFlags(core, cy, GROUP_NODES);
     carryFlags(core, cy, GROUP_EDGES);
-    if (!includeSelection) {
+    if (copyVisibility) {
       for (const group of [GROUP_NODES, GROUP_EDGES] as const) {
         const slots = core._store.slotsOrdered(group);
         const copied = cy._store.slotsOrdered(group);

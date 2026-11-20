@@ -67,9 +67,9 @@ const PARSE = 'src/style/parse.mts';
 const KEYWORD_GUARD = throwLine(PARSE, 'const parseKeyword =');
 const PERCENT_GUARD = throwLine(PARSE, 'is not a valid percent for');
 const IMAGE_ENUM_GUARD = throwLine(PARSE, 'const parseImageEnum =');
-const EMPTY_EXPORT_GUARD = throwLine(
-  'src/render/renderer/export-view.mts',
-  'Cannot export a full-graph image',
+const DESTROYED_RENDERER_GUARD = throwLine(
+  'src/render/renderer/export.mts',
+  'Cannot export an image: the renderer is destroyed',
 );
 const BIG_ENDIAN_GUARD = throwLine('src/wire.mts', 'little-endian');
 const MULTILINE_GUARD = throwLine(
@@ -338,8 +338,8 @@ describe('scripts/throw-coverage', function () {
     const report = [
       lcov({ dead: [KEYWORD_GUARD] }),
       lcov({
-        dead: [EMPTY_EXPORT_GUARD],
-        file: 'src/render/renderer/export-view.mts',
+        dead: [DESTROYED_RENDERER_GUARD],
+        file: 'src/render/renderer/export.mts',
       }),
       lcov({ dead: [BIG_ENDIAN_GUARD], file: 'src/wire.mts' }),
     ].join('');
@@ -349,7 +349,7 @@ describe('scripts/throw-coverage', function () {
 
     expect(isDead(PARSE, KEYWORD_GUARD)).to.equal(true);
     expect(
-      isDead('src/render/renderer/export-view.mts', EMPTY_EXPORT_GUARD),
+      isDead('src/render/renderer/export.mts', DESTROYED_RENDERER_GUARD),
     ).to.equal(false); // browser
     expect(isDead('src/wire.mts', BIG_ENDIAN_GUARD)).to.equal(false); // unreachable
 
@@ -375,11 +375,12 @@ describe('scripts/throw-coverage', function () {
     ).to.be.greaterThan(0);
 
     // the tallies partition: their sum is the number of *distinct* sites
-    // in either category, so a site in both is counted once
+    // in any classification, so a site in more than one is counted once
     const unrun = result.sites.filter((s) => s.covered !== true);
     const distinct = new Set([
       ...unrun.filter((s) => s.browser),
       ...unrun.filter((s) => s.unreachable != null),
+      ...unrun.filter((s) => s.misattributed != null),
     ]);
 
     expect(result.browser + result.unreachable + result.misattributed).to.equal(
@@ -423,8 +424,8 @@ describe('scripts/throw-coverage', function () {
 
     expect(site.covered).to.equal(null);
     expect(site.misattributed).to.be.a('string');
-    expect(result.dead).to.not.include(site); // still browser, not a gap
-    expect(result.unknown).to.not.include(site); // explicit maintained classification
+    expect(result.dead).to.not.include(site);
+    expect(result.unknown).to.not.include(site);
   });
 
   it('finds a throw in every audited file it claims to scan', function () {

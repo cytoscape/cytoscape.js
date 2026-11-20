@@ -234,3 +234,33 @@ test('bundled sans labels remain editable with pinned scientific text and fallba
   expect(mounted.headlessLines).toBeGreaterThan(1);
   expect(mounted.laid).toEqual(['TNF-α', 'Müller']);
 });
+
+test('loads the bundled monospace face when first selected', async ({
+  page,
+}) => {
+  const result = await page.evaluate(async (backend) => {
+    const core = cytoscape({
+      container: document.querySelector('#live'),
+      renderer: { backend },
+      elements: [{ data: { id: 'sample' }, position: { x: 120, y: 100 } }],
+    });
+    const monoFaces = () =>
+      Array.from(document.fonts).filter(
+        (face) => face.family.replace(/["']/g, '') === 'cy-monospace',
+      );
+    await core.ready;
+    const before = monoFaces().length;
+    core.style({
+      nodes: { label: 'TNF-α Müller β₂', 'font-family': 'cy-monospace' },
+    });
+    const svg = await core.svg();
+    const after = monoFaces().map((face) => face.status);
+    core.destroy();
+    return { before, after, output: svg.output, warnings: svg.warnings };
+  }, browserMode);
+  expect(result.before).toBe(0);
+  expect(result.after).toEqual(['loaded']);
+  expect(result.output).toContain('@font-face{font-family:cy-monospace');
+  expect(result.output).toContain('>TNF-α Müller β₂</text>');
+  expect(result.warnings).toEqual([]);
+});

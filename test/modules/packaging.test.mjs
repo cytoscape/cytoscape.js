@@ -230,6 +230,7 @@ describe('packaging: the tarball', () => {
       'CHANGELOG.md', // what changed in 4.0
       'MIGRATING.md', // how to port a v3 app
       'README.md', // the package front page
+      'src/fonts/README.md', // bundled font provenance and reproducible generation
     ]);
   });
 

@@ -255,7 +255,7 @@ for (const config of configs) {
 
 // All public formats share the same asynchronously imported font assets.
 const fontAssets = ['sans', 'mono'].map((face) => ({
-  input: `./src/fonts/${face}-data.mjs`,
+  input: `./src/fonts/${face}-data.mts`,
   treeshake,
   output: { file: `build/cytoscape-font-${face}.mjs`, format: 'es' },
 }));

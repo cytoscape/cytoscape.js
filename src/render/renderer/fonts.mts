@@ -42,7 +42,7 @@ function requestBundledFace(rd: FontHost): void {
     requested = new Set();
     requestedFaces.set(rd, requested);
   }
-  for (const face of bundledFaces(rd.store.labelFont)) {
+  for (const face of bundledFaces(rd.store.labelFont ?? '')) {
     if (requested.has(face)) continue;
     requested.add(face);
 

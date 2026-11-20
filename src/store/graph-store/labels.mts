@@ -169,7 +169,7 @@ export function setLabel(
       gs.labelDims[group].set(slot, {
         w: est.width,
         h: est.height,
-        exact: measured != null,
+        exact: measured?.exact ?? false,
       });
     }
   }

@@ -1,4 +1,10 @@
-import { STROKE_DASHED, STROKE_DOTTED } from '../contract.mjs';
+import { PROP } from '../style-props.mjs';
+import {
+  GROUP_EDGES,
+  GROUP_NODES,
+  STROKE_DASHED,
+  STROKE_DOTTED,
+} from '../contract.mjs';
 import type { LabelEntry } from '../contract.mjs';
 import type {
   ExportWarning,
@@ -28,6 +34,7 @@ import type {
   LabelLayoutSnapshot,
   WrapOpts,
 } from '../label-wrap.mjs';
+import type { GraphStore } from '../store/graph-store.mjs';
 import type { Position } from '../types.mjs';
 import type { SvgResources } from './resources.mjs';
 import { colorWord, num, svgElement as tag, xml, xy } from './xml.mjs';
@@ -43,6 +50,7 @@ export class SvgLabels {
     private resources: SvgResources,
     readonly mounted: boolean,
     private supplied: SvgExportOptions['advanceOf'],
+    private metricBounds: boolean = false,
   ) {}
 
   /** Break a label with measured, supplied or estimated advances. */
@@ -69,6 +77,43 @@ export class SvgLabels {
       },
       wrap,
     );
+  }
+
+  /** Lay out custom headless labels before full-figure bounds are resolved. */
+  measureBounds(store: GraphStore): void {
+    const font = {
+      family: store.labelFont,
+      style: store.labelFontStyle,
+      weight: store.labelFontWeight,
+    };
+    const key = `${font.style} ${font.weight} ${font.family}`;
+    for (const stream of [
+      GROUP_NODES,
+      GROUP_EDGES,
+      'edgeSource',
+      'edgeTarget',
+    ] as const) {
+      const group = stream === GROUP_NODES ? GROUP_NODES : GROUP_EDGES;
+      store.labels[stream].forEach((entry, slot) => {
+        if (entry == null || !store.isDrawn(store.ref(group, slot))) return;
+        const described = { ...font, size: entry.fontSize };
+        const lines = this.break(
+          entry.text,
+          described,
+          entry,
+          store.idAt(group, slot)!,
+        );
+        const width = lines.reduce((w, line) => Math.max(w, line.width), 0);
+        const height =
+          entry.fontSize * (1 + (lines.length - 1) * entry.lineHeight);
+        store.setLabelDims(slot, stream, width, height, {
+          key: labelLayoutKey(entry, key),
+          scale: 1,
+          ascent: builtinAscent(described),
+          lines,
+        });
+      });
+    }
   }
 
   /** Report the characters whose model advances were estimated. */
@@ -124,10 +169,10 @@ export class SvgLabels {
             x: num(left),
             y: num(y + baseline + i * font.size * lineHeight),
             fill,
-            'font-family': fontStack(font.family),
-            'font-style': font.style,
-            'font-weight': font.weight,
-            'font-size': font.size,
+            [PROP.FONT_FAMILY]: fontStack(font.family),
+            [PROP.FONT_STYLE]: font.style,
+            [PROP.FONT_WEIGHT]: font.weight,
+            [PROP.FONT_SIZE]: font.size,
             'xml:space': 'preserve',
             'font-kerning': bundled && latinOrGreek ? 'none' : undefined,
             'font-variant-ligatures':
@@ -169,7 +214,10 @@ export class SvgLabels {
       entry,
       `${font.style} ${font.weight} ${font.family}`,
     );
-    const laid = this.mounted && snapshot?.key === key ? snapshot : undefined;
+    const laid =
+      (this.mounted || this.metricBounds) && snapshot?.key === key
+        ? snapshot
+        : undefined;
     const lines =
       laid == null
         ? this.break(entry.text, sized, entry, id)

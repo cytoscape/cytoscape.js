@@ -279,7 +279,7 @@ describe('the documentation site model', () => {
       expect(anchors.has(id), `missing old anchor ${id}`).to.equal(true);
     expect(
       site.memberPages.map((member) => `/docs/api/${member.slug}/`),
-    ).to.have.members(baseline.urls);
+    ).to.have.members([...baseline.urls, '/docs/api/cy.svg/']);
     for (const [id, href] of Object.entries(baseline.legacy))
       expect(site.legacyHashMap[id], id).to.equal(
         href.replace('/docs/#', '/docs/reference/#'),
@@ -463,7 +463,7 @@ describe('the documentation site model', () => {
       'Completion does not include a constraint assessment report',
     );
     expect(text).to.contain(
-      'SVG export and export resource-warning reports are not available',
+      'Figure export supports SVG on mounted and headless cores',
     );
     expect(text).to.contain('Deno is not supported');
     expect(text).not.to.contain('TODO_PROVISIONAL');

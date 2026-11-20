@@ -3084,10 +3084,10 @@
         "property": "font-family",
         "route": "debug/index.html?network=features&scene=paint&view=nodes",
         "target": "paint-0",
-        "value": "sans-serif",
+        "value": "cy-sans-serif",
         "source": "feature scene",
         "kind": "incidental default readback",
-        "signature": "debug/index.html?network=features&scene=paint&view=nodes|paint-0|\"sans-serif\"|feature scene"
+        "signature": "debug/index.html?network=features&scene=paint&view=nodes|paint-0|\"cy-sans-serif\"|feature scene"
       },
       "goldens": [
         {

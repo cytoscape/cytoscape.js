@@ -13,6 +13,8 @@
 //   npm run benchmark:renderer -- --gpu-only   # skip the v3 side
 //                                                  # (gpu-vs-gpu scenarios
 //                                                  #  like compaction)
+//   npm run benchmark:renderer -- --alpha --backend webgl2
+//                                                  # v4 parity workloads only
 //   npm run benchmark:renderer -- --layout     # live layout mode
 //                                                  # (+ --layout-uncapped
 //                                                  #  for full baseline runs;
@@ -53,6 +55,11 @@ const ROOT = resolve(DIR, '..');
 const RESULTS_DIR = join(DIR, 'results');
 
 const SCENES = [
+  {
+    key: 'annotation-detach-snap',
+    label: 'annotation detach and snap gesture',
+    page: { n: 2, m: 1, gesture: true },
+  },
   // Authored annotation frame cost at two populations over the same mid-size
   // graph. Both tiers are translucent, so node early-z cannot hide all work.
   // Compare device timestamps because wall frame time can stay at vsync.
@@ -224,7 +231,21 @@ const flagValue = (name) => {
 const jsonOut = flagValue('--json');
 const sceneFilter = flagValue('--scene');
 const headed = argv.includes('--headed');
-const GPU_ONLY = argv.includes('--gpu-only');
+const ALPHA = argv.includes('--alpha');
+const GPU_ONLY = ALPHA || argv.includes('--gpu-only');
+const BACKEND = flagValue('--backend') ?? 'webgpu';
+if (!['webgpu', 'webgl2'].includes(BACKEND))
+  throw new Error(`Unknown renderer backend '${BACKEND}'`);
+if (LAYOUT_MODE && (BACKEND === 'webgl2' || ALPHA))
+  throw new Error(
+    'Force layout timing requires --backend webgpu without --alpha',
+  );
+const lane = BACKEND === 'webgpu' ? 'gpu' : 'webgl2';
+const alphaScenes = new Set([
+  'ndex',
+  'gen-25k-wrap-outline',
+  'annotation-detach-snap',
+]);
 
 // -- preflight ---------------------------------------------------------------
 /** Extensions that end up in a bundle; `.md` and friends deliberately do not. */
@@ -320,7 +341,9 @@ function serve(root) {
 // -- run ----------------------------------------------------------------------
 const startedAt = Date.now();
 
-let scenes = SCENES;
+let scenes = ALPHA
+  ? SCENES.filter((scene) => alphaScenes.has(scene.key))
+  : SCENES.filter((scene) => !scene.page.gesture);
 
 if (sceneFilter != null) {
   // an exact key wins (round 117: `gen-25k` is a prefix of nine other
@@ -388,25 +411,35 @@ const recyclePage = async () => {
 
 await openPage();
 
-const adapter = await page.evaluate(async () => {
-  const a = await navigator.gpu?.requestAdapter();
-
-  if (a == null) {
-    return null;
+const adapter = await page.evaluate(async (backend) => {
+  if (backend === 'webgl2') {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (gl == null) return null;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return {
+      backend,
+      version: gl.getParameter(gl.VERSION),
+      vendor: gl.getParameter(ext?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR),
+      renderer: gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+      timer: gl.getExtension('EXT_disjoint_timer_query_webgl2') != null,
+    };
   }
-
+  const a = await navigator.gpu?.requestAdapter();
+  if (a == null) return null;
   const i = a.info ?? {};
-
   return {
+    backend,
     vendor: i.vendor ?? '',
     architecture: i.architecture ?? '',
     description: i.description ?? '',
+    fallback: i.isFallbackAdapter ?? false,
+    timer: a.features.has('timestamp-query'),
   };
-});
+}, BACKEND);
 
 if (adapter == null) {
   console.error(
-    'no WebGPU adapter available — renderer benchmarks need a real GPU (try --headed)',
+    `no ${BACKEND} adapter or context available — renderer benchmarks need a real GPU`,
   );
   await browser.close();
   server.close();
@@ -414,30 +447,28 @@ if (adapter == null) {
 }
 
 const adapterLabel =
+  adapter.renderer ||
   [adapter.vendor, adapter.architecture || adapter.description]
-    .filter((s) => s !== '')
-    .join(' ') || 'unknown adapter';
-
-if (/swiftshader|llvmpipe|software/i.test(JSON.stringify(adapter))) {
+    .filter(Boolean)
+    .join(' ') ||
+  'unknown adapter';
+if (adapter.fallback || /swiftshader|llvmpipe|software/i.test(adapterLabel)) {
   console.warn(
     `warning: software adapter (${adapterLabel}) — numbers are not comparable to hardware runs`,
   );
 }
-
 console.log(
-  `adapter: ${adapterLabel} · dpr 2 · 1280×800 · render scale pinned to 1`,
+  `backend: ${BACKEND} · ${adapterLabel} · dpr 2 · 1280×800 · render scale pinned to 1 · GPU timing ${adapter.timer ? 'available' : 'unavailable'}`,
 );
-
-const NOTE =
-  `Wall frame times are vsync-bound (both sides floor at the display refresh when fast); ` +
-  `“gpu (device)” table rows are GPU-pass time via timestamp-query — the unbounded cost metric. ` +
-  `init/export rows are one-shot timings. Adapter: ${adapterLabel}; dpr 2; 1280×800; adaptive render scale pinned to 1.`;
+const NOTE = `Wall frame times are vsync-bound. Device rows use valid GPU elapsed samples. CPU rows measure renderer frame work on the main thread. Input feedback is timed through compositor eligibility after the submitted frame completes. Init and export rows are one-shot timings. Runs used ${BACKEND} on ${adapterLabel} at DPR 2 and 1280×800 with the render scale fixed at 1.`;
 
 const failures = [];
 const jobs = [];
 
 const step = (fn, ...args) =>
   page.evaluate(([name, a]) => window.bench[name](...a), [fn, args]);
+const create = (side, labels, form) =>
+  step('createInstance', side, labels, form, BACKEND);
 
 function pushBench(groups, name, benchName, stats) {
   if (stats == null) {
@@ -459,11 +490,13 @@ for (const scene of scenes) {
     const counts = await step('loadScene', scene.page);
     const groups = new Map();
 
-    for (const side of GPU_ONLY ? ['gpu'] : ['v3', 'gpu']) {
-      const benchSide = side; // bench names: 'v3' | 'gpu'
+    for (const side of GPU_ONLY || scene.page.gesture
+      ? ['gpu']
+      : ['v3', 'gpu']) {
+      const benchSide = side === 'gpu' ? lane : side;
 
       // labels off: init, the three pan views, export, pick (gpu)
-      const init = await step('createInstance', side, false);
+      const init = await create(side, false);
 
       console.log(`  ${side} init ${init.initMs.toFixed(0)} ms`);
       pushBench(
@@ -472,6 +505,30 @@ for (const scene of scenes) {
         benchSide,
         oneShotStats(init.initMs),
       );
+
+      if (scene.page.gesture) {
+        const r = await step(
+          'annotationGestureScenario',
+          process.env.RENDER_BENCH_GESTURE_CONTROL === 'omit-paint',
+        );
+        pushBench(
+          groups,
+          'gesture: annotation detach feedback',
+          lane,
+          toStats(r.detachMs),
+        );
+        pushBench(
+          groups,
+          'gesture: annotation snap feedback',
+          lane,
+          toStats(r.snapMs),
+        );
+        console.log(
+          `  ${BACKEND} annotation: ${r.detachMs.length} matched detach/snap replays, wall p50 ${median(r.detachMs).toFixed(1)} / ${median(r.snapMs).toFixed(1)} ms`,
+        );
+        await step('destroyInstance');
+        continue;
+      }
 
       // --layout (round 18.5): live force to convergence instead of the
       // pan scenarios (v3 runs cose — the classic baseline experience)
@@ -611,6 +668,8 @@ for (const scene of scenes) {
 
       for (const [view, groupName] of PAN_VIEWS) {
         const r = await step('panScenario', view);
+        if (ALPHA && r.frames === 0)
+          throw new Error(`No frames drawn during ${view} navigation`);
 
         console.log(
           `  ${side} ${view}: ${r.frames} frames, wall p50 ${median(r.wallMs).toFixed(1)} ms`,
@@ -618,29 +677,42 @@ for (const scene of scenes) {
         pushBench(groups, groupName, benchSide, toStats(r.wallMs));
 
         if (side === 'gpu') {
-          pushBench(groups, groupName, 'gpu (device)', toStats(r.gpuMs));
+          pushBench(groups, groupName, `${lane} (device)`, toStats(r.gpuMs));
+          pushBench(
+            groups,
+            groupName,
+            `${lane} (main thread)`,
+            toStats(r.cpuMs),
+          );
         }
       }
 
-      const exp = await step('exportPng');
-
-      pushBench(
-        groups,
-        'export: png full (≤2048 px)',
-        benchSide,
-        oneShotStats(exp.exportMs),
-      );
+      if (!ALPHA) {
+        const exp = await step('exportPng');
+        pushBench(
+          groups,
+          'export: png full (≤2048 px)',
+          benchSide,
+          oneShotStats(exp.exportMs),
+        );
+      }
 
       if (side === 'gpu') {
         const pick = await step('pickScenario');
+        if (
+          ALPHA &&
+          (pick.latenciesMs.length < 20 ||
+            pick.latenciesMs.length === pick.nulls)
+        )
+          throw new Error('Hover benchmark did not collect enough real hits');
 
         console.log(
-          `  gpu pick: ${pick.latenciesMs.length} picks, p50 ${median(pick.latenciesMs).toFixed(1)} ms (${pick.nulls} background, ${pick.deferrals ?? 0} ring-deferred)`,
+          `  ${lane} pick: ${pick.latenciesMs.length} picks, p50 ${median(pick.latenciesMs).toFixed(1)} ms (${pick.nulls} background, ${pick.deferrals ?? 0} ring-deferred, last tile ${pick.lastTileLatencyMs.toFixed(1)} ms)`,
         );
         pushBench(
           groups,
           'pick: hover while panning',
-          'gpu',
+          lane,
           toStats(pick.latenciesMs),
         );
       }
@@ -648,7 +720,7 @@ for (const scene of scenes) {
       await step('destroyInstance');
 
       // labels on: init + the two label pan views
-      const initL = await step('createInstance', side, true);
+      const initL = await create(side, true);
 
       pushBench(
         groups,
@@ -659,6 +731,10 @@ for (const scene of scenes) {
 
       for (const [view, groupName] of LABEL_VIEWS) {
         const r = await step('panScenario', view);
+        if (ALPHA && r.frames === 0)
+          throw new Error(
+            `No label scene frames drawn during ${view} navigation`,
+          );
 
         console.log(
           `  ${side} ${view} labels: wall p50 ${median(r.wallMs).toFixed(1)} ms`,
@@ -674,8 +750,14 @@ for (const scene of scenes) {
           pushBench(
             groups,
             `${groupName} (labels)`,
-            'gpu (device)',
+            `${lane} (device)`,
             toStats(r.gpuMs),
+          );
+          pushBench(
+            groups,
+            `${groupName} (labels)`,
+            `${lane} (main thread)`,
+            toStats(r.cpuMs),
           );
         }
       }
@@ -684,8 +766,8 @@ for (const scene of scenes) {
 
       // slot compaction (round 19.5, gpu only, mutates the graph — a
       // fresh instance, destroyed after): peak-slot pan vs compacted pan
-      if (side === 'gpu') {
-        await step('createInstance', 'gpu', false);
+      if (side === 'gpu' && !ALPHA) {
+        await create('gpu', false);
 
         const comp = await step('compactionScenario');
 
@@ -698,53 +780,55 @@ for (const scene of scenes) {
         pushBench(
           groups,
           'compaction: pan fit-all, 10% live',
-          'gpu (peak slots)',
+          `${lane} (peak slots)`,
           toStats(comp.peakWallMs),
         );
         pushBench(
           groups,
           'compaction: pan fit-all, 10% live',
-          'gpu (compacted)',
+          `${lane} (compacted)`,
           toStats(comp.compactedWallMs),
         );
         pushBench(
           groups,
           'compaction: pan fit-all, 10% live',
-          'gpu device (peak slots)',
+          `${lane} device (peak slots)`,
           toStats(comp.peakGpuMs),
         );
         pushBench(
           groups,
           'compaction: pan fit-all, 10% live',
-          'gpu device (compacted)',
+          `${lane} device (compacted)`,
           toStats(comp.compactedGpuMs),
         );
         pushBench(
           groups,
           'compaction: compact() one-shot',
-          'gpu',
+          lane,
           oneShotStats(comp.compactMs),
         );
         await step('destroyInstance');
       }
     }
 
-    // gpu-only: the columnar-form init
-    const initC = await step('createInstance', 'gpu', false, 'columnar');
+    if (!ALPHA && !scene.page.gesture) {
+      // gpu-only: the columnar-form init
+      const initC = await create('gpu', false, 'columnar');
 
-    pushBench(
-      groups,
-      'init: columnar form (gpu-only)',
-      'gpu',
-      oneShotStats(initC.initMs),
-    );
-    pushBench(
-      groups,
-      'init: columnar form (gpu-only)',
-      'convert (toColumnarElements)',
-      oneShotStats(initC.convertMs),
-    );
-    await step('destroyInstance');
+      pushBench(
+        groups,
+        'init: columnar form (gpu-only)',
+        lane,
+        oneShotStats(initC.initMs),
+      );
+      pushBench(
+        groups,
+        'init: columnar form (gpu-only)',
+        'convert (toColumnarElements)',
+        oneShotStats(initC.convertMs),
+      );
+      await step('destroyInstance');
+    }
 
     if (pageError != null) {
       throw pageError;
@@ -755,6 +839,8 @@ for (const scene of scenes) {
       ...PAN_VIEWS.map(([, g]) => g),
       ...LABEL_VIEWS.map(([, g]) => `${g} (labels)`),
       'pick: hover while panning',
+      'gesture: annotation detach feedback',
+      'gesture: annotation snap feedback',
       'compaction: pan fit-all, 10% live',
       'compaction: compact() one-shot',
       'init: create + ready',
@@ -810,7 +896,7 @@ if (jsonOut != null) {
   // adapter, which was captured above and discarded at this boundary until
   // round 46.5 — so a --renderer report could not say which GPU it measured)
   writeFileSync(resolve(jsonOut), JSON.stringify({ jobs, failures, adapter }));
-  process.exit(failures.length > 0 && jobs.length === 0 ? 1 : 0);
+  process.exit(failures.length > 0 && (ALPHA || jobs.length === 0) ? 1 : 0);
 }
 
 mkdirSync(RESULTS_DIR, { recursive: true });

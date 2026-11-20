@@ -13,9 +13,9 @@ Graph theory (network) library for visualisation and analysis.
 **This branch is v4** — the performance redesign specified in
 [#3486](https://github.com/cytoscape/cytoscape.js/issues/3486): a
 CPU-canonical columnar model (typed-array columns, stable slots, coalesced
-dirty spans) written through to persistent GPU buffers, rendered by a WebGPU
-pipeline with SDF node shapes, GPU-evaluated style mappers, compute culling
-and GPU picking.
+dirty spans) mirrored into persistent WebGPU buffers or WebGL2 data
+textures. Both backends draw SDF node shapes and pick edges on the GPU.
+WebGPU also evaluates eligible style mappers and culls on the device.
 
 v4 is not released yet. **For the released library, use
 [cytoscape@3](https://www.npmjs.com/package/cytoscape) and
@@ -30,10 +30,10 @@ parity harness keep working against it.
 
 | Path | What it is |
 | --- | --- |
-| `src/` | v4's source — the columnar core, the WebGPU renderer, layouts, algorithms |
+| `src/` | v4's source — the columnar core, WebGPU and WebGL2 renderers, layouts, algorithms |
 | `test/`, `test/modules/` | v4's `node:test` suites |
 | `test/soak/` | the robustness tier — leaks, sustained churn, wire-format fuzzing, multi-instance isolation |
-| `playwright-tests/` | v4's browser coverage: the `renderer` project, and `visual` (goldens + live v3-vs-v4 parity diffs) |
+| `playwright-tests/` | v4's browser coverage, pinned goldens and live v3/v4 and WebGPU/WebGL2 comparisons |
 | `benchmark/` | v4's benchmark suites, most of them measured against v3 |
 | `debug/` | the manual dev harness — nine networks, each with a production-grade v4 stylesheet |
 | `scripts/` | the audits (JSDoc coverage, throw coverage, benchmark coverage) and the docs generator |
@@ -77,13 +77,13 @@ from the same entry point.
 
 - **Headless needs no GPU.** Omit `container` and the whole model, style
   engine, layouts and algorithms run in Node.
-- **Graph drawing requires WebGPU in the current preview.** Main-thread
-  renderer selection defaults to `renderer: { backend: 'auto' }`. It uses
-  WebGPU if a non-fallback adapter supplies a device, then tries WebGL2.
-  The WebGL2 drawing passes are still in progress. For the complete
-  renderer, set `backend: 'webgpu'`, which also permits software adapters.
-  Read the selected backend from `cy.stats().backend`. Acquisition failures
-  reject `cy.ready`.
+- **Graph drawing requires WebGPU or WebGL2.** The default
+  `renderer: { backend: 'auto' }` uses WebGPU if a non-fallback adapter
+  supplies a device, then tries WebGL2. An explicit choice requires that
+  backend. `backend: 'webgpu'` also permits software adapters. Read the
+  selected backend from `cy.stats().backend`. Acquisition failures reject
+  `cy.ready`. A worker mount needs the selected API on the transferred
+  OffscreenCanvas.
 
 v4 is a deliberate break from v3 — no selector strings (structured query
 objects and predicates instead), no classes, no z-index, a different

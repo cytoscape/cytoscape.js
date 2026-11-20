@@ -26,7 +26,7 @@ headless work. See [Supported environments](environments.md) for details.
 
 ## First graph and readiness
 
-In a browser application with a module bundler and WebGPU, put the container,
+In a browser application with a module bundler and WebGPU or WebGL2, put the container,
 its size and the script together. You will see two labelled nodes, Alpha and
 Beta, joined by an edge:
 
@@ -38,7 +38,6 @@ Beta, joined by an edge:
   try {
     const cy = cytoscape({
       container: document.getElementById('graph'),
-      renderer: { backend: 'webgpu' },
       elements: [
         { data: { id: 'a', label: 'Alpha' } },
         { data: { id: 'b', label: 'Beta' } },
@@ -54,10 +53,9 @@ Beta, joined by an edge:
 </script>
 ```
 
-Use a non-zero-size container. The example pins WebGPU, which is the full
-renderer in this preview. By default, main-thread mounts try a hardware WebGPU
-device and then WebGL2. The WebGL2 drawing passes are still in progress.
-Handle backend acquisition errors by catching `cy.ready`. The factory creates
+Use a non-zero-size container. The default configuration tries a hardware
+WebGPU device and then WebGL2. Set `renderer.backend` to require one of
+them. Handle backend acquisition errors by catching `cy.ready`. The factory creates
 the model, ingests initial elements and starts the requested layout synchronously.
 
 For CPU-only work, omit the container or import the explicit headless entry:

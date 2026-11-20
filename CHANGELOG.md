@@ -24,6 +24,11 @@ that compile and then behave differently.
 
 ### Added
 
+- **WebGL2 rendering** supports the graph and annotation scene, picking,
+  worker hosting and raster export. The default selection tries WebGPU
+  with a non-fallback adapter and then WebGL2. Read the selected backend
+  from `cy.stats().backend`.
+
 - **Authored annotations** add store-owned shapes, text, lines, arrows and
   images. They support selection, body dragging with live anchor snapping,
   application metadata, JSON and experimental binary persistence, and clone
@@ -757,7 +762,7 @@ that compile and then behave differently.
 - **`stop( jumpToEnd )`** — the `clearQueue` argument is gone with the queue.
 - **`font-family`, `font-style`, `font-weight` are global constants**, one
   face per glyph atlas.
-- **Rendering requires WebGPU**; headless requires nothing.
+- **Rendering requires WebGPU or WebGL2.** Headless graph operations work without a graphics context.
 
 - **Comparing elements across two instances throws** instead of answering
   wrongly. Element identity is a slot in *one* store, so the first node of

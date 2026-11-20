@@ -1,7 +1,7 @@
 # Migrating from Cytoscape.js 3 to 4
 
 Cytoscape.js 4 changes how applications query, style and render graphs.
-Rendering requires WebGPU, selector strings become query objects or
+Rendering requires WebGPU or WebGL2, selector strings become query objects or
 predicates, and some v3 APIs have no replacement. This guide shows how to
 update a v3 application and which behaviour to re-check after porting.
 
@@ -28,11 +28,19 @@ update a v3 application and which behaviour to re-check after porting.
 
 ## Before you start
 
-**The current preview draws graphs with WebGPU.** For main-thread mounts,
-`renderer: { backend: 'auto' }` selects a non-fallback WebGPU adapter if it can
-open a device. Otherwise it opens WebGL2, whose drawing passes are still in
-progress. Set `backend: 'webgpu'` to require WebGPU and allow software
-adapters. An acquisition failure rejects `cy.ready`.
+**Graphs draw with WebGPU or WebGL2.** The default
+`renderer: { backend: 'auto' }` uses a non-fallback WebGPU adapter that can
+open a device, then tries WebGL2. Set `backend: 'webgpu'` to require WebGPU
+and allow software adapters, or set `backend: 'webgl2'` to require WebGL2.
+Check `cy.stats().backend` and handle acquisition failures through
+`cy.ready`. A worker mount requires graphics support on the transferred
+OffscreenCanvas.
+
+The force layout uses the CPU executors when the graph renders with
+WebGL2. An explicit `executor: 'gpu'` force run requires a WebGPU renderer
+or a headless WebGPU device. GPU algorithm executors use WebGPU even when
+the graph renders with WebGL2. For WebGL2, `gpuFrameMs` returns zero until
+the browser provides a valid disjoint timer query reading.
 
 **Use headless mode for analysis without a canvas.** Omit `container` to use
 the graph model, styles, CPU layouts and algorithms in Node or another
@@ -44,7 +52,7 @@ each has TypeScript declarations. Choose according to whether your application
 needs rendering, GPU compute or CPU-only analysis:
 
 ```js
-// everything: the WebGPU renderer, the pointer, the GPU executors (browsers)
+// rendering, interaction, and GPU executors in browsers
 import cytoscape from 'cytoscape';
 
 // headless and CPU-only: CI, Node services, edge isolates (a Cloudflare

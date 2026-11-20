@@ -27,6 +27,17 @@ then run it that way once.
 
 ## Decisions that rest on a number
 
+- **Rendering backend comparisons run serially.** Run
+  `npm run benchmark:renderer -- --alpha --backend webgpu` and repeat with
+  `--backend webgl2` on the same hardware. The runner verifies the mounted
+  backend and records adapter or context identity. The alpha run covers
+  ndex navigation, wrapped outlined labels, hover picking while panning,
+  and the annotation detach-and-snap trace. It samples wall and main-thread
+  frame time, device time where valid, and input feedback. The feedback
+  sample waits for the frame that contains the expected attachment state,
+  then for graphics completion and a compositor opportunity. A final pixel
+  assertion keeps the benchmark sensitive to omitted annotation paint.
+
 - **The GPU `auto` crossovers are measured, not assumed.**  `npm run benchmark:algorithms-gpu` prices `'cpu'` against `'gpu'` per family and size on a real adapter.  On the bench machine (AMD GCN 4): `markovClustering` 70–663×, `kMedoids` 19–146×, `fuzzyCMeans` 30–70×, `floydWarshall` 3.4–28×, `betweennessCentrality` 4.1–18×, `kMeans` 8–25×, `affinityPropagation` 1.9–3.8×, the figures each wrapper's `'auto'` threshold encodes.
 - **`pageRank` and `hierarchicalClustering` stay on the CPU under `'auto'`.**  The sparse CPU `pageRank` is O(E + n) per iteration, 0.3–0.6 ms where the dense form took 30–124 ms.  An explicit `'gpu'` call floors at one ~3.5 ms `mapAsync` readback on that box while the sparse CPU run is under 1 ms, and on dense graphs the shared O(E) build dominates both sides (15.4 against 20.6 ms at n = 2048, E = n²/12).  The crossover exists only past ~1M edges, so `PAGE_RANK_GPU_MIN_N` and `KATZ_GPU_MIN_N` are `Infinity`.  The hierarchical build is a wash (0.92–1.03×).  Their GPU kernels stay for an explicit `executor: 'gpu'` and the parity suite.
 - **Copying is priced, not assumed away.**  A copy is removed only when its measured cost clears an absolute gate, 1 ms per frame sustained or 5% of init, never for a ratio.  v4 is at the zero-copy floor on every path but export, and the floor is WebGPU's, not v4's.  Re-take the table with `benchmark/copy-census-headless.mjs` and `benchmark/copy-census.mjs`.  On ndex-x-large (19.6k nodes, 465k edges, RX 580):

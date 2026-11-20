@@ -1089,9 +1089,9 @@ export interface WorkerFontFace {
 /** Renderer tuning knobs (all LOD values in device px). */
 export interface RendererOptions {
   /**
-   * Main-thread backend. `'auto'` (default) prefers a non-fallback WebGPU
+   * Rendering backend. `'auto'` (default) prefers a non-fallback WebGPU
    * adapter with a working device, then tries WebGL2. An explicit choice
-   * requires that backend. The current worker host uses WebGPU.
+   * requires that backend in the selected host.
    */
   backend?: 'auto' | 'webgpu' | 'webgl2';
   /** minimum edge width; thinner edges are floored and alpha-compensated (default 1) */
@@ -1134,15 +1134,13 @@ export interface RendererOptions {
    * Host the renderer in a worker via OffscreenCanvas: the frame loop, GPU
    * pipelines and uploads leave the main thread, which keeps the page
    * responsive under render load. The model stays main-side and synchronous;
-   * per-frame deltas cross as transferable span messages. Requires Worker +
-   * OffscreenCanvas + WebGPU-in-worker support, and mounting rejects loudly
-   * without them — there is no silent same-thread fallback. Background images
+   * per-frame deltas cross as transferable span messages. Requires Worker,
+   * OffscreenCanvas and the selected graphics API in the worker. Failure
+   * to acquire the context rejects `cy.ready`. Background images
    * decode in the worker (SVG sources raster on the main thread, which has
-   * the `<img>` they need), the force layout's integrator runs there, and CPU
-   * tweens cross as ordinary deltas. Labels use the faces listed in `fonts` —
-   * the page's `@font-face` rules do not reach a worker. Verified end to end
-   * in Chromium; WebKit's worker font and image mechanics are verified, its
-   * worker-side WebGPU is not.
+   * the `<img>` they need). On WebGPU the GPU force integrator runs there.
+   * CPU tweens cross as ordinary deltas. Worker labels use the faces listed
+   * in `fonts`.
    */
   worker?: boolean;
   /**
@@ -1165,7 +1163,8 @@ export interface RendererStats {
   frames: number;
   /** CPU cost of building + submitting the last frame (encoding is fire-and-forget) */
   cpuFrameMs: number;
-  /** GPU execution time of the last measured scene pass; 0 when 'timestamp-query' is unavailable */
+  /** GPU execution time of the last measured scene pass. Zero until a valid
+   * WebGPU timestamp or WebGL2 elapsed query has resolved. */
   gpuFrameMs: number;
   /**
    * how many GPU timings have resolved. `gpuFrameMs` is latest-wins and
@@ -1180,6 +1179,7 @@ export interface RendererStats {
   nodes: number;
   edges: number;
   glyphs: number;
+  /** Wall time for the latest completed edge pick tile readback. */
   pickLatencyMs: number;
   /** frames that found the pick staging ring full and deferred the request
    * to a later frame (saturation meter; requests are never dropped) */
@@ -1206,8 +1206,8 @@ export interface RendererStats {
 
 /**
  * The renderer's allocation ledger: every buffer and texture its device
- * creates, counted at creation and at `destroy()`. WebGPU exposes no memory
- * meter, so these are the renderer's own figures — requested bytes, not what
+ * creates, counted at creation and at `destroy()`. These are the renderer's
+ * own figures — requested bytes, not what
  * the driver commits — and a figure that trends upward across a session at a
  * fixed graph size is a leak. All zero before `ready`.
  */
@@ -1238,7 +1238,7 @@ export interface GpuMemoryStats {
  * info) => …)`. Fired when the renderer's device refused an allocation,
  * reported an error nothing else caught, or when the renderer stopped drawing
  * a feature because its buffer would not fit the device — the degradation
- * order: labels first, then charts and images, then gradients.
+ * order: labels, charts, images, curves, gradients, frames.
  */
 export interface GpuErrorInfo {
   /**

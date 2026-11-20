@@ -162,12 +162,11 @@ requirement to finish every feature in the inventory.
   features compose with semantic zoom and aggregation at application scale.
 - **Rendering output and compatibility:** working rendering in environments
   without WebGPU and SVG vector export are minimum requirements for the first
-  alpha. WebGL is the likely fallback; settle the backend and supported
-  environment matrix, automatic capability selection, shared rendering
-  semantics and any explicit limits. Validate representative graph, style and
-  label fixtures through both rendering paths and SVG export. These require
-  working output before alpha, not only a feasibility decision; current
-  WebGPU-only rendering and raster export do not meet this minimum.
+  alpha. The WebGL2 fallback draws the graph and annotations, handles input
+  and exports raster images. Chromium compares the live scene inventory
+  across WebGPU and WebGL2 in CI. The performance budgets and SVG export
+  remain open. See the measured workloads and browser coverage in
+  [the renderer notes](agents/rendering.md).
 - **Annotations, draw layers and export:** define annotation identity, storage,
   styling, picking and draw order, plus the rendering information shared by
   raster, SVG and headless export. Decide PDF and additional-layer scope so

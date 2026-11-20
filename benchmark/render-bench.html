@@ -295,7 +295,7 @@
 
         const raf = () => new Promise( res => requestAnimationFrame( res ) );
 
-        async function createInstance( which, labels, form ){
+        async function createInstance( which, labels, form, backend ){
           side = which;
 
           const defs = scene.make(); // fresh defs; both factories mutate/adopt
@@ -470,10 +470,15 @@
               style: { nodes: nodesStyle, edges: edgesStyle },
               // pin the adaptive render scale: this benchmark measures raw
               // scene cost at native resolution
-              renderer: { renderScaleMin: 1, renderScaleMax: 1 }
+              renderer: { backend, renderScaleMin: 1, renderScaleMax: 1 }
             } );
 
             await cy.ready;
+            const renderer = cy.renderer();
+            if( cy.stats().backend !== backend ||
+              ( backend === 'webgl2' ? !( renderer.gl instanceof WebGL2RenderingContext ) : renderer.device == null ) ){
+              throw new Error( 'Expected the ' + backend + ' renderer and its native context' );
+            }
             if( cy.annotations().length !== ( scene.spec.annotations ?? 0 ) ) throw new Error( 'renderer benchmark did not load its authored annotations' );
           }
 
@@ -524,6 +529,7 @@
           const stats = isGpu ? () => cy.renderer().stats() : null;
           const wallMs = [];
           const gpuMs = [];
+          const cpuMs = [];
           let dir = 1;
           let tick = 0;
           // round 65.12: sample on a *new reading*, not on a changed value.
@@ -564,6 +570,7 @@
                 const per = ( now - lastFrameT ) / k;
 
                 for( let i = 0; i < k; i++ ){ wallMs.push( per ); }
+                if( isGpu ){ cpuMs.push( stats().cpuFrameMs ); }
               }
 
               lastFrames = frames;
@@ -596,7 +603,7 @@
           }
 
           return {
-            wallMs, gpuMs,
+            wallMs, gpuMs, cpuMs,
             frames: wallMs.length,
             elapsedMs: performance.now() - start,
             renderScale: isGpu ? stats().renderScale : 1
@@ -670,6 +677,7 @@
           return {
             latenciesMs: latencies,
             nulls,
+            lastTileLatencyMs: cy.renderer().stats().pickLatencyMs ?? 0,
             deferrals: ( cy.renderer().stats().pickDeferrals ?? 0 ) - deferrals0
           };
         }
@@ -884,10 +892,116 @@
           return { cpuMs, spread };
         }
 
+        // Repeat the same solo drag and snap using the pointer lane. The
+        // state and the final visible color are checked outside the sample.
+        async function annotationGestureScenario( omitPaint ){
+          const first = { x: 180, y: 190 };
+          const loose = { x: 236, y: 254 };
+          const last = { x: 475, y: 245 };
+          cy.viewport( { zoom: 1, pan: { x: 0, y: 0 } } );
+          cy.$id( 'n0' ).position( first );
+          cy.$id( 'n1' ).position( last );
+          const a = cy.addAnnotation( {
+            data: { id: 'gesture-annotation' }, kind: 'shape', layer: 'foreground',
+            position: first, width: 72, height: 52, text: 'Note',
+            style: { backgroundColor: '#d83b65', backgroundOpacity: 1 }
+          } ).select();
+          const renderer = cy.renderer();
+          await raf(); await raf();
+          if( omitPaint ){
+            const pipeline = renderer.annotations ?? renderer.annotationPipeline;
+            if( pipeline == null ){ throw new Error( 'Annotation control could not find the draw pass' ); }
+            pipeline.draw = () => {};
+          }
+          const canvas = renderer.canvas;
+          const bounds = canvas.getBoundingClientRect();
+
+          const event = ( type, p ) => canvas.dispatchEvent( new PointerEvent( type, {
+            pointerType: 'mouse', pointerId: 55, button: 0,
+            clientX: bounds.left + p.x, clientY: bounds.top + p.y, bubbles: true
+          } ) );
+          const near = ( p ) => a.position().x === p.x && a.position().y === p.y;
+
+          const displayed = async () => {
+            const gl = renderer.gl;
+            let gpuDone = false;
+            let gpuError;
+            const fence = gl?.fenceSync( gl.SYNC_GPU_COMMANDS_COMPLETE, 0 );
+            if( gl == null ){
+              renderer.device.queue.onSubmittedWorkDone().then( () => { gpuDone = true; }, error => { gpuError = error; } );
+            } else if( fence != null ){
+              gl.flush();
+            } else {
+              throw new Error( 'No WebGL2 feedback fence' );
+            }
+            try {
+              do {
+                await raf();
+                if( gpuError != null ){ throw gpuError; }
+                if( fence != null ){
+                  const status = gl.clientWaitSync( fence, 0, 0 );
+                  if( status === gl.WAIT_FAILED ){ throw new Error( 'Feedback fence failed' ); }
+                  gpuDone = status !== gl.TIMEOUT_EXPIRED;
+                }
+              } while( !gpuDone );
+            } finally {
+              if( fence != null ){ gl.deleteSync( fence ); }
+            }
+            await raf(); // the completed frame can reach the compositor
+          };
+
+          const feedback = ( fire, settled ) => new Promise( ( resolve, reject ) => {
+            const start = performance.now();
+            const onRender = () => {
+              if( !settled() ){ return; }
+              cy.off( 'render', onRender );
+              displayed().then( () => {
+                clearTimeout( timeout );
+                resolve( performance.now() - start );
+              }, error => { clearTimeout( timeout ); reject( error ); } );
+            };
+            const timeout = setTimeout( () => {
+              cy.off( 'render', onRender );
+              reject( new Error( 'Gesture did not produce its expected final state and frame' ) );
+            }, 3000 );
+            cy.on( 'render', onRender );
+            fire();
+          } );
+
+          const detachMs = [];
+          const snapMs = [];
+          for( let i = 0; i < 35; i++ ){
+            a.attachment( { targetId: 'n0', ownPoint: 'center', targetPoint: 'center' } );
+            await raf();
+            event( 'pointerdown', first );
+            const detach = await feedback( () => event( 'pointermove', loose ), () => a.attachment() == null && near( loose ) );
+            event( 'pointermove', { x: last.x - 2, y: last.y + 1 } );
+            const snap = await feedback( () => event( 'pointerup', last ), () => a.attachment()?.targetId === 'n1' && near( last ) );
+            if( i >= 5 ){
+              detachMs.push( detach );
+              snapMs.push( snap );
+            }
+          }
+
+          const blob = await cy.png( { output: 'blob' } );
+          const image = await createImageBitmap( blob );
+          const inspect = document.createElement( 'canvas' );
+          inspect.width = image.width;
+          inspect.height = image.height;
+          const context = inspect.getContext( '2d' );
+          context.drawImage( image, 0, 0 );
+          image.close();
+          const pixel = context.getImageData( last.x + 22, last.y + 8, 1, 1 ).data;
+          if( pixel[ 0 ] < 180 || pixel[ 1 ] > 100 || pixel[ 2 ] < 60 || pixel[ 3 ] < 245 ){
+            throw new Error( 'The final snapped annotation was missing from rendered pixels' );
+          }
+          return { detachMs, snapMs };
+        }
+
         window.bench = {
           loadScene, createInstance, destroyInstance,
           panScenario, pickScenario, compactionScenario, exportPng, forceLayoutScenario,
-          silentSettleScenario, constrainedSettleScenario,
+          silentSettleScenario, constrainedSettleScenario, annotationGestureScenario,
           hasGpu: () => typeof navigator !== 'undefined' && navigator.gpu != null
         };
       } )();

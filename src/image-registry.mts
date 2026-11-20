@@ -466,7 +466,7 @@ export class ImageRegistry {
     return out;
   }
 
-  /** Decoded entries still owned by the model, for rebuilt renderer resources. */
+  /** Decoded entries still owned by the model, for rebuilt renderer resources. @internal */
   *readyEntries(): IterableIterator<ImageEntry> {
     for (const entry of this.entries) {
       if (entry?.status === IMAGE_READY && entry.data != null) yield entry;

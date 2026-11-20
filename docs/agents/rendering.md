@@ -95,17 +95,17 @@ The feature gallery's annotations family has five bounded goldens. Run
 scene detects absent draws; `ANNOTATION_CONTROL=flip` on the background scene
 must detect the reversed tier. Mouse/touch body and live-attachment behavior is
 in `playwright-tests/annotations-renderer.spec.js`, including the worker path.
-Interactive handle editors and the later SVG/WebGL2 ports remain separate work.
+Interactive handle editors and SVG export remain separate work.
 
 ## WebGL2 selection and data textures
 
 The main thread defaults to `backend: 'auto'`. It tries a non-fallback
 WebGPU adapter and a working device, then WebGL2. Explicit backends stay
-pinned. The worker host uses WebGPU pending its WebGL2 port. Goldens and
+pinned. The worker tries the same backends in its own realm. Goldens and
 existing WebGPU-only fixtures explicitly request WebGPU, including on
 SwiftShader. The WebGPU tween programs stay cold until used.
 
-The WebGL2 foundation clears the canvas and rebuilds its textures from the
+WebGL2 clears the canvas and rebuilds its textures from the
 canonical store when the same browser context is restored. Use
 `TextureMirror` for model columns and blobs, and `RecordTextures` for glyph,
 label-gate and image-table uploads. The width is the highest power of two
@@ -114,14 +114,19 @@ per slot; an eight-word column uses two. `edge.width` and the chart blob
 keep their mixed lanes as unsigned words. The current glyph format packs 18
 words, so each glyph touches five texels in its dense RGBA texture.
 
-Set `WEBGL2_MATRIX=1` to enable the staging projects `webgl2-chromium`,
+Set `WEBGL2_MATRIX=1` to enable the focused projects `webgl2-chromium`,
 `webgl2-firefox` and `webgl2-webkit`. They report the adapter and context
 actually reached. Firefox can need a working host display even in headless
 mode. Set `WEBGL2_SCENES=1` to replay the existing golden and v3-parity
-fixtures through both v4 backends. Replay uses the live viewport so it can
-test drawing before WebGL2 image export lands. Keep a fixture pending until
-its drawing families and deliberately broken control have passed. Pending
-fixtures must exceed the bound.
+fixtures through both v4 backends. Chromium runs this comparison in CI and
+requires both contexts. Replay uses the live viewport. The harness draws
+once, waits for pending vector and glyph raster promotions, then captures
+a fresh frame so both backends compare at the settled raster tier.
+Firefox CI runs the native WebGL2 checks alongside the dedicated, shared
+and service-worker model tests using Mesa software GL under Xvfb. Each
+WebGL2 project runs the ten recorded graph gestures. The existing parity
+project keeps the WebGPU page and worker replays.
+[Playwright documents the dependency installation and Xvfb launch](https://playwright.dev/docs/ci).
 
 The live comparison uses a pixelmatch threshold of 0.05 and a maximum
 mismatch ratio of 0.001. Pixelmatch discounts detected antialias pixels.
@@ -139,6 +144,13 @@ release support depends on the platform. See [Chrome's troubleshooting
 guide](https://developer.chrome.com/docs/web-platform/webgpu/troubleshooting-tips),
 [WebKit's Safari 26 notes](https://webkit.org/blog/17640/webkit-features-for-safari-26-2/),
 and [Mozilla's feature status](https://developer.mozilla.org/en-US/docs/Mozilla/Firefox/Experimental_features).
+
+The style audit found four paintable properties without a non-default
+golden setting. Focused fixtures compare the default and changed states
+on both backends. They cover node and edge text transforms, edge text
+justification and the minimum edge font size. The changed state moved
+4,274, 3,330, 1,163 and 2,555 pixels in Chromium, respectively. Each
+state compared at zero differing pixels across the backends.
 
 ### WebGL2 node passes
 
@@ -301,7 +313,10 @@ asynchronous readback ring. Pan, resize and model changes invalidate the
 cached tile. The CPU scans the same cull inputs for `viewportCounts()`.
 
 The 168 existing live visual pairs are now enabled in Chromium. The
-annotation image pair differs by 136 pixels (0.0283%). Chromium's shared
+annotation image pair differs by 136 pixels (0.0283%). The live pairs
+wait for SVG and glyph-atlas promotion on both backends. This removed a
+275-pixel SwiftShader close-up difference from comparing different
+atlas tiers. Chromium's shared
 gesture replay matched hit IDs and parts, joint drag, solo detachment,
 the snapped attachment and final pixels. The nine original bundle hit
 and stability checks passed in Chromium, Firefox and WebKit. A
@@ -322,8 +337,8 @@ that reached readiness. WebGL2 draws directly to the transferred
 OffscreenCanvas. Main-thread worker input, annotation state, viewport
 updates, fonts and images use the same message protocol as WebGPU. The
 measured Chromium and Firefox worker contexts passed the annotation and
-export fixtures. This WebKit build could create WebGL2 on the main
-thread, but returned null for WebGL2 in a worker on a transferred canvas.
+export fixtures. Playwright WebKit 26.5 on Linux created WebGL2 on the
+main thread and returned null for WebGL2 on a transferred worker canvas.
 The browser fixtures check that a worker request reports that failure.
 
 WebGL2 reports the texture layout's actual texel limit to the model.
@@ -332,6 +347,82 @@ allocation ledger assigns native buffers, textures and depth storage to
 the existing resource labels. GL allocation checks report their failure
 through `gpuerror`. Optional scene resources degrade by the existing
 family names. The same churn, leak control and five-loss recovery probes
-check all three graphics engines. A full export matched WebGPU across
-forced 64-pixel framebuffer tiles in Chromium, and worker and main-thread
-exports matched byte for byte in Chromium and Firefox.
+check all three graphics engines. The soak prewarms the larger glyph
+atlas and pins render scale before reading its allocation baseline. The
+leak control still requires the exact leaked bytes and allocation count.
+
+A full export matched WebGPU across forced 64-pixel framebuffer tiles in
+Chromium. Worker and main-thread exports matched byte for byte in
+Chromium and Firefox.
+
+### Measured WebGPU and WebGL2 costs
+
+The November 20, 2026 run used the same physical Radeon RX 580 on Linux
+and Chromium 149.0.7827.55 for both backends. WebGPU reported AMD GCN4
+with a non-fallback device. WebGL2 reported ANGLE with RADV Vulkan
+1.4.328 and returned valid disjoint-timer-query samples. The published
+`ndex-xlarge` (19.6k nodes, 465k edges), `gen-25k-wrap-outline` (25k
+nodes, 50k edges) and annotation gesture ran in three serial pairs, with
+the backend order reversed in the middle pair. Every run used 1280×800
+at DPR 2 and fixed render scale 1. The table gives the median of the three
+run percentiles, except for the single additional translucent
+`gen-25k-curved` pair.
+
+Pan rows used 700 ms of warmup and at least two seconds of frames per
+view. Wall time includes vsync. Device time comes from elapsed GPU
+queries, and CPU time measures the renderer frame's main-thread work.
+Every hover run made 80 public pick calls during pan and recorded the
+latest tile readback separately. Each annotation run used five warmups
+and 30 scripted detach and snap samples. Feedback timing runs through
+GPU completion and a subsequent compositor opportunity. The fixture
+checks the attachment states and the final painted pixel. Its missing
+paint control failed the pixel probe.
+
+Times are milliseconds p50 / p99.
+
+| Pan workload | WebGPU wall | WebGL2 wall | WebGPU device | WebGL2 device | WebGPU CPU | WebGL2 CPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ndex fit-all | 33.40 / 50.10 | 16.80 / 33.50 | 36.30 / 36.62 | 23.84 / 24.00 | 0.20 / 0.30 | 0.20 / 0.30 |
+| ndex 20× | 33.30 / 50.20 | 33.50 / 50.10 | 35.09 / 35.95 | 40.00 / 40.94 | 0.20 / 0.30 | 0.10 / 0.20 |
+| Wrapped, outlined labels fit-all | 16.70 / 16.90 | 16.70 / 16.90 | 4.61 / 4.62 | 8.13 / 8.14 | 0.20 / 0.30 | 0.20 / 0.30 |
+| Wrapped, outlined labels 20× | 16.70 / 16.90 | 16.70 / 16.90 | 6.09 / 6.12 | 9.12 / 9.14 | 0.10 / 0.30 | 0.10 / 0.30 |
+| Translucent curves fit-all | 16.70 / 33.50 | 16.70 / 33.50 | 18.89 / 18.91 | 22.46 / 22.68 | 0.20 / 0.30 | 0.10 / 0.20 |
+| Translucent curves 20× | 16.70 / 16.90 | 16.70 / 16.90 | 7.89 / 7.95 | 15.11 / 15.16 | 0.20 / 0.30 | 0.10 / 0.20 |
+
+| Interaction | WebGPU | WebGL2 |
+| --- | ---: | ---: |
+| ndex hover | 0.40 / 72.30 | 0.30 / 50.20 |
+| Wrapped, outlined graph hover | 17.30 / 17.60 | 33.40 / 33.50 |
+| Translucent curves hover | 29.40 / 38.40 | 50.00 / 66.60 |
+| Annotation detach | 33.20 / 33.30 | 33.20 / 33.30 |
+| Annotation snap | 49.80 / 49.90 | 49.80 / 49.90 |
+
+Wrapped-graph hover runs used labels hidden, matching the existing
+hover scenario. The median of the latest tile timings was 41.8 ms for
+WebGPU and 49.5 ms for WebGL2 on ndex, and 16.8 ms and 32.5 ms on the
+wrapped graph. There were zero ring deferrals. Use
+`npm run benchmark:renderer -- --backend webgl2 --alpha` and the
+corresponding `--backend webgpu` command to repeat the named workloads.
+Maintainer approval of workload-specific performance budgets is pending.
+
+On the RX 580, the 244-case Chromium project took 70.43 seconds with
+three workers. The 244-case SwiftShader shakedown took 538 seconds.
+Two close-up label pairs reached different lazy atlas tiers in the
+shakedown and both compared at zero pixels after the harness settled
+glyph raster promotion. The expanded 258-case SwiftShader run took
+804 seconds with other tests sharing the host. All 257 completed
+assertions passed. The image layers pair timed out at 30 seconds in
+that run. After raising the paired project's timeout to 60 seconds,
+the pair finished in 8.9 seconds with one worker and zero differing
+pixels. Across the run and retry, all 168 live scene pairs passed.
+The largest mismatch was 0.0579% on hardware and 0.0562% on SwiftShader,
+both on the edge paint gallery, against the fixed 0.1% bound.
+Times cover Playwright on this machine. The CI job also installs the
+browser and builds the project and v3 bundles.
+
+On the same local Linux host, Firefox 151.0 under Xvfb and Mesa
+llvmpipe ran 84 cases with two workers in 120.97 seconds. All 82
+applicable tests passed, including page and worker WebGL2, the recorded
+gestures and the three browser worker model contexts. The two skipped
+comparisons require WebGPU, which this build did not expose. The GitHub
+Actions job uses Ubuntu 24.04 and installs its display dependencies.

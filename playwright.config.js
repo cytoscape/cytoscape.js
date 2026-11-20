@@ -135,7 +135,8 @@ export default defineConfig({
   },
 
   projects: [
-    // The staging matrix is explicit until the drawing passes are ported.
+    // Chromium's live scene pairs gate in CI. Firefox and WebKit remain
+    // available for the focused native tests through WEBGL2_MATRIX.
     ...(process.env.WEBGL2_MATRIX || process.env.WEBGL2_SCENES
       ? [
           ['chromium', devices['Desktop Chrome']],
@@ -145,9 +146,12 @@ export default defineConfig({
           name: `webgl2-${engine}`,
           testMatch: [
             /webgl2-(foundation|parity|nodes|straight|curves|labels|images|interaction|export|limits)\.spec\.js/,
-            /(annotations-renderer|bundles|soak)\.spec\.js/,
+            /(annotations-renderer|bundles|gestures|soak)\.spec\.js/,
+            ...(engine === 'firefox' ? [/contexts\.spec\.js/] : []),
             ...(process.env.WEBGL2_SCENES ? [/visual\.spec\.js/] : []),
           ],
+          grepInvert:
+            /gesture traces on the (webgpu|worker) host|gesture traces on v3/,
           use: {
             ...device,
             ...(engine === 'chromium'
@@ -291,6 +295,7 @@ export default defineConfig({
         /bundles\.spec\.js/,
       ],
       grep: /gestures\.spec|bundles\.spec|v3-vs-v4 render parity/,
+      grepInvert: /gesture traces on the webgl2 host/,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chromium',

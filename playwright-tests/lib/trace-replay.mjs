@@ -12,8 +12,8 @@ Round 142 (item 31, the trace tier): the replayer — one function that
 plays a script from `gesture-traces.mjs` against a live instance on
 `parity.html` and returns a snapshot per phase.
 
-It drives v4 through any host (the same-thread renderer, the worker host,
-and the WebGL2 backend once round 137 lands) and v3 through its own
+It drives v4 through any host (the same-thread WebGPU and WebGL2 renderers
+and the WebGPU worker host) and v3 through its own
 container, with the same steps.  Mouse input is trusted Playwright input
 (`page.mouse` / `page.keyboard`), so it goes through the real listeners;
 touch is `PointerEvent`s dispatched on the canvas, the only multi-touch a
@@ -56,6 +56,9 @@ const mount = async (page, { lib, options, selected }) => {
 
       if (lib !== 'v3') {
         await cy.ready;
+        const backend = options?.renderer?.backend ?? 'webgpu';
+        if (cy.stats().backend !== backend)
+          throw new Error(`Gesture trace expected ${backend}`);
         await new Promise((resolve) => {
           cy.one('render', () => resolve());
           cy.panBy({ x: 1, y: 0 });

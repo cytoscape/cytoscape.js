@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { captureFamily, mountBackend } from './lib/webgl-parity.mjs';
+import { PNG } from 'pngjs';
+import {
+  captureFamily,
+  compareBackends,
+  mountBackend,
+} from './lib/webgl-parity.mjs';
 
 const PAGE = 'http://127.0.0.1:3333/playwright-page/index.html';
 const FONT = "'Open Sans', sans-serif";
@@ -167,6 +172,92 @@ test('shares the node label priority and minimum-size gates', async ({
   expect(countPixels(image, pixels, red)).toBe(0);
   expect(countPixels(image, pixels, blue)).toBe(0);
 });
+
+// The coverage enumerator lists these four paintable properties without
+// a non-default golden. Render the changed and default versions through
+// both backends, then require the property itself to affect the image.
+const labelGapScene = {
+  elements: [
+    node('label', 320, 124),
+    node('start', 70, 295),
+    node('end', 570, 295),
+    { data: { id: 'edge', source: 'start', target: 'end' } },
+  ],
+  style: {
+    nodes: {
+      width: 10,
+      height: 10,
+      'background-opacity': 0,
+      'font-family': FONT,
+      'font-size': 43,
+      'text-halign': 'center',
+      'text-valign': 'center',
+    },
+    edges: {
+      width: 4,
+      'line-opacity': 0,
+      'font-size': 43,
+    },
+  },
+};
+
+for (const [name, id, label, props] of [
+  [
+    'node text-transform',
+    'label',
+    { label: 'Distinct Mixed Case Text', color: '#1a5f3b' },
+    { 'text-transform': 'uppercase' },
+  ],
+  [
+    'edge text-transform',
+    'edge',
+    { label: 'Distinct Mixed Case Text', color: '#1a5f3b' },
+    { 'text-transform': 'lowercase' },
+  ],
+  [
+    'edge text-justification',
+    'edge',
+    {
+      label: 'A much longer first line\nshort',
+      color: '#1a5f3b',
+      'text-wrap': 'wrap',
+      'text-max-width': 520,
+    },
+    { 'text-justification': 'right' },
+  ],
+  [
+    'edge min-zoomed-font-size',
+    'edge',
+    { label: 'Above the default floor', color: '#1a5f3b' },
+    { 'min-zoomed-font-size': 55 },
+  ],
+]) {
+  test(`compares the painted golden-coverage gap for ${name}`, async ({
+    page,
+  }, testInfo) => {
+    const capture = (bypass) =>
+      captureFamily(
+        page,
+        {
+          ...labelGapScene,
+          style: {
+            ...labelGapScene.style,
+            bypasses: { [id]: bypass },
+          },
+        },
+        testInfo,
+      );
+    const plain = await capture(label);
+    const changed = await capture({ ...label, ...props });
+    const control = await compareBackends(
+      PNG.sync.write(changed),
+      PNG.sync.write(plain),
+      testInfo,
+      { expectMismatch: true },
+    );
+    console.log(`[property control] ${name}: ${control.mismatched} px`);
+  });
+}
 
 test('promotes a newly mounted atlas and rebuilds it after context loss', async ({
   page,

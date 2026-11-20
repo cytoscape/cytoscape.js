@@ -6,12 +6,12 @@ dedicated worker, a shared worker and a service worker.
 
 Round 100's support matrix (`documentation/md/environments.md`)
 claims T0 — the headless core — in each of them, and this is the gate
-that makes the claim CI's rather than the round's: each context imports
+that verifies the claim: each context imports
 the page's own bundle and runs the cross-runtime smoke's value
 assertions (`playwright-page/contexts-smoke.mjs`), and answers how many
-ran.  It rides the `renderer` and `renderer-webkit` projects, so Chromium
-and WebKit both hold it.  No adapter is needed and nothing soft-skips:
-every context named here exists in both engines, and a context that
+ran. Chromium and WebKit run it in the renderer projects. Firefox runs
+it alongside the WebGL2 renderer fixtures. The tests require every
+named context without a GPU adapter. A context that
 cannot be constructed fails the test with the reason.
 
 Worklets are recorded, not gated: they fail at module evaluation

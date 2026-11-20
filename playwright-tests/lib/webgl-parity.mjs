@@ -147,204 +147,32 @@ export async function mountBackend(page, options, backend) {
 /** Draw the same graph fixture on a requested backend and capture its container. */
 export async function captureBackend(page, options, backend) {
   await mountBackend(page, options, backend);
-  await waitForImages(page);
-  await settleFrame(page, 'cy');
+  await settleSceneRasters(page, 'cy');
   return await page
     .locator('#cytoscape')
     .screenshot({ animations: 'disabled', scale: 'css' });
 }
 
-async function waitForImages(page) {
-  await waitForSceneImages(page, 'cy');
-}
-
-async function waitForSceneImages(page, instance) {
-  await page.waitForFunction((instance) => {
+async function settleSceneRasters(page, instance) {
+  // The first render starts lazy SVG and font atlas promotion. The live
+  // pair must compare the same settled tier even if one backend uploads
+  // or compiles its first pipelines sooner than the other.
+  await settleFrame(page, instance);
+  const settled = (instance) => {
     const cy = window[instance];
     const images = cy._store.images;
     const renderer = cy.renderer();
     return (
-      images.liveCount() === 0 ||
-      (images.pendingCount() === 0 &&
-        !images.busy() &&
-        renderer.imagePromoteTimer == null &&
-        renderer.rasterPromotionTimer == null)
+      images.pendingCount() === 0 &&
+      !images.busy() &&
+      renderer.imagePromoteTimer == null &&
+      renderer.rasterPromotionTimer == null
     );
-  }, instance);
+  };
+  if (await page.evaluate(settled, instance)) return;
+  await page.waitForFunction(settled, instance);
+  await settleFrame(page, instance);
 }
-
-// Add a scene when the families it exercises have been ported and its
-// corresponding broken-port control exceeds the shared bound.
-const readyScenes = new Set([
-  'emphasis-tiers',
-  'feature-emphasis-declutter',
-  'feature-emphasis-declutter-dimOpacity-0',
-  'feature-emphasis-declutter-dimOpacity-1',
-  'feature-emphasis-declutter-labelDeclutter-none',
-  'feature-annotations-arrows',
-  'feature-annotations-background',
-  'feature-annotations-foreground',
-  'feature-annotations-images',
-  'feature-annotations-text',
-  'charts-heat-bars',
-  'charts-pie-stripes',
-  'feature-charts-bars',
-  'feature-charts-heat',
-  'feature-charts-palette',
-  'feature-compounds-miniature',
-  'feature-images-layers',
-  'images-basic',
-  'images-cover-clip',
-  'images-multi',
-  'images-sdf-icons',
-  'parity-charts-pie',
-  'parity-charts-stripes',
-  'parity-images',
-  'parity-images-multi',
-  'arrow-gap',
-  'arrow-scalars',
-  'arrow-shapes',
-  'bezier-bundles',
-  'border-styles',
-  'bundles-wide',
-  'compound-loops',
-  'compounds',
-  'core-active-bg',
-  'core-selection-box',
-  'curved-arrows',
-  'curved-edge-labels',
-  'edge-label-autorotate',
-  'edge-labels',
-  'edge-layers',
-  'end-labels',
-  'far-zoom-lod',
-  'feature-arrows-scalars',
-  'feature-arrows-shapes',
-  'feature-compounds-hulls',
-  'feature-compounds-hulls-exclude',
-  'feature-compounds-minimums',
-  'feature-compounds-padding-sides',
-  'feature-compounds-padding-width',
-  'feature-compounds-padding-width-paddingRelativeTo-average',
-  'feature-compounds-padding-width-paddingRelativeTo-height',
-  'feature-compounds-padding-width-paddingRelativeTo-max',
-  'feature-compounds-padding-width-paddingRelativeTo-min',
-  'feature-edges-endpoints',
-  'feature-edges-loops',
-  'feature-edges-radius-arc',
-  'feature-edges-radius-influence',
-  'feature-edges-routes',
-  'feature-edges-taxi',
-  'feature-labels-edges',
-  'feature-labels-font-keywords',
-  'feature-labels-font-keywords-fontStyle-italic',
-  'feature-labels-font-keywords-fontStyle-oblique',
-  'feature-labels-font-keywords-fontWeight-100',
-  'feature-labels-font-keywords-fontWeight-200',
-  'feature-labels-font-keywords-fontWeight-300',
-  'feature-labels-font-keywords-fontWeight-500',
-  'feature-labels-font-keywords-fontWeight-600',
-  'feature-labels-font-keywords-fontWeight-700',
-  'feature-labels-font-keywords-fontWeight-800',
-  'feature-labels-font-keywords-fontWeight-900',
-  'feature-labels-font-keywords-fontWeight-bold',
-  'feature-labels-font-keywords-fontWeight-bolder',
-  'feature-labels-font-keywords-fontWeight-lighter',
-  'feature-labels-font-keywords-fontWeight-normal',
-  'feature-labels-nodes',
-  'feature-mappers-scales',
-  'feature-paint-borders',
-  'feature-paint-edges',
-  'feature-paint-fills',
-  'feature-paint-ghosts',
-  'feature-paint-layers',
-  'feature-paint-nodes',
-  'feature-paint-outlines',
-  'feature-shapes-underlays',
-  'ghost',
-  'gradients',
-  'haystack',
-  'label-align',
-  'label-border-styles',
-  'label-boxes',
-  'label-outline-closeup',
-  'label-outline-words',
-  'label-visuals',
-  'labels-bold-italic',
-  'labels-open-sans',
-  'labels-wrap',
-  'labels-wrap-edge',
-  'labels-zoom-closeup',
-  'line-styles',
-  'manual-endpoints',
-  'mapped-colors',
-  'mid-arrows',
-  'node-layers',
-  'nodes-edges-arrows',
-  'parity-arrow-alpha',
-  'parity-arrow-gap',
-  'parity-arrow-hollow',
-  'parity-arrow-size',
-  'parity-barrel',
-  'parity-basic',
-  'parity-border-dashed',
-  'parity-border-dotted-double',
-  'parity-border-ellipse',
-  'parity-border-geom',
-  'parity-border-poly',
-  'parity-bundle-wide',
-  'parity-casing',
-  'parity-closeup-bends',
-  'parity-closeup-bundle-wide',
-  'parity-closeup-curves',
-  'parity-closeup-edges',
-  'parity-closeup-gap',
-  'parity-closeup-heads',
-  'parity-closeup-hollow',
-  'parity-closeup-labels',
-  'parity-closeup-layer-arrows',
-  'parity-closeup-layer-caps',
-  'parity-closeup-layer-hairpins',
-  'parity-closeup-layer-joins',
-  'parity-closeup-layer-underarrows',
-  'parity-closeup-layers',
-  'parity-closeup-midarrow',
-  'parity-closeup-text-border-style',
-  'parity-compound-arrows',
-  'parity-compound-loops',
-  'parity-compounds',
-  'parity-curves',
-  'parity-dash-props',
-  'parity-edge-layers',
-  'parity-endpoints',
-  'parity-ghost',
-  'parity-gradients',
-  'parity-haystack0',
-  'parity-node-layers',
-  'parity-opacity-split',
-  'parity-outline',
-  'parity-outline-style',
-  'parity-outlined-labels',
-  'parity-polygon',
-  'parity-round-shapes',
-  'parity-routes',
-  'parity-selection',
-  'parity-selection-named',
-  'parity-text-rotation',
-  'parity-transform',
-  'parity-triangle',
-  'polygon-shapes',
-  'segments-families',
-  'selection-accent',
-  'selection-overridden',
-  'self-loops',
-  'shape-polygon',
-  'shapes-27',
-  'shapes-27-round',
-  'straight-triangle',
-  'taxi-families',
-  'unbundled-bezier',
-]);
 
 export function isBackendParity(testInfo) {
   return testInfo.project.name.startsWith('webgl2-');
@@ -420,8 +248,7 @@ export async function compareExistingScene(
           selector,
         },
       );
-      await waitForSceneImages(page, '__backendParityCy');
-      await settleFrame(page, '__backendParityCy');
+      await settleSceneRasters(page, '__backendParityCy');
       captures.push(
         capture == null
           ? await page
@@ -437,12 +264,9 @@ export async function compareExistingScene(
       }, selector);
     }
   }
-  const expectMismatch = !readyScenes.has(name);
-  const result = await compareBackends(captures[1], captures[0], testInfo, {
-    expectMismatch,
-  });
+  const result = await compareBackends(captures[1], captures[0], testInfo);
   console.log(
-    `[webgl2 parity] ${name}: ${result.mismatched} px (${(result.ratio * 100).toFixed(4)}%)${expectMismatch ? ' · drawing pending' : ''}`,
+    `[webgl2 parity] ${name}: ${result.mismatched} px (${(result.ratio * 100).toFixed(4)}%)`,
   );
 }
 
@@ -474,7 +298,7 @@ export async function captureFamily(page, scene, testInfo) {
     description: 'WebGPU unavailable; WebGL2 framebuffer checks still ran',
   });
   await mountBackend(page, scene, 'webgl2');
-  await waitForImages(page);
+  await settleSceneRasters(page, 'cy');
   return decodePng(await readWebglFrame(page));
 }
 

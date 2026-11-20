@@ -37,12 +37,10 @@ Regenerate the records after an intended change in gesture behaviour
 with `UPDATE_GESTURE_TRACES=1 npx playwright test gestures -g webgpu`
 (the same-thread host writes; review the diff — it is the behaviour).
 
-No pixels are read, but the v4 hosts need a GPU: the hover and edge
-picks are GPU picks.  They soft-skip without an adapter, as every
-renderer spec does; the v3 half needs none and never skips.  The spec
-rides the `parity` project: the machine's own adapter, since no pixel is
-read (SwiftShader on a GPU-less runner; ~2.5× faster where there is a
-GPU), with both bundles built for this page.
+The hover and edge picks use the mounted renderer. The WebGPU and v3
+traces run in `parity`, and the WebGL2 traces run in the WebGL2 projects.
+Each renderer checks its own required context. The v3 half needs neither
+context. The page loads both library bundles.
 */
 
 const UPDATE = !!process.env.UPDATE_GESTURE_TRACES;
@@ -137,7 +135,7 @@ for (const host of HOSTS) {
       // adapter, the worker host OffscreenCanvas workers too, and a
       // WebGL2 host (round 137) only a WebGL2 context
       if (host.needs === 'webgl2') {
-        test.skip(!(await hasWebGL2(page)), 'no WebGL2 context');
+        expect(await hasWebGL2(page), 'WebGL2 context required').toBe(true);
       } else {
         test.skip(!(await hasAdapter(page)), 'no WebGPU adapter available');
       }

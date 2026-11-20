@@ -58,6 +58,15 @@ test('reports browser and graphics context actually reached', async ({
   });
   console.log(JSON.stringify(reach));
   expect(contexts.webgl2, 'required WebGL2 context unavailable').not.toBeNull();
+  if (
+    process.env.WEBGL2_SCENES &&
+    testInfo.project.name === 'webgl2-chromium'
+  ) {
+    expect(
+      contexts.webgpu.device,
+      'required WebGPU comparison device unavailable',
+    ).toBe(true);
+  }
 });
 
 for (const [mode, expectedBackend, expectedRequests, error] of [

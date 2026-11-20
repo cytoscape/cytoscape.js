@@ -54,10 +54,8 @@ export const TRACES_DIR = path.resolve(
 export const PARITY_PAGE = 'http://127.0.0.1:3333/playwright-page/parity.html';
 
 /**
- * The v4 hosts every trace runs on, each held to the same record.
- * `needs` names the capability the host soft-skips without.  Round 137
- * adds `{ id: 'webgl2', options: { backend: 'webgl2' }, needs: 'webgl2' }`
- * and nothing else.
+ * Each v4 host replays every trace against the same record.
+ * `needs` identifies the capability required before mounting.
  */
 export const HOSTS = [
   { id: 'webgpu', options: {}, needs: 'adapter' },
@@ -65,6 +63,11 @@ export const HOSTS = [
     id: 'worker',
     options: { renderer: { worker: true } },
     needs: 'worker-canvas',
+  },
+  {
+    id: 'webgl2',
+    options: { renderer: { backend: 'webgl2' } },
+    needs: 'webgl2',
   },
 ];
 

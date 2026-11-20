@@ -178,62 +178,74 @@ test('straight and curved arrows and dashed stroke match the rendered scene', as
   );
 });
 
-test('bundled sans labels remain editable with pinned scientific text and fallback', async ({
-  page,
-}, info) => {
-  await compare(
-    page,
-    info,
-    'scientific-labels',
-    {
-      elements: [
-        node('a', 108, 100, 'TNF-α\nMüller'),
-        node('b', 310, 100, 'β₂\nIII WWW'),
-      ],
-      style: {
-        nodes: {
-          label: 'data(label)',
-          width: 38,
-          height: 30,
-          'font-size': 25,
-          'text-wrap': 'wrap',
-          'text-valign': 'bottom',
-          'text-margin-y': 8,
-          'line-height': 1.15,
-          'text-max-width': 170,
+// Match the PNG glyph atlas's grayscale antialiasing. Chromium can otherwise
+// paint colored subpixel fringes around the inline SVG text on Linux.
+const grayscaleTextTest = test.extend({
+  launchOptions: async ({ launchOptions }, use) => {
+    await use({
+      ...launchOptions,
+      args: [...(launchOptions.args ?? []), '--disable-lcd-text'],
+    });
+  },
+});
+
+grayscaleTextTest(
+  'bundled sans labels remain editable with pinned scientific text and fallback',
+  async ({ page }, info) => {
+    await compare(
+      page,
+      info,
+      'scientific-labels',
+      {
+        elements: [
+          node('a', 108, 100, 'TNF-α\nMüller'),
+          node('b', 310, 100, 'β₂\nIII WWW'),
+        ],
+        style: {
+          nodes: {
+            label: 'data(label)',
+            width: 38,
+            height: 30,
+            'font-size': 25,
+            'text-wrap': 'wrap',
+            'text-valign': 'bottom',
+            'text-margin-y': 8,
+            'line-height': 1.15,
+            'text-max-width': 170,
+          },
         },
       },
-    },
-    300,
-  );
-  const labels = page.locator('#svg [data-label] text');
-  await expect(labels).toHaveText(['TNF-α', 'Müller', 'β₂', 'III WWW']);
-  const mounted = await page.evaluate(async () => {
-    const svg = await window.cy.svg({
-      advanceOf: () => {
-        throw Error('headless advance used in browser');
-      },
+      300,
+    );
+    const labels = page.locator('#svg [data-label] text');
+    await expect(labels).toHaveText(['TNF-α', 'Müller', 'β₂', 'III WWW']);
+    const mounted = await page.evaluate(async () => {
+      const svg = await window.cy.svg({
+        advanceOf: () => {
+          throw Error('headless advance used in browser');
+        },
+      });
+      const headless = cytoscape({
+        elements: [{ data: { id: 'test' }, position: { x: 120, y: 100 } }],
+        style: {
+          nodes: { label: 'AAA A', 'text-wrap': 'wrap', 'text-max-width': 40 },
+        },
+      });
+      const own = await headless.svg({ advanceOf: () => 20 });
+      headless.destroy();
+      return {
+        warnings: svg.warnings,
+        headlessLines: own.output.match(/<text /g).length,
+        laid: window.cy._store
+          .labelDimsAt(0)
+          .layout.lines.map(({ text }) => text),
+      };
     });
-    const headless = cytoscape({
-      elements: [{ data: { id: 'test' }, position: { x: 120, y: 100 } }],
-      style: {
-        nodes: { label: 'AAA A', 'text-wrap': 'wrap', 'text-max-width': 40 },
-      },
-    });
-    const own = await headless.svg({ advanceOf: () => 20 });
-    headless.destroy();
-    return {
-      warnings: svg.warnings,
-      headlessLines: own.output.match(/<text /g).length,
-      laid: window.cy._store
-        .labelDimsAt(0)
-        .layout.lines.map(({ text }) => text),
-    };
-  });
-  expect(mounted.warnings).toEqual([]);
-  expect(mounted.headlessLines).toBeGreaterThan(1);
-  expect(mounted.laid).toEqual(['TNF-α', 'Müller']);
-});
+    expect(mounted.warnings).toEqual([]);
+    expect(mounted.headlessLines).toBeGreaterThan(1);
+    expect(mounted.laid).toEqual(['TNF-α', 'Müller']);
+  },
+);
 
 test('loads the bundled monospace face when first selected', async ({
   page,

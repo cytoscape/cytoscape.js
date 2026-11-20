@@ -457,7 +457,14 @@
               edgesStyle = Object.assign( {}, edgesStyle, FILL_STYLE( scene.spec.fills ).edge );
             }
 
+            const annotations = Array.from( { length: scene.spec.annotations ?? 0 }, ( _, i ) => ( {
+              kind: 'shape', data: { id: 'annotation-' + i }, layer: i % 2 ? 'foreground' : 'background',
+              position: { x: 100 + ( i % 16 ) * 90, y: 100 + Math.floor( i / 16 ) * 90 },
+              width: 75, height: 55, text: 'Note ' + i,
+              style: { backgroundColor: i % 2 ? '#7e9bda' : '#dc9d82', backgroundOpacity: 0.45, fontSize: 16 }
+            } ) );
             cy = cytoscape( {
+              annotations,
               container: stage,
               elements,
               style: { nodes: nodesStyle, edges: edgesStyle },
@@ -467,6 +474,7 @@
             } );
 
             await cy.ready;
+            if( cy.annotations().length !== ( scene.spec.annotations ?? 0 ) ) throw new Error( 'renderer benchmark did not load its authored annotations' );
           }
 
           const initMs = performance.now() - t0;

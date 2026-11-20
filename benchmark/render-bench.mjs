@@ -53,6 +53,21 @@ const ROOT = resolve(DIR, '..');
 const RESULTS_DIR = join(DIR, 'results');
 
 const SCENES = [
+  // Authored annotation frame cost at two populations over the same mid-size
+  // graph. Both tiers are translucent, so node early-z cannot hide all work.
+  // Compare device timestamps because wall frame time can stay at vsync.
+  // Flat device time suggests missing annotations, culling, or opaque overdraw
+  // hiding the annotation tiers.
+  {
+    key: 'annotations-25',
+    label: '1k graph + 25 authored annotations',
+    page: { n: 1000, m: 2000, annotations: 25 },
+  },
+  {
+    key: 'annotations-250',
+    label: '1k graph + 250 authored annotations',
+    page: { n: 1000, m: 2000, annotations: 250 },
+  },
   {
     key: 'gen-25k',
     label: 'generated 25k × 50k',

@@ -24,7 +24,9 @@ import { deserializeElements, serializeElements } from './wire.mjs';
 import { GpuUnfitError, registerGpu } from './algorithms/gpu-registry.mjs';
 import { GPU_RUNTIME } from './algorithms/gpu-lanes.mjs';
 import { headlessForceHost } from './gpu/headless-force-host.mjs';
-import { createCore, NO_RENDERER_BUILD, requireWebGpu } from './factory.mjs';
+import { createCore, NO_RENDERER_BUILD } from './factory.mjs';
+import { requireHardwareGpu } from './gpu-context.mjs';
+import { WebGL2Renderer } from './render/gl/renderer.mjs';
 import type { CoreCaps } from './factory.mjs';
 import type { CytoscapeOptions } from './public-types.mjs';
 
@@ -39,35 +41,84 @@ const attachRenderer = (
   container: HTMLElement,
   options: CytoscapeOptions,
 ): void => {
-  requireWebGpu();
+  const opts = { pixelRatio: options.pixelRatio, ...options.renderer };
+  const backend = opts.backend ?? 'auto';
+  const host = coreRenderHost(cy, () => createBrowserImageDecoder());
+  const worker =
+    opts.worker === true && backend !== 'webgl2'
+      ? new WorkerRenderer(cy, container, opts)
+      : null;
+  const mountAttempt = new AbortController();
+  cy._rendererMount = mountAttempt;
+  const active = (): boolean => !mountAttempt.signal.aborted && !cy._destroyed;
 
-  const rendererOpts = {
-    pixelRatio: options.pixelRatio,
-    ...options.renderer,
-  };
-  // the worker host (round 86.3): same seam, the engine in a worker;
-  // rejects loudly where unsupported, never a silent fallback
-  const renderer =
-    options.renderer?.worker === true
-      ? new WorkerRenderer(cy, container, rendererOpts)
-      : new Renderer(
-          coreRenderHost(cy, () => createBrowserImageDecoder()),
-          container,
-          rendererOpts,
-        );
-
-  renderer.onDeviceLost = (message) => cy._handleDeviceLost(message);
-  cy._pointer = new PointerHandler(cy, renderer);
-  cy._renderer = renderer;
-  cy.ready = renderer.ready.then(() => {
-    // an initial `cy.load()` holds readiness until its first chunk is
-    // drawn (round 103) — it flips the flag itself then
-    if (!cy._readyHeld) {
-      cy._readyResolved = true;
-    }
-
+  cy.ready = mount().then(() => {
+    if (active() && !cy._readyHeld) cy._readyResolved = true;
     return cy;
   });
+
+  async function mount(): Promise<void> {
+    let chosen = backend;
+    let gpuFailure: unknown;
+
+    if (opts.worker === true) {
+      // The worker negotiates in its own realm. Its WebGL2 port is a
+      // separate stage; a worker request always stays in the worker.
+      if (chosen === 'webgl2') {
+        throw new Error('The WebGL2 renderer currently needs the main thread');
+      }
+      chosen = 'webgpu';
+    } else if (chosen === 'auto') {
+      try {
+        await requireHardwareGpu();
+        chosen = 'webgpu';
+      } catch (error) {
+        gpuFailure = error;
+        chosen = 'webgl2';
+      }
+    }
+
+    if (!active()) return;
+
+    if (
+      chosen === 'webgpu' &&
+      worker == null &&
+      globalThis.navigator?.gpu == null
+    ) {
+      throw new Error(
+        'WebGPU is required to render but is unavailable in this browser; ' +
+          'omit the container option to run headless',
+      );
+    }
+
+    let renderer: Renderer | WorkerRenderer | WebGL2Renderer | null = null;
+    try {
+      renderer =
+        chosen === 'webgl2'
+          ? new WebGL2Renderer({ ...host, gpuMappers: null }, container, opts)
+          : (worker ?? new Renderer(host, container, opts));
+      renderer.onDeviceLost = (message: string, restored?: Promise<void>) =>
+        cy._handleDeviceLost(message, restored);
+      cy._renderer = renderer;
+      cy._pointer = new PointerHandler(cy, renderer);
+      await renderer.ready;
+    } catch (error) {
+      if (renderer != null && cy._renderer === renderer) {
+        cy._pointer?.destroy();
+        cy._pointer = null;
+        renderer.destroy();
+        cy._renderer = null;
+        cy._gpuFit = null;
+      }
+      if (backend === 'auto' && chosen === 'webgl2') {
+        const unavailable = new Error(
+          `Neither WebGPU nor WebGL2 could render (${String(gpuFailure)}; ${String(error)})`,
+        );
+        throw Object.assign(unavailable, { cause: error });
+      }
+      throw error;
+    }
+  }
 };
 
 /** Everything: the renderer, the pointer, the GPU executors (T3). */
@@ -87,8 +138,9 @@ const FULL: CoreCaps = {
  * for headless use. Initial elements and the requested layout are applied
  * during construction.
  *
- * Rendering requires WebGPU. Construction throws when `navigator.gpu` is
- * missing; `cy.ready` rejects if adapter acquisition fails later.
+ * Rendering uses a hardware WebGPU adapter when available and falls back
+ * to WebGL2 on the main thread. Set `renderer.backend` to require one
+ * backend. `cy.ready` rejects if the requested backend cannot start.
  *
  * Use `cytoscape/headless` for CPU graph work without rendering, or
  * `cytoscape/headless-gpu` for headless GPU algorithms and force layouts.
@@ -103,7 +155,6 @@ const FULL: CoreCaps = {
  * omitted `container` is what selects headless mode
  * @returns the new core, usable synchronously — reads and writes do not wait
  * on the device, and a rendered instance additionally resolves `cy.ready`
- * @throws when `container` is given and `navigator.gpu` is missing
  *
  * @example
  * const graph = cytoscape({ headless: true, elements: [{ data: { id: 'start' } }] });

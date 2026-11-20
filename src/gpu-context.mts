@@ -1,9 +1,8 @@
 /*
 WebGPU adapter/device acquisition and canvas configuration.
 
-`cytoscape()` already hard-errors synchronously when a container is given
-and `navigator.gpu` is missing; this module covers the async half: a null
-adapter rejects the instance's `.ready` promise with a clear message.
+Adapter and device acquisition report failures through the renderer's
+readiness promise. Automatic selection accepts a non-fallback adapter.
 Device loss is surfaced via the `onLost` callback for every loss —
 including reason 'destroyed', so the *caller* distinguishes its own
 teardown (renderer.destroy() flags itself first) from an external loss,
@@ -51,7 +50,12 @@ const MEMO_METHODS = [
   'createComputePipeline',
 ] as const;
 
-let shared: Promise<GPUDevice> | null = null;
+interface SharedGpu {
+  adapter: Promise<GPUAdapter>;
+  device?: Promise<GPUDevice>;
+}
+
+let shared: SharedGpu | null = null;
 const realOf = new WeakMap<object, GPUDevice>();
 
 /**
@@ -124,10 +128,10 @@ const memoize = (device: GPUDevice): void => {
  * @returns the shared device
  * @throws if `navigator.gpu` is missing, or no adapter can be acquired
  */
-const sharedDevice = (): Promise<GPUDevice> => {
+async function sharedDevice(hardwareOnly = false): Promise<GPUDevice> {
   if (shared == null) {
-    const pending = (async () => {
-      const gpu = navigator.gpu;
+    const adapter = (async () => {
+      const gpu = globalThis.navigator?.gpu;
 
       if (gpu == null) {
         throw new Error(
@@ -144,42 +148,54 @@ const sharedDevice = (): Promise<GPUDevice> => {
         );
       }
 
-      // optional profiling feature: real GPU frame times for stats() (see gpu-timer.mts)
-      const requiredFeatures: GPUFeatureName[] = adapter.features.has(
-        'timestamp-query',
-      )
-        ? ['timestamp-query']
-        : [];
-
-      const device = await adapter.requestDevice({
-        requiredFeatures,
-        requiredLimits: adapterBufferLimits(adapter),
-      });
-
-      // registered before any view's handler, so a re-mount that runs
-      // from one acquires a fresh device rather than this lost one
-      void device.lost.then(() => {
-        if (shared === pending) {
-          shared = null;
-        }
-      });
-      memoize(device);
-
-      return device;
+      return adapter;
     })();
-
-    shared = pending;
-
-    // an acquisition failure must not poison every later attempt
-    pending.catch(() => {
-      if (shared === pending) {
-        shared = null;
-      }
-    });
+    shared = { adapter };
   }
 
-  return shared;
-};
+  const state = shared;
+  const clear = (): void => {
+    if (shared === state) shared = null;
+  };
+  const adapter = await state.adapter.catch((error: unknown) => {
+    clear();
+    throw error;
+  });
+
+  if (hardwareOnly && adapter.info?.isFallbackAdapter) {
+    // An explicit WebGPU mount can still use this adapter.
+    throw new Error('WebGPU returned a fallback adapter');
+  }
+
+  const device = (state.device ??= acquireDevice(adapter));
+  return device.catch((error: unknown) => {
+    clear();
+    throw error;
+  });
+
+  async function acquireDevice(adapter: GPUAdapter): Promise<GPUDevice> {
+    const requiredFeatures: GPUFeatureName[] = adapter.features.has(
+      'timestamp-query',
+    )
+      ? ['timestamp-query']
+      : [];
+    const device = await adapter.requestDevice({
+      requiredFeatures,
+      requiredLimits: adapterBufferLimits(adapter),
+    });
+
+    // Register before views receive their loss callbacks, so they can
+    // re-acquire a device from inside the callback.
+    void device.lost.then(clear);
+    memoize(device);
+    return device;
+  }
+}
+
+/** Ensure auto selection can acquire the same device the renderer will use. */
+export async function requireHardwareGpu(): Promise<void> {
+  await sharedDevice(true);
+}
 
 /**
  * One renderer's handle on the shared device: reads and calls go to the

@@ -1,3 +1,4 @@
+import { mountCanvas } from './canvas.mjs';
 import type { AnnotationPipeline } from './annotation-pipeline.mjs';
 import { loseDevice } from '../gpu-context.mjs';
 import { ColumnMirror } from './column-mirror.mjs';
@@ -450,25 +451,7 @@ export class Renderer {
         ? globalThis.devicePixelRatio || 1
         : (opts.pixelRatio as number);
 
-      const doc = container.ownerDocument as Document;
-      const canvas = doc.createElement('canvas');
-
-      // no width/height CSS here: applySize below writes the fixed-px
-      // box (91.1) — see its doc for why fixed px rather than `100%`
-      canvas.style.position = 'absolute';
-      canvas.style.top = '0';
-      canvas.style.left = '0';
-      canvas.style.display = 'block';
-
-      if (
-        doc.defaultView != null &&
-        doc.defaultView.getComputedStyle(container).position === 'static'
-      ) {
-        container.style.position = 'relative';
-      }
-
-      container.appendChild(canvas);
-      this.canvas = canvas;
+      this.canvas = mountCanvas(container);
       this.applySize();
     }
 

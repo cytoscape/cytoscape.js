@@ -77,9 +77,13 @@ from the same entry point.
 
 - **Headless needs no GPU.** Omit `container` and the whole model, style
   engine, layouts and algorithms run in Node.
-- **A rendered instance requires WebGPU.** With a `container`, the factory
-  throws synchronously when `navigator.gpu` is missing, and `cy.ready` rejects
-  when no adapter can be acquired.
+- **Graph drawing requires WebGPU in the current preview.** Main-thread
+  renderer selection defaults to `renderer: { backend: 'auto' }`. It uses
+  WebGPU if a non-fallback adapter supplies a device, then tries WebGL2.
+  The WebGL2 drawing passes are still in progress. For the complete
+  renderer, set `backend: 'webgpu'`, which also permits software adapters.
+  Read the selected backend from `cy.stats().backend`. Acquisition failures
+  reject `cy.ready`.
 
 v4 is a deliberate break from v3 — no selector strings (structured query
 objects and predicates instead), no classes, no z-index, a different

@@ -1875,6 +1875,12 @@ interface WorkerFontFace {
 }
 /** Renderer tuning knobs (all LOD values in device px). */
 interface RendererOptions {
+  /**
+   * Main-thread backend. `'auto'` (default) prefers a non-fallback WebGPU
+   * adapter with a working device, then tries WebGL2. An explicit choice
+   * requires that backend. The current worker host uses WebGPU.
+   */
+  backend?: 'auto' | 'webgpu' | 'webgl2';
   /** minimum edge width; thinner edges are floored and alpha-compensated (default 1) */
   edgeWidthFloor?: number;
   /** below this node size, nodes draw as plain AA discs without decorations (default 3) */
@@ -1940,6 +1946,8 @@ interface RendererOptions {
 }
 /** Snapshot returned by `cy.renderer().stats()`. */
 interface RendererStats {
+  /** Graphics backend selected by the renderer. */
+  backend: 'webgpu' | 'webgl2';
   frames: number;
   /** CPU cost of building + submitting the last frame (encoding is fire-and-forget) */
   cpuFrameMs: number;
@@ -2115,9 +2123,8 @@ interface CursorMap {
 }
 interface CytoscapeOptions<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   /**
-   * Where to render.  When given, WebGPU is required: the factory throws
-   * synchronously if `navigator.gpu` is missing.  When omitted, the instance
-   * is headless (works in Node, never throws for missing GPU).
+   * Where to render. Backend acquisition failures reject `cy.ready`.
+   * Omit it to run headless, including in Node.
    */
   container?: HTMLElement | null;
   /** the initial elements — typed by the instance's shapes  */
@@ -13133,7 +13140,7 @@ declare class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * in flight, or re-acquisition fails, the instance goes headless-dead
    * and emits 'error' (the pre-round-10 behavior).
    */
-  _handleDeviceLost(message: string): void;
+  _handleDeviceLost(message: string, restored?: Promise<void>): void;
   /**
    * The DOM element this instance renders into, or null when headless or
    * unmounted.
@@ -13288,8 +13295,9 @@ declare const deserializeElements: (input: ArrayBuffer | ArrayBufferView) => Col
  * for headless use. Initial elements and the requested layout are applied
  * during construction.
  *
- * Rendering requires WebGPU. Construction throws when `navigator.gpu` is
- * missing; `cy.ready` rejects if adapter acquisition fails later.
+ * Rendering uses a hardware WebGPU adapter when available and falls back
+ * to WebGL2 on the main thread. Set `renderer.backend` to require one
+ * backend. `cy.ready` rejects if the requested backend cannot start.
  *
  * Use `cytoscape/headless` for CPU graph work without rendering, or
  * `cytoscape/headless-gpu` for headless GPU algorithms and force layouts.
@@ -13304,7 +13312,6 @@ declare const deserializeElements: (input: ArrayBuffer | ArrayBufferView) => Col
  * omitted `container` is what selects headless mode
  * @returns the new core, usable synchronously — reads and writes do not wait
  * on the device, and a rendered instance additionally resolves `cy.ready`
- * @throws when `container` is given and `navigator.gpu` is missing
  *
  * @example
  * const graph = cytoscape({ headless: true, elements: [{ data: { id: 'start' } }] });

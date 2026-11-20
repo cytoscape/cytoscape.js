@@ -59,12 +59,13 @@
       <div id="cytoscape"></div>
 
       <script>
-        // Tests create the instance themselves (some first delete
-        // navigator.gpu to assert the hard-error gate).
+        // These fixtures exercise WebGPU, including software-adapter goldens.
         window.makeCy = function( options ){
           window.cy = cytoscape( Object.assign( {
             container: document.getElementById( 'cytoscape' )
-          }, options ) );
+          }, options, {
+            renderer: { backend: 'webgpu', ...options?.renderer }
+          } ) );
 
           return window.cy;
         };

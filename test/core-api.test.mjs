@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { expect } from 'chai';
 import cytoscape from '../src/index.mjs';
 import { Core } from '../src/core.mjs';
@@ -159,40 +160,44 @@ describe('gpu/core: introspection, data, scratch, renderer, aliases', function (
     expect(cy2.multiClickDebounceTime()).to.equal(100);
   });
 
-  // round 30.1: the headless/rendered boundary's own guards.  The
-  // README's first claim about headless mode is that "the factory
-  // throws synchronously when navigator.gpu is missing", and no spec
-  // had ever taken that throw — Node is exactly the environment where
-  // it fires, since a container is checked before any DOM is touched.
-  describe('the headless boundary throws', function () {
-    it('the factory rejects a container with no WebGPU present, before doing any work', function () {
-      expect(globalThis.navigator?.gpu, 'Node has no WebGPU').to.equal(
-        undefined,
-      );
+  describe('the headless boundary', function () {
+    it('automatic mounting without a browser rejects ready naming both backends', async function () {
+      const graph = cytoscape({ container: {} });
+      try {
+        await assert.rejects(graph.ready, /Neither WebGPU nor WebGL2/);
+      } finally {
+        graph.destroy();
+      }
+    });
 
-      expect(() => cytoscape({ container: {} })).to.throw(
-        /WebGPU is required to render.*omit the container option to run headless/s,
-      );
+    it('explicit WebGPU mounting rejects ready when WebGPU is absent', async function () {
+      const graph = cytoscape({
+        container: {},
+        renderer: { backend: 'webgpu' },
+      });
+      try {
+        await assert.rejects(
+          graph.ready,
+          /WebGPU is required to render.*omit the container option/,
+        );
+      } finally {
+        graph.destroy();
+      }
+    });
 
-      // *Before* any work is the discriminating half.  The renderer
-      // attach path carries its own copy of this guard, so a spec that
-      // only asserts "constructing with a container throws" passes with
-      // the factory's own check deleted — measured, and it is why this
-      // spec feeds a payload that would itself throw during ingest:
-      // the container problem has to be the one reported.
-      const badEdge = [{ group: 'edges', data: { id: 'e' } }];
-
-      expect(() => cytoscape({ container: {}, elements: badEdge })).to.throw(
-        /WebGPU is required to render/,
-      );
-
-      // control: with no container the same payload reaches ingest
-      expect(() => cytoscape({ elements: badEdge })).to.throw(
-        /without a source and target/,
-      );
-
-      // control: the same options without a container construct headless
-      expect(cytoscape({}).headless()).to.equal(true);
+    it('explicit WebGL2 worker mounting rejects ready', async function () {
+      const graph = cytoscape({
+        container: {},
+        renderer: { backend: 'webgl2', worker: true },
+      });
+      try {
+        await assert.rejects(
+          graph.ready,
+          /WebGL2 renderer currently needs the main thread/,
+        );
+      } finally {
+        graph.destroy();
+      }
     });
 
     it('mount() needs a container', function () {
@@ -211,10 +216,15 @@ describe('gpu/core: introspection, data, scratch, renderer, aliases', function (
       );
     });
 
-    it('mount() on a container reaches the same WebGPU guard', function () {
-      // the factory guard fires at construction; this is the re-attach
-      // path's copy of it, which is what cy.mount() after unmount() hits
-      expect(() => cy.mount({})).to.throw(/WebGPU is required to render/);
+    it('mount() reports backend acquisition failures through ready', async function () {
+      const graph = cytoscape({ renderer: { backend: 'webgpu' } });
+      expect(graph.headless()).to.equal(true);
+      graph.mount({});
+      try {
+        await assert.rejects(graph.ready, /WebGPU is required to render/);
+      } finally {
+        graph.destroy();
+      }
     });
   });
 

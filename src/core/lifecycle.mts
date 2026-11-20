@@ -107,9 +107,8 @@ export function layout(core: Core, options: LayoutOptions): Layout {
  * @throws if no container is given, if the instance was built directly
  *   rather than through the `cytoscape` factory (there is no renderer
  *   to attach), if it was built by `cytoscape/headless` or
- *   `cytoscape/headless-gpu` (a build with no renderer — round 131), or
- *   if WebGPU is unavailable — mounting is the one way a headless
- *   instance can demand a GPU after construction
+ *   `cytoscape/headless-gpu` (a build with no renderer — round 131).
+ *   Backend acquisition failures reject `cy.ready`.
  */
 export function mount(core: Core, container: HTMLElement): Core {
   if (container == null) {
@@ -155,6 +154,8 @@ export function unmount(core: Core): Core {
     return core;
   }
 
+  core._rendererMount?.abort();
+  core._rendererMount = null;
   core._pointer?.destroy();
   core._pointer = null;
   core._renderer?.destroy();
@@ -178,14 +179,47 @@ export function unmount(core: Core): Core {
  * in flight, or re-acquisition fails, the instance goes headless-dead
  * and emits 'error' (the pre-round-10 behavior).
  */
-export function _handleDeviceLost(core: Core, message: string): void {
+export function _handleDeviceLost(
+  core: Core,
+  message: string,
+  restored?: Promise<void>,
+): void {
   if (core._destroyed) {
     return;
   }
 
-  core.emit({ type: 'devicelost' }, [message]);
-
+  const renderer = core._renderer;
   const container = core._container;
+
+  // WebGL restores the same canvas context; its handler recreates the
+  // mirror and redraws from the store before resolving this promise.
+  if (restored != null) {
+    core._readyResolved = false;
+    core.ready = restored.then(
+      () => {
+        if (core._renderer === renderer && !core._destroyed) {
+          core._readyResolved = !core._readyHeld;
+          core.emit('devicerestored');
+        }
+        return core;
+      },
+      (error: unknown) => {
+        if (core._renderer === renderer && !core._destroyed) {
+          core.unmount();
+          core.emit({ type: 'error' }, [String(error)]);
+        }
+        throw error;
+      },
+    );
+    // Rendering can recover or report an error without anyone awaiting
+    // ready. A caller holding the recovery promise still sees rejection.
+    void core.ready.catch(() => {});
+    core.emit({ type: 'devicelost' }, [message]);
+    return;
+  }
+
+  core.emit({ type: 'devicelost' }, [message]);
+  if (core._renderer !== renderer || core._destroyed) return;
 
   if (core._recoveringDevice || container == null || core._attachFn == null) {
     core.unmount();
@@ -255,6 +289,8 @@ export function destroy(core: Core): Core {
   core.emit('destroy');
   core._emitter.removeAllListeners();
 
+  core._rendererMount?.abort();
+  core._rendererMount = null;
   core._pointer?.destroy();
   core._pointer = null;
 

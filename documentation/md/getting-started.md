@@ -38,6 +38,7 @@ Beta, joined by an edge:
   try {
     const cy = cytoscape({
       container: document.getElementById('graph'),
+      renderer: { backend: 'webgpu' },
       elements: [
         { data: { id: 'a', label: 'Alpha' } },
         { data: { id: 'b', label: 'Beta' } },
@@ -53,13 +54,11 @@ Beta, joined by an edge:
 </script>
 ```
 
-The rendered build needs a non-zero-size container and WebGPU. The factory
-throws immediately if the browser has no `navigator.gpu`; a browser can still
-expose WebGPU while failing to acquire a usable adapter, in which case
-`cy.ready` rejects. Keep both stages in the error path of an application. The
-factory creates the model synchronously, ingests initial elements through a
-bulk path and starts the requested layout; `ready` reports renderer readiness,
-not a general promise that makes graph reads asynchronous.
+Use a non-zero-size container. The example pins WebGPU, which is the full
+renderer in this preview. By default, main-thread mounts try a hardware WebGPU
+device and then WebGL2. The WebGL2 drawing passes are still in progress.
+Handle backend acquisition errors by catching `cy.ready`. The factory creates
+the model, ingests initial elements and starts the requested layout synchronously.
 
 For CPU-only work, omit the container or import the explicit headless entry:
 
@@ -104,9 +103,7 @@ Serve the locally built UMD bundle from your application and use the global
 ```
 
 Serve the bundle from your application, replacing `/vendor/cytoscape.min.js`
-with its actual path. A container-backed
-instance has the same WebGPU requirement regardless of how its JavaScript was
-loaded.
+with its actual path. Renderer selection works the same for bundles and modules.
 
 ## Layout and size
 

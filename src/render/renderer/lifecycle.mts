@@ -153,6 +153,7 @@ export function armDprListener(rd: Renderer): void {
  */
 export function stats(rd: Renderer): RendererStats {
   return {
+    backend: 'webgpu',
     frames: rd.frameCount,
     cpuFrameMs: rd.cpuFrameMs,
     gpuFrameMs: rd.gpuTimer?.lastMs ?? 0,

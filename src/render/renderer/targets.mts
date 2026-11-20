@@ -1,6 +1,7 @@
 // The renderer's sizing, render targets and the frame uniform (round 130
 // split).
 
+import { sizeCanvas } from '../canvas.mjs';
 import { DEPTH_FORMAT } from '../node-pipeline.mjs';
 import { TEXTURE_USAGE } from '../../gpu/webgpu-constants.mjs';
 import {
@@ -44,24 +45,7 @@ export function applySize(rd: Renderer): void {
     }
   }
 
-  const cssW = container.clientWidth;
-  const cssH = container.clientHeight;
-  const w = Math.max(1, Math.round(cssW * rd.dpr));
-  const h = Math.max(1, Math.round(cssH * rd.dpr));
-
-  if (rd.canvas.width !== w || rd.canvas.height !== h) {
-    rd.canvas.width = w;
-    rd.canvas.height = h;
-  }
-
-  const style = (rd.canvas as HTMLCanvasElement).style;
-  const wPx = `${cssW}px`;
-  const hPx = `${cssH}px`;
-
-  if (style.width !== wPx || style.height !== hPx) {
-    style.width = wPx;
-    style.height = hPx;
-  }
+  sizeCanvas(container, rd.canvas as HTMLCanvasElement, rd.dpr);
 }
 
 /**

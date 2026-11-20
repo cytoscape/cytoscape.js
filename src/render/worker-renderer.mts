@@ -458,6 +458,7 @@ export class WorkerRenderer implements ForceHostLike {
       ? globalThis.devicePixelRatio || 1
       : (opts.pixelRatio as number);
     this.lastStats = {
+      backend: 'webgpu',
       frames: 0,
       cpuFrameMs: 0,
       gpuFrameMs: 0,

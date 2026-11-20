@@ -2,7 +2,7 @@
 
 Choose an entry according to the environment and the work it needs to do.
 The headless entry supports graph data, queries, CPU algorithms and layouts.
-Rendering requires a browser page with a usable WebGPU adapter.
+The current preview draws graphs on browser pages with a usable WebGPU adapter.
 
 ## Requirements and support
 
@@ -39,9 +39,11 @@ required APIs when using another version or host.
 ## Choosing a runtime
 
 A headless instance does not become rendered when it runs in a browser.
-Supply a container with the full entry to display a graph. When WebGPU is
-absent, construction with a container throws. When adapter acquisition
-fails later, `cy.ready` rejects. Handle both failures in your application.
+Supply a container with the full entry to display a graph. Main-thread mounts
+try a non-fallback WebGPU adapter and device, then WebGL2. The WebGL2 drawing
+passes are still in progress. Set `renderer: { backend: 'webgpu' }` to require
+WebGPU and allow software adapters. Handle acquisition failures through
+`cy.ready`.
 
 A graph hosted inside a worker already runs off the page's main thread.
 Its algorithms can execute on that thread without creating a nested pool.

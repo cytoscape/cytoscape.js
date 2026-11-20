@@ -69,7 +69,9 @@
         window.makeV4 = function( options ){
           window.cy4 = cytoscape( Object.assign( {
             container: document.getElementById( 'v4' )
-          }, options ) );
+          }, options, {
+            renderer: { backend: 'webgpu', ...options?.renderer }
+          } ) );
 
           return window.cy4;
         };

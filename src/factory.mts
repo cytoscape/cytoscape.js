@@ -17,7 +17,7 @@ types and docs, not another refactor.
 
 Every edge is loud (the guard-nothing-triggers rule): a build with no
 renderer given a `container` throws its `noRendererMessage` at the point
-the full build's WebGPU check throws, before `_bulkAdd` (an ingest error
+the full build checks its container, before `_bulkAdd` (an ingest error
 must not win over the container error, `test/core-api.test.mjs`), and
 `cy.mount()` throws the same (`core/lifecycle.mts`).
 */
@@ -57,25 +57,6 @@ export const NO_RENDERER_BUILD =
   "this build has no renderer — import 'cytoscape'";
 
 /**
- * Throw unless WebGPU is present — the renderer's precondition, checked
- * before any work at creation and again by the full build's attach
- * (`mount()` after construction reaches only the second).
- *
- * @internal
- * @throws when `navigator.gpu` is missing
- */
-export function requireWebGpu(): void {
-  const nav = (globalThis as { navigator?: { gpu?: unknown } }).navigator;
-
-  if (nav?.gpu == null) {
-    throw new Error(
-      'WebGPU is required to render but is unavailable in this browser; ' +
-        'omit the container option to run headless',
-    );
-  }
-}
-
-/**
  * The shared factory body: the container guard, the core, the bulk
  * ingest, `options.layout`, and — where the build has a renderer — the
  * attach path `cy.mount()` reuses.
@@ -84,16 +65,11 @@ export function requireWebGpu(): void {
  * @param options — the instance options, as the entry's factory took them
  * @param caps — what the calling entry carries
  * @returns the new core
- * @throws when a `container` is given to a build with no renderer, or
- *   when a `container` is given and `navigator.gpu` is missing
+ * @throws when a `container` is given to a build with no renderer
  */
 export function createCore(options: CytoscapeOptions, caps: CoreCaps): Core {
-  if (options.container != null) {
-    if (caps.attach == null) {
-      throw new Error(caps.noRendererMessage);
-    }
-
-    requireWebGpu();
+  if (options.container != null && caps.attach == null) {
+    throw new Error(caps.noRendererMessage);
   }
 
   const cy = new Core(options);

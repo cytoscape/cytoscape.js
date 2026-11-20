@@ -250,12 +250,14 @@ test.describe('WebGPU renderer', () => {
     expect(deviceErrors, 'WebGPU reported validation errors').toEqual([]);
   });
 
-  test('hard error when WebGPU is unavailable', async ({ page }) => {
-    const message = await page.evaluate(() => {
+  test('ready rejects when explicit WebGPU is unavailable', async ({
+    page,
+  }) => {
+    const message = await page.evaluate(async () => {
       Object.defineProperty(navigator, 'gpu', { value: undefined });
 
       try {
-        window.makeCy({});
+        await window.makeCy({}).ready;
 
         return null;
       } catch (err) {

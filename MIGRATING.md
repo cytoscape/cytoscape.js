@@ -28,10 +28,11 @@ update a v3 application and which behaviour to re-check after porting.
 
 ## Before you start
 
-**Rendering requires WebGPU.** With a `container`, the factory throws
-synchronously when `navigator.gpu` is missing, and `cy.ready` rejects when no
-adapter can be acquired. There is no canvas fallback — v4's renderer is a
-WebGPU pipeline, not a mode of v3's.
+**The current preview draws graphs with WebGPU.** For main-thread mounts,
+`renderer: { backend: 'auto' }` selects a non-fallback WebGPU adapter if it can
+open a device. Otherwise it opens WebGL2, whose drawing passes are still in
+progress. Set `backend: 'webgpu'` to require WebGPU and allow software
+adapters. An acquisition failure rejects `cy.ready`.
 
 **Use headless mode for analysis without a canvas.** Omit `container` to use
 the graph model, styles, CPU layouts and algorithms in Node or another

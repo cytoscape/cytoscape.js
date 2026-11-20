@@ -126,7 +126,7 @@ export function cpuPickNode(
 
 /** the same scan, carrying the draw tier the hit came from (97.1) */
 export function cpuPickNodeTier(
-  rd: Renderer,
+  rd: Pick<Renderer, 'host' | 'store' | 'opts' | 'dpr'>,
   xPx: number,
   yPx: number,
   padPx: number = 0,

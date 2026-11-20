@@ -173,9 +173,13 @@
       }
     },
     "renderer": {
-      "description": "Renderer tuning (level-of-detail values in device px).",
+      "description": "Renderer backend and tuning (level-of-detail values in device px).",
       "type": "object",
       "properties": {
+        "backend": {
+          "enum": ["auto", "webgpu", "webgl2"],
+          "default": "auto"
+        },
         "edgeWidthFloor": { "type": "number" },
         "nodeLodPx": { "type": "number" },
         "hidePx": { "type": "number" },

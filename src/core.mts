@@ -175,6 +175,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
   _pointer: { destroy(): void; applyCursor(): void } | null;
   /** wired by the factory: (re)attaches a renderer + pointer to a container */
   _attachFn: ((container: HTMLElement) => void) | null;
+  /** @internal Cancel adapter acquisition when this mount is replaced. */
+  _rendererMount: AbortController | null = null;
   /** what the entry that built this instance carries (round 131.3), or
    * null for a bare `new Core` — the factory seam's record
    * @internal */
@@ -3741,8 +3743,8 @@ export class Core<NodeData = Untyped, EdgeData = DefaultEdgeData<NodeData>> {
    * in flight, or re-acquisition fails, the instance goes headless-dead
    * and emits 'error' (the pre-round-10 behavior).
    */
-  _handleDeviceLost(message: string): void {
-    lifecycleImpl._handleDeviceLost(this, message);
+  _handleDeviceLost(message: string, restored?: Promise<void>): void {
+    lifecycleImpl._handleDeviceLost(this, message, restored);
   }
 
   /**

@@ -1088,6 +1088,12 @@ export interface WorkerFontFace {
 
 /** Renderer tuning knobs (all LOD values in device px). */
 export interface RendererOptions {
+  /**
+   * Main-thread backend. `'auto'` (default) prefers a non-fallback WebGPU
+   * adapter with a working device, then tries WebGL2. An explicit choice
+   * requires that backend. The current worker host uses WebGPU.
+   */
+  backend?: 'auto' | 'webgpu' | 'webgl2';
   /** minimum edge width; thinner edges are floored and alpha-compensated (default 1) */
   edgeWidthFloor?: number;
   /** below this node size, nodes draw as plain AA discs without decorations (default 3) */
@@ -1154,6 +1160,8 @@ export interface RendererOptions {
 
 /** Snapshot returned by `cy.renderer().stats()`. */
 export interface RendererStats {
+  /** Graphics backend selected by the renderer. */
+  backend: 'webgpu' | 'webgl2';
   frames: number;
   /** CPU cost of building + submitting the last frame (encoding is fire-and-forget) */
   cpuFrameMs: number;
@@ -1337,9 +1345,8 @@ export interface CytoscapeOptions<
   EdgeData = DefaultEdgeData<NodeData>,
 > {
   /**
-   * Where to render.  When given, WebGPU is required: the factory throws
-   * synchronously if `navigator.gpu` is missing.  When omitted, the instance
-   * is headless (works in Node, never throws for missing GPU).
+   * Where to render. Backend acquisition failures reject `cy.ready`.
+   * Omit it to run headless, including in Node.
    */
   container?: HTMLElement | null;
   /** the initial elements — typed by the instance's shapes  */

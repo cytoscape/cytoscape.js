@@ -1,14 +1,16 @@
 /*
 These files have been retired.
 A citation of one points at nothing, and a sweep by grep only finds the
-spellings someone thought of, so this spec reads every tracked text file.
+spellings someone thought of, so this spec reads tracked and new text files
+present in the working tree.
 Cite current repository documentation or source.
 
 v3/ is frozen and CHANGELOG.md is history.  The two exempt files are the ones
 that handle a retired name on purpose, and this file names them too.
 */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'chai';
@@ -41,10 +43,10 @@ const EXEMPT = new Set([
 function files() {
   return execFileSync(
     'git',
-    ['ls-files', '--cached', '--others', '--exclude-standard'],
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 },
   )
-    .split('\n')
+    .split('\0')
     .filter(
       (f) =>
         f !== '' &&
@@ -69,6 +71,16 @@ function citations(path, text) {
   });
 }
 
+function citationsInFile(root, path) {
+  try {
+    return citations(path, readFileSync(join(root, path), 'utf8'));
+  } catch (error) {
+    // The index still lists an unstaged deletion. Other read errors must fail.
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
 describe('retired documents', () => {
   it('finds a citation in each spelling', () => {
     for (const line of [
@@ -85,14 +97,24 @@ describe('retired documents', () => {
     expect(citations('f', 'a README.md')).to.eql([]);
   });
 
+  it('skips deleted files while checking present files in the working tree', () => {
+    const root = mkdtempSync(join(tmpdir(), 'retired-docs-'));
+    try {
+      writeFileSync(join(root, 'present.md'), 'Read the guide.\nSee PLAN.md.');
+      expect(citationsInFile(root, 'deleted.md')).to.eql([]);
+      expect(citationsInFile(root, 'present.md')).to.eql(['present.md:2']);
+      expect(() => citationsInFile(root, 'present.md/nested.md')).to.throw();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('no file cites one', () => {
     const paths = files();
 
     expect(paths.length).to.be.greaterThan(200);
 
-    const found = paths.flatMap((path) =>
-      citations(path, readFileSync(join(ROOT, path), 'utf8')),
-    );
+    const found = paths.flatMap((path) => citationsInFile(ROOT, path));
 
     expect(found).to.eql([]);
   });

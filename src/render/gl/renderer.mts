@@ -1,18 +1,31 @@
-import { GROUP_EDGES, GROUP_NODES } from '../../contract.mjs';
+import {
+  GROUP_EDGES,
+  GROUP_NODES,
+  LABEL_DECLUTTER_NONE,
+} from '../../contract.mjs';
 import type { RendererLike } from '../../core.mjs';
 import { emptyGpuStats } from '../../gpu/gpu-ledger.mjs';
 import type { RendererOptions, RendererStats } from '../../public-types.mjs';
 import { mountCanvas, sizeCanvas } from '../canvas.mjs';
 import type { RenderHost } from '../host.mjs';
+import { GLYPH_WORDS } from '../glyph-buffer.mjs';
+import { RASTER_PROMOTE_DELAY_MS } from '../label-layer.mjs';
 import {
   DEFAULT_EDGE_WIDTH_FLOOR,
+  DEFAULT_LABEL_FADE_PX,
+  DEFAULT_LABEL_MIN_PX,
   MAX_IN_FLIGHT_FRAMES,
 } from '../renderer.mjs';
+import { noteDeclutterDelta, updateDeclutter } from '../renderer/declutter.mjs';
+import { checkFonts, watchFonts } from '../renderer/fonts.mjs';
 import { cpuPickNodeTier } from '../renderer/pick.mjs';
 import { DEFAULT_HIDE_PX, DEFAULT_NODE_LOD_PX } from '../../cpu-pick.mjs';
 import { NodePipeline } from './node-pipeline.mjs';
 import { RecordTextures } from './record-textures.mjs';
 import { EdgePipeline } from './edge-pipeline.mjs';
+import { LabelPipeline } from './label-pipeline.mjs';
+import { createGlLabelLayout } from './label-resources.mjs';
+import type { GlLabelLayout } from './label-resources.mjs';
 import { TextureMirror } from './texture-mirror.mjs';
 
 /** The same-thread WebGL2 renderer. The store is canonical across context loss. */
@@ -34,8 +47,31 @@ export class WebGL2Renderer implements RendererLike {
   mirror: TextureMirror | null = null;
   /** Textures reserved for renderer-owned record streams. */
   records: RecordTextures | null = null;
+  /** Shared text layout and the active GL glyph resources. */
+  labelLayer: GlLabelLayout | null = null;
+  /** Last font census size used by the shared font watch. */
+  fontSetSize = 0;
+  /** Already examined font faces for the shared font watch. */
+  readonly seenFaces = new WeakSet<FontFace>();
+  /** Whether the font watch has a pending document-font readiness check. */
+  fontsReadyArmed = false;
+  /** The registered font watch listener, released when detached. */
+  onFontsLoadingDone: ((event: Event) => void) | null = null;
+  /** Whether node positions or flags changed for decluttering. */
+  declutterInputsDirty = true;
+  /** Whether the blend-order flags changed for priority-based fade. */
+  declutterFlagsDirty = true;
+  /** The declutter mode applied in the previous frame. */
+  declutterMode = LABEL_DECLUTTER_NONE;
+  /** The region last decided by the shared declutter pass. */
+  declutterViewKey = '';
+  /** Whether this renderer has released its browser listeners. */
+  destroyed = false;
   private nodes: NodePipeline | null = null;
   private edges: EdgePipeline | null = null;
+  private labels: LabelPipeline | null = null;
+  private labelPromotionTimer: ReturnType<typeof setTimeout> | null = null;
+  private seenCompactEpoch = 0;
   private readonly observer: ResizeObserver | null;
   private readonly offInvalidate: () => void;
   private readonly offViewport: () => void;
@@ -43,7 +79,6 @@ export class WebGL2Renderer implements RendererLike {
   private dprQuery: MediaQueryList | null = null;
   private frameId: number | null = null;
   private needsDraw = true;
-  private destroyed = false;
   private frames = 0;
   private cpuFrameMs = 0;
   private previousUploads = 0;
@@ -79,7 +114,10 @@ export class WebGL2Renderer implements RendererLike {
     this.canvas.addEventListener('webglcontextlost', this.onLost);
     this.canvas.addEventListener('webglcontextrestored', this.onRestored);
     this.offInvalidate = this.store.onInvalidate(() => this.requestRender());
-    this.offViewport = this.host.onViewportChange(() => this.requestRender());
+    this.offViewport = this.host.onViewportChange(() => {
+      this.requestRender();
+      this.scheduleLabelPromotion();
+    });
     this.observer =
       typeof ResizeObserver === 'undefined'
         ? null
@@ -87,6 +125,7 @@ export class WebGL2Renderer implements RendererLike {
     this.observer?.observe(this.container);
     this.resize();
     this.watchDpr();
+    watchFonts(this);
     this.ready = Promise.resolve().then(() => {
       if (!this.destroyed && this.restore == null) this.rebuild();
     });
@@ -97,10 +136,19 @@ export class WebGL2Renderer implements RendererLike {
     this.mirror = new TextureMirror(this.gl, this.store);
     this.records = new RecordTextures(this.gl, this.mirror.layout);
     this.nodes = new NodePipeline(this.gl);
+    this.labelLayer = createGlLabelLayout(
+      this.gl,
+      this.mirror.layout,
+      this.store,
+    );
+    this.labelLayer.setMaxGlyphs(
+      Math.floor((this.mirror.layout.maxTexels * 4) / GLYPH_WORDS),
+    );
     this.gl.enable(this.gl.BLEND);
     this.gl.blendFunc(this.gl.ONE, this.gl.ONE_MINUS_SRC_ALPHA);
     this.store.takeDelta();
     this.store.takeMapperSpans();
+    this.seenCompactEpoch = this.store.compactEpoch;
     this.store.images.setDecoder(this.host.createImageDecoder());
     this.requestRender();
   }
@@ -173,6 +221,7 @@ export class WebGL2Renderer implements RendererLike {
         : this.container.ownerDocument.defaultView?.devicePixelRatio || 1;
     sizeCanvas(this.container, this.canvas, this.dpr);
     this.requestRender();
+    this.scheduleLabelPromotion();
   }
 
   /** Coalesce invalidations into the next frame with room on the GPU queue. */
@@ -207,14 +256,17 @@ export class WebGL2Renderer implements RendererLike {
       const start = performance.now();
       this.needsDraw = false;
       this.store.flushDerived();
-      mirror.sync(this.store.takeDelta());
+      const delta = this.store.takeDelta();
+      mirror.sync(delta);
+      noteDeclutterDelta(this, delta);
       this.store.takeMapperSpans();
+      this.prepareLabels();
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.depthMask(true);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.depthMask(false);
-      this.drawNodes(mirror);
+      this.drawScene(mirror);
       const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (fence != null) this.fences.push(fence);
       gl.flush();
@@ -225,7 +277,42 @@ export class WebGL2Renderer implements RendererLike {
     if (this.needsDraw || this.fences.length > 0) this.schedule();
   }
 
-  private drawNodes(mirror: TextureMirror): void {
+  private prepareLabels(): void {
+    const { labelLayer, records, store } = this;
+    if (labelLayer == null || records == null) return;
+    if (this.seenCompactEpoch !== store.compactEpoch) {
+      this.seenCompactEpoch = store.compactEpoch;
+      labelLayer.onCompacted();
+    }
+    labelLayer.process();
+    if (labelLayer.unfitBytes() > 0) labelLayer.disable();
+    checkFonts(this);
+    if (labelLayer.takeMaxFontRose()) this.scheduleLabelPromotion();
+    updateDeclutter(this);
+    if (labelLayer.glyphs.highWater > 0) {
+      const declutter = labelLayer.declutter;
+      declutter.ensure(Math.max(1, store.capacity(GROUP_NODES)));
+      const span = declutter.takeGateSpan();
+      records.syncLabelGate(
+        declutter.gate,
+        span?.lo ?? 0,
+        span == null ? 0 : span.hi + 1,
+      );
+    }
+  }
+
+  private scheduleLabelPromotion(): void {
+    if (!this.labelLayer?.canPromote()) return;
+    if (this.labelPromotionTimer != null)
+      clearTimeout(this.labelPromotionTimer);
+    this.labelPromotionTimer = setTimeout(() => {
+      this.labelPromotionTimer = null;
+      const zoomDpr = this.host.viewport.zoom() * this.dpr;
+      if (this.labelLayer?.maybePromote(zoomDpr)) this.requestRender();
+    }, RASTER_PROMOTE_DELAY_MS);
+  }
+
+  private drawScene(mirror: TextureMirror): void {
     const { nodes, store, host, dpr } = this;
     if (nodes == null) return;
 
@@ -247,6 +334,18 @@ export class WebGL2Renderer implements RendererLike {
     if (store.underlayCount() > 0) nodes.drawLayer(mirror, frame, store, true);
     nodes.drawBodies(mirror, frame, store, 'leaf');
     if (store.overlayCount() > 0) nodes.drawLayer(mirror, frame, store, false);
+    if (
+      this.labelLayer != null &&
+      this.records != null &&
+      this.labelLayer.count() > 0
+    ) {
+      this.labels ??= new LabelPipeline(this.gl);
+      this.labels.draw(mirror, this.labelLayer, this.records.labelGate, {
+        ...frame,
+        labelFadePx: this.opts.labelFadePx ?? DEFAULT_LABEL_FADE_PX,
+        labelMinPx: this.opts.labelMinPx ?? DEFAULT_LABEL_MIN_PX,
+      });
+    }
   }
 
   private drawEdges(
@@ -341,19 +440,27 @@ export class WebGL2Renderer implements RendererLike {
       gpuFrameMs: 0,
       gpuFrameReadings: 0,
       renderScale: 1,
-      uploadedBytes: this.previousUploads + (this.mirror?.uploadedBytes ?? 0),
+      uploadedBytes: this.previousUploads + this.currentUploads(),
       nodes: this.store.count(GROUP_NODES),
       edges: this.store.count(GROUP_EDGES),
-      glyphs: 0,
+      glyphs: this.labelLayer?.count() ?? 0,
       pickLatencyMs: 0,
       pickDeferrals: 0,
       mapperUploadedBytes: 0,
       mapperDispatches: 0,
-      labelShapeHits: 0,
-      labelShapeMisses: 0,
-      glyphAtlasTier: 1,
+      labelShapeHits: this.labelLayer?.memoHits ?? 0,
+      labelShapeMisses: this.labelLayer?.memoMisses ?? 0,
+      glyphAtlasTier: this.labelLayer?.atlas.tier ?? 1,
       gpu: emptyGpuStats(),
     };
+  }
+
+  private currentUploads(): number {
+    return (
+      (this.mirror?.uploadedBytes ?? 0) +
+      (this.labelLayer?.uploadedBytes() ?? 0) +
+      (this.records?.labelGate.uploadedBytes ?? 0)
+    );
   }
 
   private releaseResources(): void {
@@ -361,7 +468,7 @@ export class WebGL2Renderer implements RendererLike {
     this.frameId = null;
     for (const fence of this.fences) this.gl.deleteSync(fence);
     this.fences.length = 0;
-    this.previousUploads += this.mirror?.uploadedBytes ?? 0;
+    this.previousUploads += this.currentUploads();
     this.mirror?.destroy();
     this.mirror = null;
     this.records?.destroy();
@@ -370,6 +477,13 @@ export class WebGL2Renderer implements RendererLike {
     this.nodes = null;
     this.edges?.destroy();
     this.edges = null;
+    this.labels?.destroy();
+    this.labels = null;
+    this.labelLayer?.destroy();
+    this.labelLayer = null;
+    if (this.labelPromotionTimer != null)
+      clearTimeout(this.labelPromotionTimer);
+    this.labelPromotionTimer = null;
   }
 
   /** Release browser listeners and renderer resources. */
@@ -385,6 +499,13 @@ export class WebGL2Renderer implements RendererLike {
     this.offInvalidate();
     this.offViewport();
     this.observer?.disconnect();
+    if (this.onFontsLoadingDone != null) {
+      this.container.ownerDocument.fonts.removeEventListener(
+        'loadingdone',
+        this.onFontsLoadingDone,
+      );
+      this.onFontsLoadingDone = null;
+    }
     this.dprQuery?.removeEventListener('change', this.onDprChange);
     this.canvas.removeEventListener('webglcontextlost', this.onLost);
     this.canvas.removeEventListener('webglcontextrestored', this.onRestored);

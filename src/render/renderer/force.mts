@@ -4,6 +4,7 @@
 import { GpuForceRuntime } from '../../gpu/gpu-force.mjs';
 import type { ForceInputs } from '../../layout/force-host.mjs';
 import { GROUP_NODES, COL } from '../../contract.mjs';
+import { RASTER_PROMOTE_DELAY_MS } from '../label-layer.mjs';
 import type { Renderer } from '../renderer.mjs';
 
 /**
@@ -70,7 +71,7 @@ export function schedulePromotionCheck(rd: Renderer): void {
       promoteVectors(rd);
       promoteLabelTier(rd);
     }
-  }, 250);
+  }, RASTER_PROMOTE_DELAY_MS);
 }
 
 /** The label half of the settle meter (round 94): displayed device px

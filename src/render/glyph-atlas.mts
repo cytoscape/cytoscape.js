@@ -161,15 +161,31 @@ const edt1d = (
   }
 };
 
-export class GlyphAtlas {
+/** Storage for the shared glyph atlas raster and shelf packer. */
+export interface GlyphAtlasTarget<Texture> {
+  /** Allocate an empty linear, clamped R8 texture. */
+  create(edge: number): Texture;
+  /** Replace a packed cell with its one-byte distance field. */
+  write(
+    texture: Texture,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    bytes: Uint8Array,
+  ): void;
+  /** Release storage after its last layout generation. */
+  destroy(texture: Texture): void;
+}
+
+/** Glyph metrics, shelf packing and tier promotion shared by both backends. */
+export class GlyphAtlasRaster<Texture> {
   /** Bumped when glyph coordinates reset, independently of texture identity. @internal */
   layoutGeneration = 0;
   /** the r8unorm shelf-packed atlas.  Its identity survives font
    * changes, but a tier promotion grows it (1024 → 2048) and replaces
    * the object — bind groups key on `generation` to follow the swap. */
-  texture: GPUTexture;
-  /** linear/clamped sampler the label fragment shader reads the SDF with */
-  sampler: GPUSampler;
+  texture: Texture;
   /** baseline offset from the top of a text block, SDF px */
   ascent: number;
   /** CSS font-family list glyphs raster with (one font per atlas) */
@@ -205,7 +221,6 @@ export class GlyphAtlas {
    */
   private fontEpoch = 0;
 
-  private device: GPUDevice;
   private canvas: HTMLCanvasElement | OffscreenCanvas;
   private ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   private cache: Map<string, GlyphMetrics | null>;
@@ -214,17 +229,16 @@ export class GlyphAtlas {
   private full: boolean;
 
   /**
-   * Allocates the atlas texture and sampler and sets up the offscreen 2D
+   * Allocates the atlas texture and sets up the offscreen 2D
    * canvas glyphs raster through, then seeds the font to 'sans-serif' so
    * `ascent` and the canvas font string are valid before the first
    * metrics() call.  Requires a DOM: this is the one part of the render
    * directory that cannot run headless.
    *
-   * @param device — the device that owns the texture and sampler
+   * @param target — the backend's atlas texture operations
    * @throws if a 2D canvas context cannot be obtained
    */
-  constructor(device: GPUDevice) {
-    this.device = device;
+  constructor(private readonly target: GlyphAtlasTarget<Texture>) {
     this.cache = new Map();
     this.penX = 0;
     this.penY = 0;
@@ -232,13 +246,7 @@ export class GlyphAtlas {
     this.tier = 1;
     this.generation = 0;
 
-    this.texture = this.createTexture();
-
-    this.sampler = device.createSampler({
-      label: 'cy-gpu:glyph-sampler',
-      magFilter: 'linear',
-      minFilter: 'linear',
-    });
+    this.texture = this.target.create(this.edge());
 
     // a worker host (round 86.3) has no document; OffscreenCanvas
     // rasterizes identically for the atlas's greyscale coverage reads.
@@ -274,15 +282,6 @@ export class GlyphAtlas {
     return ATLAS_SIZE * this.tier;
   }
 
-  private createTexture(): GPUTexture {
-    return this.device.createTexture({
-      label: 'cy-gpu:glyph-atlas',
-      size: { width: this.edge(), height: this.edge() },
-      format: 'r8unorm',
-      usage: TEXTURE_USAGE.TEXTURE_BINDING | TEXTURE_USAGE.COPY_DST,
-    });
-  }
-
   /**
    * Switch the raster tier (round 94): re-rasters every glyph at
    * SDF_FONT_SIZE × tier px.  Growing past tier 1 replaces the texture
@@ -309,9 +308,9 @@ export class GlyphAtlas {
     if (this.edge() !== oldEdge) {
       const old = this.texture;
 
-      this.texture = this.createTexture();
+      this.texture = this.target.create(this.edge());
       this.generation++;
-      old.destroy();
+      this.target.destroy(old);
     }
 
     this.reset();
@@ -500,12 +499,7 @@ export class GlyphAtlas {
 
     const sdf = computeSdf(alpha, cellW, cellH, SDF_RADIUS * tier);
 
-    this.device.queue.writeTexture(
-      { texture: this.texture, origin: { x: this.penX, y: this.penY } },
-      sdf,
-      { bytesPerRow: cellW },
-      { width: cellW, height: cellH },
-    );
+    this.target.write(this.texture, this.penX, this.penY, cellW, cellH, sdf);
 
     const metrics: GlyphMetrics = {
       advance,
@@ -530,6 +524,38 @@ export class GlyphAtlas {
    * would return UVs into a destroyed texture.
    */
   destroy(): void {
-    this.texture.destroy();
+    this.target.destroy(this.texture);
+  }
+}
+
+/** WebGPU storage and sampler for the shared R8 glyph raster. */
+export class GlyphAtlas extends GlyphAtlasRaster<GPUTexture> {
+  /** Linear, clamped sampler the label fragment shader reads the SDF with. */
+  readonly sampler: GPUSampler;
+
+  /** Create the WebGPU atlas texture and sampler. */
+  constructor(device: GPUDevice) {
+    super({
+      create: (edge) =>
+        device.createTexture({
+          label: 'cy-gpu:glyph-atlas',
+          size: { width: edge, height: edge },
+          format: 'r8unorm',
+          usage: TEXTURE_USAGE.TEXTURE_BINDING | TEXTURE_USAGE.COPY_DST,
+        }),
+      write: (texture, x, y, width, height, bytes) =>
+        device.queue.writeTexture(
+          { texture, origin: { x, y } },
+          bytes,
+          { bytesPerRow: width },
+          { width, height },
+        ),
+      destroy: (texture) => texture.destroy(),
+    });
+    this.sampler = device.createSampler({
+      label: 'cy-gpu:glyph-sampler',
+      magFilter: 'linear',
+      minFilter: 'linear',
+    });
   }
 }

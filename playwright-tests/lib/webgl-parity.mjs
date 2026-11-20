@@ -131,11 +131,69 @@ const readyScenes = new Set([
   'core-active-bg',
   'core-selection-box',
   'curved-arrows',
+  'curved-edge-labels',
+  'edge-label-autorotate',
+  'edge-labels',
   'edge-layers',
+  'end-labels',
   'far-zoom-lod',
+  'feature-arrows-scalars',
+  'feature-arrows-shapes',
+  'feature-compounds-hulls',
+  'feature-compounds-hulls-exclude',
+  'feature-compounds-minimums',
+  'feature-compounds-padding-sides',
+  'feature-compounds-padding-width',
+  'feature-compounds-padding-width-paddingRelativeTo-average',
+  'feature-compounds-padding-width-paddingRelativeTo-height',
+  'feature-compounds-padding-width-paddingRelativeTo-max',
+  'feature-compounds-padding-width-paddingRelativeTo-min',
+  'feature-edges-endpoints',
+  'feature-edges-loops',
+  'feature-edges-radius-arc',
+  'feature-edges-radius-influence',
+  'feature-edges-routes',
+  'feature-edges-taxi',
+  'feature-labels-edges',
+  'feature-labels-font-keywords',
+  'feature-labels-font-keywords-fontStyle-italic',
+  'feature-labels-font-keywords-fontStyle-oblique',
+  'feature-labels-font-keywords-fontWeight-100',
+  'feature-labels-font-keywords-fontWeight-200',
+  'feature-labels-font-keywords-fontWeight-300',
+  'feature-labels-font-keywords-fontWeight-500',
+  'feature-labels-font-keywords-fontWeight-600',
+  'feature-labels-font-keywords-fontWeight-700',
+  'feature-labels-font-keywords-fontWeight-800',
+  'feature-labels-font-keywords-fontWeight-900',
+  'feature-labels-font-keywords-fontWeight-bold',
+  'feature-labels-font-keywords-fontWeight-bolder',
+  'feature-labels-font-keywords-fontWeight-lighter',
+  'feature-labels-font-keywords-fontWeight-normal',
+  'feature-labels-nodes',
+  'feature-mappers-scales',
+  'feature-paint-borders',
+  'feature-paint-edges',
+  'feature-paint-fills',
+  'feature-paint-ghosts',
+  'feature-paint-layers',
+  'feature-paint-nodes',
+  'feature-paint-outlines',
+  'feature-shapes-underlays',
   'ghost',
   'gradients',
   'haystack',
+  'label-align',
+  'label-border-styles',
+  'label-boxes',
+  'label-outline-closeup',
+  'label-outline-words',
+  'label-visuals',
+  'labels-bold-italic',
+  'labels-open-sans',
+  'labels-wrap',
+  'labels-wrap-edge',
+  'labels-zoom-closeup',
   'line-styles',
   'manual-endpoints',
   'mapped-colors',
@@ -162,6 +220,7 @@ const readyScenes = new Set([
   'parity-closeup-gap',
   'parity-closeup-heads',
   'parity-closeup-hollow',
+  'parity-closeup-labels',
   'parity-closeup-layer-arrows',
   'parity-closeup-layer-caps',
   'parity-closeup-layer-hairpins',
@@ -169,6 +228,7 @@ const readyScenes = new Set([
   'parity-closeup-layer-underarrows',
   'parity-closeup-layers',
   'parity-closeup-midarrow',
+  'parity-closeup-text-border-style',
   'parity-compound-arrows',
   'parity-compound-loops',
   'parity-compounds',
@@ -183,11 +243,13 @@ const readyScenes = new Set([
   'parity-opacity-split',
   'parity-outline',
   'parity-outline-style',
+  'parity-outlined-labels',
   'parity-polygon',
   'parity-round-shapes',
   'parity-routes',
   'parity-selection',
   'parity-selection-named',
+  'parity-text-rotation',
   'parity-transform',
   'parity-triangle',
   'polygon-shapes',
@@ -202,16 +264,6 @@ const readyScenes = new Set([
   'taxi-families',
   'unbundled-bezier',
 ]);
-
-// Keep the captured PNG goldens at their established sizes. Enlarge the
-// small pending features in the live pair so omitting them exceeds the bound.
-const parityMagnification = {
-  'feature-arrows-scalars': { fontSize: 24 },
-  'feature-edges-radius-arc': { fontSize: 24 },
-  'feature-edges-radius-influence': { fontSize: 24 },
-  'feature-mappers-scales': { fontSize: 22 },
-  'feature-paint-fills': { fontSize: 24 },
-};
 
 export function isBackendParity(testInfo) {
   return testInfo.project.name.startsWith('webgl2-');
@@ -235,7 +287,7 @@ export async function compareExistingScene(
   for (const backend of ['webgpu', 'webgl2']) {
     try {
       await page.evaluate(
-        async ({ source, backend, selector, magnify }) => {
+        async ({ source, backend, selector, showEmphasis }) => {
           const reference = window[source];
           const box = reference.container().getBoundingClientRect();
           const mount = document.createElement('div');
@@ -251,6 +303,14 @@ export async function compareExistingScene(
           });
           document.body.appendChild(mount);
           const graph = reference.json(true);
+          // The original dim-opacity: 1 scene is visually neutral.
+          // Make its pending emphasis pass observable in the live pair.
+          if (showEmphasis) {
+            graph.style = {
+              ...graph.style,
+              core: { ...graph.style.core, 'dim-opacity': 0.55 },
+            };
+          }
           const emphasis = reference
             .elements()
             .filter((ele) => ele.emphasized())
@@ -268,8 +328,6 @@ export async function compareExistingScene(
               renderScaleMax: 1,
             },
           });
-          if (magnify?.fontSize != null)
-            replay.nodes().style('font-size', magnify.fontSize);
           window.__backendParityCy = replay;
           await replay.ready;
           if (replay.stats().backend !== backend)
@@ -281,7 +339,12 @@ export async function compareExistingScene(
             );
           }
         },
-        { source, backend, selector, magnify: parityMagnification[name] },
+        {
+          source,
+          backend,
+          selector,
+          showEmphasis: name === 'feature-emphasis-declutter-dimOpacity-1',
+        },
       );
       await page.waitForFunction(
         () => window.__backendParityCy._store.images.pendingCount() === 0,

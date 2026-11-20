@@ -157,10 +157,8 @@ compound hulls, parent order, strokes, gradient stops, ghosts, layers,
 and depth using a fragment drawn behind the prepass. Run the underlay
 case with `WEBGL2_NODE_CONTROL=skip-underlay` to prove it detects a missed
 pass. The live comparison also covers the node-only golden and v3 parity
-fixtures. The mixed mapper and paint-fill fixtures enlarge their pending
-labels only for the live pair. The line-gradient fixture keeps its edge
-inside the replay viewport. WebGL2 image, chart, label, curved edge and
-emphasis passes have their own fixtures as they land.
+fixtures. The line-gradient fixture keeps its edge inside the replay
+viewport.
 
 On the Chromium hardware pair, all 22 enabled node and gesture-chrome
 fixtures met the unchanged bound. The largest mismatch was 12 pixels
@@ -243,5 +241,26 @@ folded line and casing opacity, and compositing at a crossing. Chromium
 paired the two scenes at 0 and 48 pixels. Firefox and WebKit passed both
 framebuffer tests. `WEBGL2_CURVE_CONTROL=skip-curves` moved 35,197 pixels
 (7.3327%) in the route scene. All 177 live inventory checks passed, with
-81 drawing comparisons inside the shared bound. Three small mixed scenes
-enlarge their labels in the live pair while label drawing is pending.
+81 drawing comparisons inside the shared bound.
+
+### WebGL2 labels
+
+Both renderers share the font watch, canvas raster and distance transform,
+glyph run storage, wrapping, zoom promotion and label declutter pass. The
+GL storage targets upload the atlas to `R8` and the four label streams to
+integer data textures. Each 18-word glyph occupies parts of five texels.
+Node, midpoint, source and target labels resolve their live anchors in
+GLSL and draw all outlines under the fill streams.
+
+On the Chromium adapter, both APIs sampled the same atlas bytes. Their
+derivative groups used opposite window origins, which changed the
+coverage at small glyph edges. The GLSL shader uses the sample at the
+top-left of each 2×2 pixel group and its horizontal and vertical
+neighbours to compute the same coverage at even and odd viewport sizes.
+
+The three focused fixture checks passed on Chromium, Firefox and WebKit.
+The two live Chromium pairs differed at zero pixels. Skipping the glyph
+outline phase moved 1,957 pixels (0.6923%). The live inventory now has 143
+drawing comparisons within the common bound. A miniature scene still
+depends on images and charts. The neutral emphasis scene's live pair
+temporarily uses dim opacity 0.55 to expose its pending emphasis pass.

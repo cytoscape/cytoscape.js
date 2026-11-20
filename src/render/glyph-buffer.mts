@@ -90,7 +90,25 @@ const countOutlined = (glyphWords: Uint32Array): number => {
   return n;
 };
 
-export class GlyphBuffer {
+/** Storage operations for the packed glyph records. */
+export interface GlyphBufferTarget<Resource> {
+  /** Allocate room for the given number of packed words. */
+  create(capacityWords: number): Resource;
+  /** Replace a contiguous range of words at the same offset. */
+  write(
+    resource: Resource,
+    words: Uint32Array,
+    start: number,
+    end: number,
+  ): void;
+  /** Release the resource when its submitted work no longer needs it. */
+  retire(resource: Resource): void;
+  /** Release a resource after its owning renderer stops drawing. */
+  destroy(resource: Resource): void;
+}
+
+/** Own glyph runs, dirty spans and compaction independently of the backend. */
+export class GlyphRunBuffer<Resource> {
   /** bumps whenever the GPU buffer is reallocated ⇒ bind groups must be rebuilt */
   version: number;
   /** one past the highest glyph slot in use; the draw's instance count */
@@ -109,7 +127,6 @@ export class GlyphBuffer {
   /** the renderer stopped drawing labels (round 138): sync is a no-op */
   disabled = false;
 
-  private device: MirrorDevice;
   private cap: number;
   private words: Uint32Array;
   private ranges: Map<number, Range>;
@@ -118,7 +135,7 @@ export class GlyphBuffer {
   private dirtyStart: number;
   private dirtyEnd: number;
   private fullUpload: boolean;
-  private gpu: GPUBuffer;
+  private gpu: Resource;
   private gpuCap: number;
   private destroyed: boolean;
 
@@ -128,12 +145,14 @@ export class GlyphBuffer {
    * source, target labels), since the owner-slot key space and the
    * draw's instance range are per-stream.
    *
-   * @param device — the device (or narrow mock) that owns the buffer
+   * @param target — allocation and upload operations for this stream
    * @param initialCap — glyph slots to preallocate; capacity doubles on
    * demand, so this only trades startup bytes against early reallocs
    */
-  constructor(device: MirrorDevice, initialCap: number = INITIAL_CAP) {
-    this.device = device;
+  constructor(
+    private readonly target: GlyphBufferTarget<Resource>,
+    initialCap: number = INITIAL_CAP,
+  ) {
     this.version = 0;
     this.highWater = 0;
     this.uploadedBytes = 0;
@@ -171,7 +190,7 @@ export class GlyphBuffer {
    * reallocating and bumping `version` — so callers must re-read it (and
    * rebuild any bind group holding it) whenever `version` changes.
    */
-  buffer(): GPUBuffer {
+  buffer(): Resource {
     return this.gpu;
   }
 
@@ -287,7 +306,7 @@ export class GlyphBuffer {
       this.dirtyStart = Infinity;
       this.dirtyEnd = 0;
 
-      this.device.queue.onSubmittedWorkDone().then(() => old.destroy());
+      this.target.retire(old);
 
       return;
     }
@@ -306,18 +325,13 @@ export class GlyphBuffer {
     }
 
     if (end > start) {
-      const byteStart = start * GLYPH_BYTES;
-      const byteLength = (end - start) * GLYPH_BYTES;
-
-      this.device.queue.writeBuffer(
+      this.target.write(
         this.gpu,
-        byteStart,
-        this.words.buffer,
-        this.words.byteOffset + byteStart,
-        byteLength,
+        this.words,
+        start * GLYPH_WORDS,
+        end * GLYPH_WORDS,
       );
-
-      this.uploadedBytes += byteLength;
+      this.uploadedBytes += (end - start) * GLYPH_BYTES;
     }
 
     this.fullUpload = false;
@@ -349,7 +363,7 @@ export class GlyphBuffer {
     this.gpu = this.createGpuBuffer(1);
     this.gpuCap = 1;
     this.version++;
-    this.device.queue.onSubmittedWorkDone().then(() => old.destroy());
+    this.target.retire(old);
   }
 
   /**
@@ -360,7 +374,7 @@ export class GlyphBuffer {
    */
   destroy(): void {
     this.destroyed = true;
-    this.gpu.destroy();
+    this.target.destroy(this.gpu);
   }
 
   private markDirty(start: number, end: number): void {
@@ -431,27 +445,45 @@ export class GlyphBuffer {
     this.fullUpload = true; // stale tail beyond highWater is never drawn
   }
 
-  private createGpuBuffer(cap: number): GPUBuffer {
-    const buffer = this.device.createBuffer({
-      label: 'cy-gpu:glyphs',
-      size: Math.max(cap * GLYPH_BYTES, 4),
-      usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST,
-    });
+  private createGpuBuffer(cap: number): Resource {
+    const buffer = this.target.create(cap * GLYPH_WORDS);
 
     // full upload of current contents (mirrors ColumnMirror realloc behavior)
     if (this.highWater > 0) {
-      const byteLength = this.highWater * GLYPH_BYTES;
-
-      this.device.queue.writeBuffer(
-        buffer,
-        0,
-        this.words.buffer,
-        this.words.byteOffset,
-        byteLength,
-      );
-      this.uploadedBytes += byteLength;
+      this.target.write(buffer, this.words, 0, this.highWater * GLYPH_WORDS);
+      this.uploadedBytes += this.highWater * GLYPH_BYTES;
     }
 
     return buffer;
+  }
+}
+
+/** Store the shared glyph records in a WebGPU storage buffer. */
+export class GlyphBuffer extends GlyphRunBuffer<GPUBuffer> {
+  /** Allocate the WebGPU stream while retaining the standard CPU record layout. */
+  constructor(device: MirrorDevice, initialCap = INITIAL_CAP) {
+    super(
+      {
+        create: (words) =>
+          device.createBuffer({
+            label: 'cy-gpu:glyphs',
+            size: Math.max(words * 4, 4),
+            usage: BUFFER_USAGE.STORAGE | BUFFER_USAGE.COPY_DST,
+          }),
+        write: (buffer, words, start, end) =>
+          device.queue.writeBuffer(
+            buffer,
+            start * 4,
+            words.buffer,
+            words.byteOffset + start * 4,
+            (end - start) * 4,
+          ),
+        retire: (old) => {
+          void device.queue.onSubmittedWorkDone().then(() => old.destroy());
+        },
+        destroy: (buffer) => buffer.destroy(),
+      },
+      initialCap,
+    );
   }
 }

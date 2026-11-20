@@ -4,10 +4,12 @@ import {
   SDF_RADIUS,
   SDF_TIER_MAX,
 } from './glyph-atlas.mjs';
+import type { GlyphAtlasRaster } from './glyph-atlas.mjs';
 import { GenerationalMemo } from './shape-memo.mjs';
 import { layoutLabelBlock, WRAP_NONE } from '../label-wrap.mjs';
 import type { LaidBlock } from '../label-wrap.mjs';
 import { GLYPH_ROTATE, GLYPH_WORDS, GlyphBuffer } from './glyph-buffer.mjs';
+import type { GlyphRunBuffer } from './glyph-buffer.mjs';
 import type { RenderStoreView } from './host.mjs';
 import type { LabelStream } from '../contract.mjs';
 import { COL, GROUP_EDGES, GROUP_NODES } from '../contract.mjs';
@@ -23,6 +25,8 @@ import { LabelDeclutter, nodeLabelRect } from './label-declutter.mjs';
  * close-up goldens at zoom 4.
  */
 export const LABEL_PROMOTE_PX = 40;
+/** Wait for the viewport to settle before changing a raster tier. */
+export const RASTER_PROMOTE_DELAY_MS = 250;
 
 /** laid blocks per shaping-memo generation (round 138): at most twice
  * this many are held, ~0.7 KB each at eight glyphs */
@@ -34,17 +38,20 @@ export const SHAPE_MEMO_GENERATION = 4096;
  * persistent GlyphBuffer.  Position changes never reach this layer —
  * glyphs follow their node on-GPU.
  */
-export class LabelLayer {
+export class LabelLayout<
+  Atlas extends GlyphAtlasRaster<unknown>,
+  Stream extends GlyphRunBuffer<unknown>,
+> {
   /** the SDF atlas every stream's quads sample; owned by this layer */
-  atlas: GlyphAtlas;
+  atlas: Atlas;
   /** the node label stream, keyed by node slot */
-  glyphs: GlyphBuffer;
+  glyphs: Stream;
   /** the edge label stream: same instance layout, keyed by edge slot */
-  edgeGlyphs: GlyphBuffer;
+  edgeGlyphs: Stream;
   /** the end-label streams (round 13 D4), keyed by edge slot */
-  sourceGlyphs: GlyphBuffer;
+  sourceGlyphs: Stream;
   /** the target end-label stream (round 13 D4), keyed by edge slot */
-  targetGlyphs: GlyphBuffer;
+  targetGlyphs: Stream;
   /** the node labels' rects, priorities and declutter gate (round 104),
    * recorded here as each run is rebuilt */
   declutter = new LabelDeclutter();
@@ -76,26 +83,30 @@ export class LabelLayer {
   private rect: [number, number, number, number] = [0, 0, 0, 0];
 
   /**
-   * Creates the atlas and all four glyph streams.  Nothing is laid out
+   * Takes ownership of the atlas and creates four glyph streams. Nothing is laid out
    * here: the first process() consumes whatever the store has marked
    * label-dirty, which after a fresh load is every labelled slot.
    *
-   * @param device — the device that owns the atlas texture and the four
-   * glyph buffers
    * @param store — the graph store this layer reads label entries and
    * the label-dirty channel from, and writes laid dimensions back to
+   * @param atlas — the glyph raster and its backend storage
+   * @param createStream — allocates a record stream for each label role
    */
-  constructor(device: GPUDevice, store: RenderStoreView) {
+  constructor(
+    store: RenderStoreView,
+    atlas: Atlas,
+    createStream: () => Stream,
+  ) {
     this.store = store;
-    this.atlas = new GlyphAtlas(device);
-    this.glyphs = new GlyphBuffer(device);
-    this.edgeGlyphs = new GlyphBuffer(device);
-    this.sourceGlyphs = new GlyphBuffer(device);
-    this.targetGlyphs = new GlyphBuffer(device);
+    this.atlas = atlas;
+    this.glyphs = createStream();
+    this.edgeGlyphs = createStream();
+    this.sourceGlyphs = createStream();
+    this.targetGlyphs = createStream();
   }
 
   /** the four glyph streams */
-  private streams(): GlyphBuffer[] {
+  private streams(): Stream[] {
     return [this.glyphs, this.edgeGlyphs, this.sourceGlyphs, this.targetGlyphs];
   }
 
@@ -266,7 +277,7 @@ export class LabelLayer {
     this.processGroup('edgeTarget', this.targetGlyphs);
   }
 
-  private processGroup(group: LabelStream, glyphs: GlyphBuffer): void {
+  private processGroup(group: LabelStream, glyphs: Stream): void {
     const dirty = this.store.takeLabelDirty(group);
     const nodes = group === GROUP_NODES;
     const endpoints =
@@ -506,5 +517,13 @@ export class LabelLayer {
     this.sourceGlyphs.destroy();
     this.targetGlyphs.destroy();
     this.atlas.destroy();
+  }
+}
+
+/** Shared label layout backed by WebGPU atlas and glyph resources. */
+export class LabelLayer extends LabelLayout<GlyphAtlas, GlyphBuffer> {
+  /** Create the WebGPU resources for all four streams. */
+  constructor(device: GPUDevice, store: RenderStoreView) {
+    super(store, new GlyphAtlas(device), () => new GlyphBuffer(device));
   }
 }

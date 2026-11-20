@@ -40,6 +40,24 @@ export interface LabelGateBuffer {
   version: number;
 }
 
+type DeclutterHost = Pick<
+  Renderer,
+  | 'host'
+  | 'opts'
+  | 'store'
+  | 'canvas'
+  | 'dpr'
+  | 'declutterInputsDirty'
+  | 'declutterFlagsDirty'
+  | 'declutterMode'
+  | 'declutterViewKey'
+> & {
+  labelLayer: {
+    declutter: LabelDeclutter;
+    takeNodeLabelsTouched(): boolean;
+  } | null;
+};
+
 /** the columns whose change re-runs a `cull` pass */
 const DECLUTTER_COLUMNS: ReadonlySet<string> = new Set([
   COL.NODE_POSITION,
@@ -53,7 +71,7 @@ const DECLUTTER_COLUMNS: ReadonlySet<string> = new Set([
  * @param rd — the renderer
  * @param delta — the delta the frame just synced
  */
-export function noteDeclutterDelta(rd: Renderer, delta: StoreDelta): void {
+export function noteDeclutterDelta(rd: DeclutterHost, delta: StoreDelta): void {
   for (const span of delta.spans) {
     if (DECLUTTER_COLUMNS.has(span.column)) {
       rd.declutterInputsDirty = true;
@@ -134,7 +152,7 @@ export function labelGate(rd: Renderer): LabelGateBuffer {
 
 /** The label LOD terms, displayed px (as the frame's, before the
  * render scale folds in). */
-function lodTerms(rd: Renderer): { fadePx: number; minPx: number } {
+function lodTerms(rd: DeclutterHost): { fadePx: number; minPx: number } {
   return {
     fadePx: rd.opts.labelFadePx ?? DEFAULT_LABEL_FADE_PX,
     minPx: rd.opts.labelMinPx ?? DEFAULT_LABEL_MIN_PX,
@@ -148,7 +166,7 @@ function lodTerms(rd: Renderer): { fadePx: number; minPx: number } {
  * @param rd — the renderer
  * @returns the pass's view
  */
-export function screenView(rd: Renderer): DeclutterView {
+export function screenView(rd: DeclutterHost): DeclutterView {
   const viewport = rd.host.viewport;
   const zoom = viewport.zoom();
   const pan = viewport.pan();
@@ -173,7 +191,7 @@ export function screenView(rd: Renderer): DeclutterView {
  *
  * @param rd — the renderer (device ready)
  */
-export function updateDeclutter(rd: Renderer): void {
+export function updateDeclutter(rd: DeclutterHost): void {
   const layer = rd.labelLayer;
 
   if (layer == null) {
@@ -219,7 +237,7 @@ export function updateDeclutter(rd: Renderer): void {
 }
 
 function runPass(
-  rd: Renderer,
+  rd: DeclutterHost,
   declutter: LabelDeclutter,
   mode: number,
   view: DeclutterView,

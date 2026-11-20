@@ -9,6 +9,21 @@ import {
 } from '../font-watch.mjs';
 import type { Renderer } from '../renderer.mjs';
 
+type FontHost = Pick<
+  Renderer,
+  | 'destroyed'
+  | 'requestRender'
+  | 'onFontsLoadingDone'
+  | 'fontSetSize'
+  | 'seenFaces'
+  | 'fontsReadyArmed'
+> & {
+  labelLayer: {
+    atlas: { fontFamily: string; provisional: boolean; fontString(): string };
+    reraster(refont?: boolean): void;
+  } | null;
+};
+
 /** The page's FontFaceSet, or null where there is none (a worker, Node). */
 const pageFonts = (): FontFaceSet | null =>
   typeof document !== 'undefined' && document.fonts != null
@@ -19,7 +34,7 @@ const pageFonts = (): FontFaceSet | null =>
  * Re-raster every label: the atlas, the shaping memo and every glyph run
  * rebuild on the next frame's label pass, and that frame draws.
  */
-function reraster(rd: Renderer): void {
+function reraster(rd: FontHost): void {
   if (rd.destroyed || rd.labelLayer == null) {
     return;
   }
@@ -36,7 +51,7 @@ function reraster(rd: Renderer): void {
  * Also seeds the face census {@link checkFonts} diffs against.  No-op
  * without a FontFaceSet.
  */
-export function watchFonts(rd: Renderer): void {
+export function watchFonts(rd: FontHost): void {
   const fonts = pageFonts();
 
   if (fonts == null || fonts.addEventListener == null) {
@@ -83,7 +98,7 @@ export function watchFonts(rd: Renderer): void {
  *   timer).  Add the face before loading it and the event path covers
  *   it.
  */
-export function checkFonts(rd: Renderer): void {
+export function checkFonts(rd: FontHost): void {
   const fonts = pageFonts();
   const layer = rd.labelLayer;
 
@@ -142,7 +157,7 @@ export function checkFonts(rd: Renderer): void {
  * @param faces — the landed faces (their family names are read)
  */
 export function facesLanded(
-  rd: Renderer,
+  rd: FontHost,
   faces: readonly { family: string }[],
 ): void {
   const layer = rd.labelLayer;

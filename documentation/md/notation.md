@@ -110,7 +110,7 @@ cytoscape({
 
       selected: false, // whether the element is selected (default false)
 
-      selectable: true, // whether the selection state is mutable (default true)
+      selectable: true, // whether the selection state is mutable; selection gestures are inactive when false, though pointer events still target the element unless `events: no` (default true)
 
       locked: false, // when locked a node's position is immutable (default false)
 

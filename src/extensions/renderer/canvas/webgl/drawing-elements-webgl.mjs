@@ -535,7 +535,31 @@ export class ElementDrawingWebGL {
     this.wrappedCount = 0;
     this.simpleCount = 0;
 
+    // textures in the viewport are drawn at a texture level that matches zoom × pixelRatio
+    this.atlasManager.setViewport({
+      effectiveZoom: util.getEffectiveZoom(this.r),
+      extent: this.r.cy.extent(),
+      settled: !this.viewportChanging
+    });
+
     this.startBatch();
+  }
+
+  /**
+   * Called when the pan or zoom changes. Until settleViewport() is called,
+   * texture levels that are not resident yet are not drawn.
+   */
+  viewportChanged() {
+    this.viewportChanging = true;
+  }
+
+  /**
+   * Called once the viewport has stopped changing.
+   * Collects level textures that were not used since the previous call.
+   */
+  settleViewport() {
+    this.viewportChanging = false;
+    this.atlasManager.gcLevels();
   }
 
   startBatch() {

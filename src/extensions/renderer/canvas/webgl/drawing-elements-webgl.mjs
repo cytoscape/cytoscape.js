@@ -40,6 +40,122 @@ const ROUND_RECTANGLE = 5;
 const BOTTOM_ROUND_RECTANGLE = 6;
 const ELLIPSE = 7;
 
+// Arrow shapes drawn with a signed distance function in the fragment shader.
+// Units are those of base/arrow-shapes.mjs: tip at the origin, scaled by the arrow size.
+// The point lists are copies of the ones in base/arrow-shapes.mjs, a unit test keeps them equal.
+// - convex:  convex polygons, unioned
+// - polygon: a non-convex polygon
+// - circle:  radius of a circle centred on the tip
+// - crossBar: the 'triangle-cross' bar, its height is the edge width
+// - backcurve: the 'triangle-backcurve' shape
+const ARROW_TRIANGLE = [ -0.15, -0.3, 0, 0, 0.15, -0.3 ];
+const ARROW_TRIANGLE_TEE = [ 0, 0, 0.15, -0.3, -0.15, -0.3, 0, 0 ];
+
+export const ARROW_SHAPES = {
+  'triangle':           { id: 1,  convex: [ ARROW_TRIANGLE ] },
+  'arrow':              { id: 1,  convex: [ ARROW_TRIANGLE ] },
+  // miterPoints: a polygon with the same corner angles as the curved shape, for the stroke miter
+  'triangle-backcurve': { id: 2,  backcurve: true, bbPoints: ARROW_TRIANGLE,
+    miterPoints: [ -0.15, -0.3, 0, 0, 0.15, -0.3, 0.1, -0.25, -0.1, -0.25 ] },
+  'triangle-tee':       { id: 3,  convex: [ ARROW_TRIANGLE_TEE, [ -0.15, -0.4, -0.15, -0.5, 0.15, -0.5, 0.15, -0.4 ] ] },
+  'triangle-cross':     { id: 4,  convex: [ ARROW_TRIANGLE_TEE ], crossBar: true, bbPoints: [ -0.15, -0.4 ] },
+  'circle-triangle':    { id: 5,  convex: [ [ 0, -0.15, 0.15, -0.45, -0.15, -0.45, 0, -0.15 ] ], circle: 0.15 },
+  'vee':                { id: 6,  polygon: [ -0.15, -0.3, 0, 0, 0.15, -0.3, 0, -0.15 ] },
+  'circle':             { id: 7,  circle: 0.15 },
+  'tee':                { id: 8,  convex: [ [ -0.15, 0, -0.15, -0.1, 0.15, -0.1, 0.15, 0 ] ] },
+  'square':             { id: 9,  convex: [ [ -0.15, 0.00, 0.15, 0.00, 0.15, -0.3, -0.15, -0.3 ] ] },
+  'diamond':            { id: 10, convex: [ [ -0.15, -0.15, 0, -0.3, 0.15, -0.15, 0, 0 ] ] },
+  'chevron':            { id: 11, polygon: [ 0, 0, -0.15, -0.15, -0.1, -0.2, 0, -0.1, 0.1, -0.2, 0.15, -0.15 ] },
+};
+
+// Largest miter length of a convex polygon's corners, as a multiple of the stroke half width.
+// A corner with interior angle a has its miter tip halfWidth / sin(a / 2) from the vertex.
+const miterFactor = pts => {
+  const vs = [];
+  for(let i = 0; i < pts.length; i += 2) {
+    const prev = vs[vs.length - 1];
+    if(!prev || prev[0] !== pts[i] || prev[1] !== pts[i + 1]) {
+      vs.push([ pts[i], pts[i + 1] ]);
+    }
+  }
+  if(vs.length > 1 && vs[0][0] === vs[vs.length - 1][0] && vs[0][1] === vs[vs.length - 1][1]) {
+    vs.pop(); // closing point repeats the first
+  }
+  let factor = 1;
+  for(let i = 0; i < vs.length; i++) {
+    const v = vs[i];
+    const a = vs[(i + vs.length - 1) % vs.length];
+    const b = vs[(i + 1) % vs.length];
+    const angle = Math.abs(Math.atan2(a[1] - v[1], a[0] - v[0]) - Math.atan2(b[1] - v[1], b[0] - v[0]));
+    const interior = Math.min(angle, 2 * Math.PI - angle);
+    factor = Math.max(factor, 1 / Math.sin(interior / 2));
+  }
+  return factor;
+};
+
+// bounding box [x1, y1, x2, y2] of each arrow shape, in arrow units,
+// and the miter factor that pads it for the stroke of a hollow arrow
+// (polygonSD and circleSD have round corners, so they need no more than the half width)
+for(const shape of Object.values(ARROW_SHAPES)) {
+  const mitered = [ ...(shape.convex || []), ...(shape.miterPoints ? [ shape.miterPoints ] : []) ];
+  shape.miter = Math.max(1, ...mitered.map(miterFactor), shape.crossBar ? Math.SQRT2 : 1);
+
+  const pts = [ ...(shape.convex || []).flat(), ...(shape.polygon || []), ...(shape.bbPoints || []) ];
+  if(shape.circle) {
+    pts.push(-shape.circle, -shape.circle, shape.circle, shape.circle);
+  }
+  const xs = pts.filter((v, i) => i % 2 === 0);
+  const ys = pts.filter((v, i) => i % 2 === 1);
+  shape.bb = [ Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys) ];
+}
+
+const glslPointArray = pts => {
+  const vecs = [];
+  for(let i = 0; i < 12; i += 2) {
+    const x = i < pts.length ? pts[i] : 0;
+    const y = i < pts.length ? pts[i + 1] : 0;
+    vecs.push(`vec2(${x.toFixed(4)}, ${y.toFixed(4)})`);
+  }
+  return `vec2[6](${vecs.join(', ')})`;
+};
+
+// GLSL function that returns the signed distance to an arrow shape, in arrow units
+const arrowShapeSD = () => {
+  const seen = new Set();
+  const branches = [];
+  for(const shape of Object.values(ARROW_SHAPES)) {
+    if(seen.has(shape.id)) {
+      continue;
+    }
+    seen.add(shape.id);
+
+    const terms = [];
+    for(const pts of shape.convex || []) {
+      terms.push(`convexPolygonSD(p, ${glslPointArray(pts)}, ${pts.length / 2})`);
+    }
+    if(shape.polygon) {
+      terms.push(`polygonSD(p, ${glslPointArray(shape.polygon)}, ${shape.polygon.length / 2})`);
+    }
+    if(shape.circle) {
+      terms.push(`circleSD(p, ${shape.circle.toFixed(4)})`);
+    }
+    if(shape.crossBar) {
+      terms.push(`max(abs(p.x) - 0.15, abs(p.y + 0.4 + crossBar * 0.5) - crossBar * 0.5)`);
+    }
+    if(shape.backcurve) {
+      terms.push(`arrowBackcurveSD(p)`);
+    }
+    branches.push(`if(shape == ${shape.id}) { ${terms.map(t => `d = min(d, ${t});`).join(' ')} }`);
+  }
+  return `
+    float arrowShapeSD(vec2 p, int shape, float crossBar) {
+      float d = 1e10;
+      ${branches.join('\n      else ')}
+      return d;
+    }
+  `;
+};
+
 
 export class ElementDrawingWebGL {
 
@@ -160,7 +276,8 @@ export class ElementDrawingWebGL {
 
       uniform mat3 uPanZoomMatrix;
       uniform int  uAtlasSize;
-      
+      uniform float uZoom;
+
       // instanced
       in vec2 aPosition; // a vertex from the unit square
       
@@ -196,6 +313,7 @@ export class ElementDrawingWebGL {
       flat out vec4 vCornerRadius;
       flat out vec4 vBorderColor;
       flat out vec2 vBorderWidth;
+      flat out float vArrowSize;
       flat out vec4 vIndex;
       
       void main(void) {
@@ -302,15 +420,18 @@ export class ElementDrawingWebGL {
 
           vColor = aColor;
         } 
-        else if(aVertType == ${EDGE_ARROW} && vid < 3) {
-          // massage the first triangle into an edge arrow
-          if(vid == 0)
-            position = vec2(-0.15, -0.3);
-          if(vid == 1)
-            position = vec2(  0.0,  0.0);
-          if(vid == 2)
-            position = vec2( 0.15, -0.3);
+        else if(aVertType == ${EDGE_ARROW}) {
+          // aPointAPointB is the shape's bounding box in arrow units, padded for the stroke,
+          // aCornerRadius is [shape id, hollow, stroke half width, triangle-cross bar height]
+          float size = length(aTransform[0].xy);
+          float pad = 1.0 / (uZoom * size); // one pixel for antialiasing
+          vec2 botLeft  = aPointAPointB.xy - pad;
+          vec2 topRight = aPointAPointB.zw + pad;
+          position = botLeft + (topRight - botLeft) * position;
 
+          vPosition = position; // arrow units, the fragment shader computes the distance to the shape
+          vArrowSize = size;
+          vCornerRadius = aCornerRadius;
           gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);
           vColor = aColor;
         }
@@ -347,6 +468,7 @@ export class ElementDrawingWebGL {
       flat in vec4 vCornerRadius;
       flat in vec4 vBorderColor;
       flat in vec2 vBorderWidth;
+      flat in float vArrowSize;
 
       out vec4 outColor;
 
@@ -354,6 +476,10 @@ export class ElementDrawingWebGL {
       ${sdf.rectangleSD}
       ${sdf.roundRectangleSD}
       ${sdf.ellipseSD}
+      ${sdf.convexPolygonSD}
+      ${sdf.polygonSD}
+      ${sdf.arrowBackcurveSD}
+      ${arrowShapeSD()}
 
       vec4 blend(vec4 top, vec4 bot) { // blend colors with premultiplied alpha
         return vec4( 
@@ -375,9 +501,27 @@ export class ElementDrawingWebGL {
           outColor *= vColor.a; // apply the element's live opacity (premultiplied alpha, so scale every channel)
         }
         else if(vVertType == ${EDGE_ARROW}) {
+          float d = arrowShapeSD(vPosition, int(vCornerRadius.x), vCornerRadius.w);
+          float px = 1.0 / (uZoom * vArrowSize); // one pixel in arrow units
+          float halfWidth = vCornerRadius.z;
+
+          // fraction of the pixel covered by the whole arrow, and by its stroke when hollow
+          float outer, stroke;
+          if(vCornerRadius.y > 0.5) { // hollow
+            outer = clamp(0.5 - (d - halfWidth) / px, 0.0, 1.0);
+            stroke = outer - clamp(0.5 - (d + halfWidth) / px, 0.0, 1.0);
+          } else {
+            outer = clamp(0.5 - d / px, 0.0, 1.0);
+            stroke = outer;
+          }
+          if(outer == 0.0) {
+            discard;
+          }
+
           // mimics how canvas renderer uses context.globalCompositeOperation = 'destination-out';
-          outColor = blend(vColor, uBGColor);
+          outColor = blend(vColor * (stroke / outer), uBGColor);
           outColor.a = 1.0; // make opaque, masks out line under arrow
+          outColor *= outer;
         }
         else if(vVertType == ${RECTANGLE} && vBorderWidth == vec2(0.0)) { // simple rectangle with no border
           outColor = vColor; // unit square is already transformed to the rectangle, nothing else needs to be done
@@ -925,7 +1069,7 @@ export class ElementDrawingWebGL {
 
 
   /**
-   * Only supports drawing triangles at the moment.
+   * Draws any arrow shape in ARROW_SHAPES, filled or hollow, using a signed distance function in the fragment shader.
    */
   drawEdgeArrow(edge, eleIndex, prefix) {
     if(!edge.visible()) {
@@ -964,6 +1108,20 @@ export class ElementDrawingWebGL {
     const scale = getArrowScale(edge, prefix);
     const size = this.r.getArrowWidth(lineWidth, scale);
 
+    // the stroke of a hollow arrow is as wide as arrow-width, see CRp.drawArrowhead
+    const hollow = edge.pstyle(prefix + '-arrow-fill').value === 'hollow';
+    let strokeWidth = 0;
+    if(hollow) {
+      const pArrowWidth = edge.pstyle(prefix + '-arrow-width');
+      strokeWidth = pArrowWidth.value === 'match-line' ? lineWidth : pArrowWidth.pfValue;
+      if(pArrowWidth.units === '%') {
+        strokeWidth *= lineWidth;
+      }
+    }
+
+    const shape = ARROW_SHAPES[arrowShape] || ARROW_SHAPES['triangle'];
+    const crossBar = shape.crossBar ? lineWidth / size : 0; // see crossLinePts() in base/arrow-shapes.mjs
+
     const instance = this.instanceCount;
 
     const transform = this.transformBuffer.getMatrixView(instance);
@@ -979,6 +1137,21 @@ export class ElementDrawingWebGL {
 
     const colorView = this.colorBuffer.getView(instance);
     util.toWebGLColor(color, opacity, colorView);
+
+    // arrows don't use the corner radius or edge point attributes, so they carry the shape instead
+    const shapeView = this.cornerRadiusBuffer.getView(instance);
+    shapeView[0] = shape.id;
+    shapeView[1] = hollow ? 1 : 0;
+    shapeView[2] = strokeWidth / size / 2;
+    shapeView[3] = crossBar;
+
+    // the stroke is centred on the outline, its mitered corners reach past the half width
+    const pad = shapeView[2] * shape.miter;
+    const bbView = this.pointAPointBBuffer.getView(instance);
+    bbView[0] = shape.bb[0] - pad;
+    bbView[1] = shape.bb[1] - crossBar - pad;
+    bbView[2] = shape.bb[2] + pad;
+    bbView[3] = shape.bb[3] + pad;
 
     this.instanceCount++;
     if(this.instanceCount >= this.maxInstances) {

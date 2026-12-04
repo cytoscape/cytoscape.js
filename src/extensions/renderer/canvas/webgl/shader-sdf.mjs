@@ -38,6 +38,77 @@ export const roundRectangleSD = `
 `;
 
 /**
+ * Convex polygon, the max of the distances to each edge's line.
+ * Outside the polygon the iso-lines have mitered corners, like a canvas stroke with lineJoin 'miter'.
+ * param p - point
+ * param v - vertices in either winding order, zero-length edges are skipped
+ * param n - number of vertices used in v
+ */
+export const convexPolygonSD = `
+  float convexPolygonSD(vec2 p, vec2 v[6], int n) {
+    vec2 c = vec2(0.0);
+    for(int i = 0; i < n; i++) {
+      c += v[i];
+    }
+    c /= float(n);
+
+    float d = -1e10;
+    for(int i = 0; i < n; i++) {
+      vec2 a = v[i];
+      vec2 e = v[(i + 1) % n] - a;
+      if(dot(e, e) == 0.0) {
+        continue;
+      }
+      vec2 normal = normalize(vec2(e.y, -e.x));
+      if(dot(c - a, normal) > 0.0) {
+        normal = -normal; // point away from the inside
+      }
+      d = max(d, dot(p - a, normal));
+    }
+    return d;
+  }
+`;
+
+/**
+ * Any simple polygon, exact euclidean distance.
+ * param p - point
+ * param v - vertices
+ * param n - number of vertices used in v
+ */
+export const polygonSD = `
+  float polygonSD(vec2 p, vec2 v[6], int n) {
+    float d = dot(p - v[0], p - v[0]);
+    float s = 1.0;
+    for(int i = 0, j = n - 1; i < n; j = i, i++) {
+      vec2 e = v[j] - v[i];
+      vec2 w = p - v[i];
+      vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+      d = min(d, dot(b, b));
+      bvec3 cond = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+      if(all(cond) || all(not(cond))) {
+        s *= -1.0;
+      }
+    }
+    return s * sqrt(d);
+  }
+`;
+
+/**
+ * The 'triangle-backcurve' arrow shape in arrow units: the sides of the triangle (-0.15,-0.3) (0,0) (0.15,-0.3),
+ * closed by the quadratic curve from (0.15,-0.3) through control point (0,-0.15) to (-0.15,-0.3).
+ * That curve is the parabola y = -0.3 + 0.075 * (1 - (x / 0.15)^2).
+ * param p - point
+ */
+export const arrowBackcurveSD = `
+  float arrowBackcurveSD(vec2 p) {
+    float sides = dot(vec2(abs(p.x), p.y), normalize(vec2(0.3, 0.15)));
+    float f = -0.3 + 0.075 * (1.0 - p.x * p.x / 0.0225) - p.y; // negative above the curve
+    vec2 grad = vec2(-0.15 * p.x / 0.0225, -1.0);
+    return max(sides, f / length(grad));
+  }
+`;
+
+/**
  * param p - point
  * param ab - a.x = horizontal radius, a.y = vertical radius
  */

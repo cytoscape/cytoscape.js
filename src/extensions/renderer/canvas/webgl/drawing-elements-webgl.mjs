@@ -406,7 +406,15 @@ export class ElementDrawingWebGL {
 
           // use the distance to interpolate a color to smooth the edges of the shape, doesn't need multisampling
           // we must smooth colors inwards, because we can't change pixels outside the shape's bounding box
-          if(d > 0.0) {
+          if(outerBorder > innerBorder && (outerBorder - innerBorder) * uZoom < 1.001) {
+            // a border no wider than a pixel: the smoothing ramps would spread it over several pixels,
+            // so use the fraction of the pixel that the body and the border cover, as canvas antialiasing does
+            float bodyCoverage = clamp(0.5 - d * uZoom, 0.0, 1.0);
+            float borderCoverage = clamp((outerBorder - d) * uZoom + 0.5, 0.0, 1.0)
+              - clamp((innerBorder - d) * uZoom + 0.5, 0.0, 1.0);
+            outColor = blend(vBorderColor * borderCoverage, vColor * bodyCoverage);
+          }
+          else if(d > 0.0) {
             if(d > outerBorder) {
               discard;
             } else {
@@ -644,10 +652,10 @@ export class ElementDrawingWebGL {
    * matrix is expected to be a 9 element array
    * this function follows same pattern as CRp.drawCachedElementPortion(...)
    */
-  setTransformMatrix(ele, matrix, opts, atlasInfo, first=true) {
-    let padding = 0;
+  setTransformMatrix(ele, matrix, opts, atlasInfo, first=true, extraPadding=0) {
+    let padding = extraPadding;
     if(opts.shapeProps && opts.shapeProps.padding) {
-      padding = ele.pstyle(opts.shapeProps.padding).pfValue;
+      padding += ele.pstyle(opts.shapeProps.padding).pfValue;
     }
 
     if(atlasInfo) { // we've already computed the bb and tex bounds for a texture
@@ -748,6 +756,22 @@ export class ElementDrawingWebGL {
   }
 
   /**
+   * The canvas renderer strokes a border thinner than a device pixel with partial coverage, so it fades
+   * as the view zooms out. The shader draws a border at full alpha and cannot draw a band thinner than
+   * a pixel, so draw such a border one device pixel wide and fade it by the fraction of the pixel it covers.
+   * @param borderWidth - the border-width in model coordinates
+   * @returns { width, coverage } - the width to draw in model coordinates and the alpha multiplier
+   */
+  _getDrawnBorder(borderWidth) {
+    const zoom = util.getEffectiveZoom(this.r);
+    const widthPx = borderWidth * zoom;
+    if(this.renderTarget.picking || widthPx >= 1) {
+      return { width: borderWidth, coverage: 1 };
+    }
+    return { width: 1 / zoom, coverage: widthPx };
+  }
+
+  /**
    * Draw a node using either a texture or a "simple shape".
    */
   drawNode(node, eleIndex, type) {
@@ -800,25 +824,36 @@ export class ElementDrawingWebGL {
     lineWidthView[0] = 0;
     lineWidthView[1] = 0;
 
+    let quadPadding = 0;
     if(props.border) {
       const borderWidth = node.pstyle('border-width').value;
       if(borderWidth > 0) {
         const borderColor = node.pstyle('border-color').value;
-        const borderOpacity = opacity * node.pstyle('border-opacity').value;
+        let borderOpacity = opacity * node.pstyle('border-opacity').value;
+
+        const borderPos = node.pstyle('border-position').value;
+        const { width: drawnWidth, coverage } = this._getDrawnBorder(borderWidth);
+        borderOpacity *= coverage;
+
+        // the shader reads the body size from the quad, so grow the quad by the part drawn outside the body
+        if(borderPos === 'outside') {
+          quadPadding = drawnWidth - borderWidth;
+        } else if(borderPos === 'center') {
+          quadPadding = (drawnWidth - borderWidth) / 2;
+        }
 
         const borderColorView = this.borderColorBuffer.getView(instance);
         util.toWebGLColor(borderColor, borderOpacity, borderColorView);
 
         // SDF distance is negative inside the shape and positive outside
-        const borderPos = node.pstyle('border-position').value;
         if(borderPos === 'inside') {
           lineWidthView[0] = 0;
-          lineWidthView[1] = -borderWidth;
+          lineWidthView[1] = -drawnWidth;
         } else if(borderPos === 'outside') {
-          lineWidthView[0] = borderWidth;
+          lineWidthView[0] = drawnWidth;
           lineWidthView[1] = 0;
         } else { // 'center'
-          const halfWidth = borderWidth / 2;
+          const halfWidth = drawnWidth / 2;
           lineWidthView[0] =  halfWidth;
           lineWidthView[1] = -halfWidth;
         }
@@ -826,7 +861,7 @@ export class ElementDrawingWebGL {
     }
 
     const matrixView = this.transformBuffer.getMatrixView(instance);
-    this.setTransformMatrix(node, matrixView, opts);
+    this.setTransformMatrix(node, matrixView, opts, undefined, true, quadPadding);
 
     this.simpleCount++;
     this.instanceCount++;

@@ -45,7 +45,95 @@ const createTexturedEle = (effectiveOpacity, textOpacity) => ({
 });
 
 
+const createSimpleShapeDrawing = ({ zoom = 1, pixelRatio = 1 } = {}) => {
+  const setTransformMatrixCalls = [];
+  const drawing = {
+    simpleShapeOptions: new Map([[
+      'node-body',
+      {
+        shapeProps: {
+          shape: 'shape',
+          color: 'background-color',
+          opacity: 'background-opacity',
+          radius: 'corner-radius',
+          border: true
+        },
+        getBoundingBox: () => ({ x1: 0, y1: 0, w: 10, h: 10 })
+      }
+    ]]),
+    r: { pixelRatio, cy: { zoom: () => zoom } },
+    _isVisible: () => true,
+    _getVertTypeForShape: () => 4,
+    _getDrawnBorder: ElementDrawingWebGL.prototype._getDrawnBorder,
+    colorBuffer: createBuffer(4),
+    borderColorBuffer: createBuffer(4),
+    lineWidthBuffer: createBuffer(2),
+    vertTypeBuffer: createBuffer(1),
+    indexBuffer: createBuffer(4),
+    cornerRadiusBuffer: createBuffer(4),
+    transformBuffer: { getMatrixView: () => new Float32Array(9) },
+    renderTarget: RENDER_TARGET.SCREEN,
+    instanceCount: 0,
+    simpleCount: 0,
+    maxInstances: 10,
+    endBatch(){},
+    setTransformMatrix(...args){ setTransformMatrixCalls.push(args); },
+    setTransformMatrixCalls
+  };
+  return drawing;
+};
+
+const createBorderedNode = (borderWidth, borderPosition = 'center') => {
+  const styles = {
+    shape: { value: 'rectangle' },
+    'background-color': { value: [255, 0, 0] },
+    'background-opacity': { value: 1 },
+    'corner-radius': { value: 'auto', pfValue: 0 },
+    'border-width': { value: borderWidth },
+    'border-color': { value: [0, 0, 0] },
+    'border-opacity': { value: 1 },
+    'border-position': { value: borderPosition }
+  };
+  return {
+    visible: () => true,
+    effectiveOpacity: () => 1,
+    pstyle: (name) => styles[name]
+  };
+};
+
 describe('webgl-drawing-elements', function(){
+
+  it('drawNode() fades a border thinner than a device pixel by its coverage', function(){
+    // 1px border at zoom 0.25 and pixel ratio 2 covers half a device pixel
+    const drawing = createSimpleShapeDrawing({ zoom: 0.25, pixelRatio: 2 });
+    ElementDrawingWebGL.prototype.drawNode.call(drawing, createBorderedNode(1), 0, 'node-body');
+
+    expect(drawing.borderColorBuffer.view[3]).to.be.closeTo(0.5, 0.000001);
+    // drawn one device pixel (2 model units) wide, centred on the body edge
+    expect(drawing.lineWidthBuffer.view[0]).to.be.closeTo(1, 0.000001);
+    expect(drawing.lineWidthBuffer.view[1]).to.be.closeTo(-1, 0.000001);
+    // the quad grows by the extra half width so the body keeps its size
+    expect(drawing.setTransformMatrixCalls[0][5]).to.be.closeTo(0.5, 0.000001);
+  });
+
+  it('drawNode() keeps a border of a device pixel or more at full opacity and width', function(){
+    const drawing = createSimpleShapeDrawing({ zoom: 0.5, pixelRatio: 2 });
+    ElementDrawingWebGL.prototype.drawNode.call(drawing, createBorderedNode(1), 0, 'node-body');
+
+    expect(drawing.borderColorBuffer.view[3]).to.equal(1);
+    expect(drawing.lineWidthBuffer.view[0]).to.equal(0.5);
+    expect(drawing.lineWidthBuffer.view[1]).to.equal(-0.5);
+    expect(drawing.setTransformMatrixCalls[0][5]).to.equal(0);
+  });
+
+  it('drawNode() does not fade a thin border when picking', function(){
+    const drawing = createSimpleShapeDrawing({ zoom: 0.25, pixelRatio: 2 });
+    drawing.renderTarget = RENDER_TARGET.PICKING;
+    ElementDrawingWebGL.prototype.drawNode.call(drawing, createBorderedNode(1), 0, 'node-body');
+
+    expect(drawing.borderColorBuffer.view[3]).to.equal(1);
+    expect(drawing.lineWidthBuffer.view[0]).to.equal(0.5);
+  });
 
   it('drawNode() uses effective opacity for simple-shape node body and border', function(){
     const colorBuffer = createBuffer(4);
@@ -75,8 +163,10 @@ describe('webgl-drawing-elements', function(){
           getBoundingBox: () => ({ x1: 0, y1: 0, w: 10, h: 10 })
         }
       ]]),
+      r: { pixelRatio: 1, cy: { zoom: () => 1 } },
       _isVisible: () => true,
       _getVertTypeForShape: () => 4,
+      _getDrawnBorder: ElementDrawingWebGL.prototype._getDrawnBorder,
       colorBuffer,
       borderColorBuffer,
       lineWidthBuffer,

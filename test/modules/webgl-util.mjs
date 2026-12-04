@@ -12,7 +12,9 @@ describe('webgl-util', function(){
     elements: [
       { data: { id: 'plain' } },
       { data: { id: 'pie' } },
-      { data: { id: 'ring' } }
+      { data: { id: 'ring' } },
+      { data: { id: 'stripe' } },
+      { data: { id: 'stripe-ellipse' } }
     ],
     style: [
       { selector: 'node', style: { 'background-color': '#f4f4f4', 'border-width': 1 } },
@@ -23,7 +25,16 @@ describe('webgl-util', function(){
         'pie-2-background-color': '#d95f02',
         'pie-2-background-size': 60
       } },
-      { selector: '#ring', style: { 'pie-hole': '50%', 'shape': 'ellipse' } }
+      { selector: '#ring', style: { 'pie-hole': '50%', 'shape': 'ellipse' } },
+      { selector: '#stripe, #stripe-ellipse', style: {
+        'stripe-size': '70%',
+        'stripe-1-background-color': '#7570b3',
+        'stripe-1-background-size': 40,
+        'stripe-2-background-color': '#d95f02',
+        'stripe-2-background-size': 60,
+        'stripe-2-background-opacity': 0.5
+      } },
+      { selector: '#stripe-ellipse', style: { 'shape': 'ellipse' } }
     ]
   });
 
@@ -43,6 +54,19 @@ describe('webgl-util', function(){
   it('isSimpleShape() keeps a pie node on the simple-shape path when picking', function(){
     const cy = createCy();
     expect(isSimpleShape(cy.$id('pie'), RENDER_TARGET.PICKING)).to.equal(true);
+    cy.destroy();
+  });
+
+  it('isSimpleShape() sends a node with stripes to the texture path', function(){
+    const cy = createCy();
+    expect(isSimpleShape(cy.$id('stripe'), RENDER_TARGET.SCREEN)).to.equal(false);
+    expect(isSimpleShape(cy.$id('stripe-ellipse'), RENDER_TARGET.SCREEN)).to.equal(false);
+    cy.destroy();
+  });
+
+  it('isSimpleShape() keeps a stripe node on the simple-shape path when picking', function(){
+    const cy = createCy();
+    expect(isSimpleShape(cy.$id('stripe'), RENDER_TARGET.PICKING)).to.equal(true);
     cy.destroy();
   });
 

@@ -12,6 +12,10 @@ if (!response.ok) {
 }
 
 const bundle = Buffer.from(await response.arrayBuffer());
+
+if (bundle.length === 0) {
+  throw new Error('Benchmark download failed: empty bundle');
+}
 await mkdir(build, { recursive: true });
 try {
   await writeFile(temporary, bundle);

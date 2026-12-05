@@ -43,8 +43,8 @@ export class Atlas {
 
   getScale({ w, h }) {
     const { texHeight, texSize: maxTexWidth } = this;
-    // try to fit to the height of a row
-    let scale = texHeight / h;  // TODO what about pixelRatio?
+    // try to fit to the height of a row (AtlasManager picks a taller row level when zoomed in)
+    let scale = texHeight / h;
     let texW = w * scale;
     let texH = h * scale;
     // if the scaled width is too wide then scale to fit max width instead
@@ -403,6 +403,31 @@ export class AtlasCollection {
 }
 
 
+/** Highest texture level; level L rows are 2^L times as tall as level 0 rows. */
+export const MAX_TEXTURE_LEVEL = 3;
+
+/**
+ * Returns the texture level that gives a texture of model height h at least
+ * one texel per device pixel at the given effective zoom (zoom × pixelRatio).
+ * texHeight is the row height of level 0.
+ */
+export function getTextureLevel(h, effectiveZoom, texHeight) {
+  if(!(h > 0) || !(effectiveZoom > 0) || !(texHeight > 0)) {
+    return 0;
+  }
+  const level = Math.ceil(Math.log2(h * effectiveZoom / texHeight) - 1e-9);
+  return Math.max(0, Math.min(MAX_TEXTURE_LEVEL, level));
+}
+
+function intersects(bb, extent) {
+  if(!extent || bb.x1 === undefined || bb.y1 === undefined) {
+    return true;
+  }
+  const x2 = bb.x1 + bb.w;
+  const y2 = bb.y1 + bb.h;
+  return bb.x1 <= extent.x2 && x2 >= extent.x1 && bb.y1 <= extent.y2 && y2 >= extent.y1;
+}
+
 function intersection(set1, set2) {
   // TODO why no Set.intersection in node 16???
   if(set1.intersection)
@@ -432,6 +457,78 @@ export class AtlasManager {
     this.collections = new Map(); // collectionName:string -> AtlasCollection
 
     this.typeAndIdToKey = new Map(); // [renderType,id] => Array<style key>
+
+    // Textures for elements in the viewport are drawn at a higher level when zoomed in.
+    // Level 0 is the base collection; level L > 0 lives in the collection `${name}@${L}`.
+    this.effectiveZoom = 0; // zoom × pixelRatio, 0 until setViewport() is called: level 0 only
+    this.extent = null; // viewport in model coordinates, null means everything is visible
+    this.viewportSettled = true; // false while panning or zooming
+    this.usedLevelKeys = new Map(); // level collection name -> Set<key> used since the last gcLevels()
+  }
+
+  /**
+   * Sets the viewport used to pick texture levels.
+   * While the viewport is not settled, missing level textures are not drawn: the highest
+   * level already resident is used instead.
+   */
+  setViewport({ effectiveZoom = 0, extent = null, settled = true } = {}) {
+    this.effectiveZoom = effectiveZoom;
+    this.extent = extent;
+    this.viewportSettled = settled;
+  }
+
+  _levelCollectionName(collectionName, level) {
+    return level === 0 ? collectionName : `${collectionName}@${level}`;
+  }
+
+  _levelKey(styleKey, level) {
+    return level === 0 ? styleKey : `${styleKey}@${level}`;
+  }
+
+  _getLevelCollection(collectionName, level, create = false) {
+    const name = this._levelCollectionName(collectionName, level);
+    let atlasCollection = this.collections.get(name);
+    if(!atlasCollection && create) {
+      const base = this.collections.get(collectionName);
+      const texRows = Math.max(1, Math.floor(base.texRows / Math.pow(2, level)));
+      atlasCollection = this._createAtlasCollection(texRows);
+      this.collections.set(name, atlasCollection);
+    }
+    return atlasCollection;
+  }
+
+  /** Marks the style keys for garbage collection at every texture level. */
+  _markKeysForGC(collectionName, keys) {
+    for(let level = 0; level <= MAX_TEXTURE_LEVEL; level++) {
+      const atlasCollection = this._getLevelCollection(collectionName, level);
+      if(atlasCollection) {
+        keys.forEach(key => atlasCollection.markKeyForGC(this._levelKey(key, level)));
+      }
+    }
+  }
+
+  /**
+   * Garbage collects level > 0 textures that were not used since the last call,
+   * for example elements that left the viewport or now need a different level.
+   */
+  gcLevels() {
+    for(const [ name, atlasCollection ] of this.collections) {
+      if(name.indexOf('@') < 0) {
+        continue;
+      }
+      const used = this.usedLevelKeys.get(name) || new Set();
+      let marked = false;
+      for(const key of atlasCollection.getKeys()) {
+        if(!used.has(key)) {
+          atlasCollection.markKeyForGC(key);
+          marked = true;
+        }
+      }
+      if(marked) {
+        atlasCollection.gc();
+      }
+    }
+    this.usedLevelKeys = new Map();
   }
 
   getAtlasSize() {
@@ -439,11 +536,14 @@ export class AtlasManager {
   }
 
   addAtlasCollection(collectionName, atlasCollectionOptions) {
-    const { webglTexSize, createTextureCanvas } = this.globalOptions;
     const { texRows } = atlasCollectionOptions;
+    this.collections.set(collectionName, this._createAtlasCollection(texRows));
+  }
+
+  _createAtlasCollection(texRows) {
+    const { webglTexSize, createTextureCanvas } = this.globalOptions;
     const cachedCreateTextureCanvas = this._cacheScratchCanvas(createTextureCanvas);
-    const atlasCollection = new AtlasCollection(this.r, webglTexSize, texRows, cachedCreateTextureCanvas);
-    this.collections.set(collectionName, atlasCollection);
+    return new AtlasCollection(this.r, webglTexSize, texRows, cachedCreateTextureCanvas);
   }
 
   addRenderType(type, renderTypeOptions) {
@@ -499,15 +599,13 @@ export class AtlasManager {
         for(const opts of this.renderTypes.values()) {
           const renderType = opts.type;
           if(filterType(renderType)) {
-            const atlasCollection = this.collections.get(opts.collection);
-
             const key = opts.getKey(ele);
             const keyArray = Array.isArray(key) ? key : [key];
 
             // when a node's background image finishes loading, the style key doesn't change but still needs to be redrawn
-            if(forceRedraw) { 
-              keyArray.forEach(key => atlasCollection.markKeyForGC(key));
-              runGCNow = true; // run GC to remove the old texture right now, that way we don't need to remember for the next gc 
+            if(forceRedraw) {
+              this._markKeysForGC(opts.collection, keyArray);
+              runGCNow = true; // run GC to remove the old texture right now, that way we don't need to remember for the next gc
             } else {
               const id = opts.getID ? opts.getID(ele) : ele.id();
               const mapKey = this._key(renderType, id);
@@ -517,7 +615,7 @@ export class AtlasManager {
                 // conservative approach, if any of the keys don't match then throw them all away
                 needGC = true;
                 this.typeAndIdToKey.delete(mapKey);
-                oldKeyArray.forEach(oldKey => atlasCollection.markKeyForGC(oldKey));
+                this._markKeysForGC(opts.collection, oldKeyArray);
               }
             }
           }
@@ -539,14 +637,15 @@ export class AtlasManager {
     }
   }
 
-  getOrCreateAtlas(ele, type, bb, styleKey) {
+  getOrCreateAtlas(ele, type, bb, styleKey, level = 0) {
     // styleKey is not an array here
     const opts = this.renderTypes.get(type);
-    const atlasCollection = this.collections.get(opts.collection);
+    const atlasCollection = this._getLevelCollection(opts.collection, level, true);
+    const key = this._levelKey(styleKey, level);
 
     // draws the texture only if needed
     let drawn = false;
-    const atlas = atlasCollection.draw(styleKey, bb, context => {
+    const atlas = atlasCollection.draw(key, bb, context => {
       if(opts.drawClipped) {
         context.save();
         context.beginPath();
@@ -563,25 +662,60 @@ export class AtlasManager {
     if(drawn) {
       const id = opts.getID ? opts.getID(ele) : ele.id(); // for testing
       const mapKey = this._key(type, id);
-      if(this.typeAndIdToKey.has(mapKey)) {
-        this.typeAndIdToKey.get(mapKey).push(styleKey);
-      } else {
+      const keys = this.typeAndIdToKey.get(mapKey);
+      if(!keys) {
         this.typeAndIdToKey.set(mapKey, [styleKey]);
+      } else if(level === 0 || !keys.includes(styleKey)) { // the same style key at another level
+        keys.push(styleKey);
       }
     }
+
+    if(level > 0) {
+      const name = this._levelCollectionName(opts.collection, level);
+      if(!this.usedLevelKeys.has(name)) {
+        this.usedLevelKeys.set(name, new Set());
+      }
+      this.usedLevelKeys.get(name).add(key);
+    }
     return atlas;
+  }
+
+  /**
+   * Returns the texture level to draw from for one texture of an element.
+   * Elements outside the viewport use level 0. While the viewport is changing,
+   * a level that is not resident yet is replaced by the highest resident level.
+   */
+  _getLevelForTexture(collectionName, bb, styleKey) {
+    const base = this.collections.get(collectionName);
+    const texHeight = Math.floor(base.texSize / base.texRows);
+    let level = getTextureLevel(bb.h, this.effectiveZoom, texHeight);
+
+    if(level === 0 || !intersects(bb, this.extent)) {
+      return 0;
+    }
+    if(this.viewportSettled) {
+      return level;
+    }
+    for(let l = MAX_TEXTURE_LEVEL; l > 0; l--) {
+      const atlasCollection = this._getLevelCollection(collectionName, l);
+      if(atlasCollection && atlasCollection.hasAtlas(this._levelKey(styleKey, l))) {
+        return l;
+      }
+    }
+    return 0;
   }
 
   getAtlasInfo(ele, type) {
     const opts = this.renderTypes.get(type);
     const key = opts.getKey(ele);
     const keyArray = Array.isArray(key) ? key : [key];
-    
+
     return keyArray.map(styleKey => {
       const bb = opts.getBoundingBox(ele, styleKey); // pass the key back to the getBoundingBox method
-      const atlas = this.getOrCreateAtlas(ele, type, bb, styleKey);
-      const [ tex1, tex2 ] = atlas.getOffsets(styleKey);
-      return { atlas, tex:tex1, tex1, tex2, bb };
+      const level = this._getLevelForTexture(opts.collection, bb, styleKey);
+      const atlas = this.getOrCreateAtlas(ele, type, bb, styleKey, level);
+      const [ tex1, tex2 ] = atlas.getOffsets(this._levelKey(styleKey, level));
+      return { atlas, tex:tex1, tex1, tex2, bb, level };
     });
   }
 

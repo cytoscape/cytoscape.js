@@ -3,14 +3,14 @@ import cache from './cache-traversal-call.mjs';
 
 let elesfn = ({
   parent: function( selector ){
-    let parents = [];
-
-    // optimisation for single ele call
-    if( this.length === 1 ){
+    // optimisation for unfiltered single ele calls
+    if( selector === undefined && this.length === 1 ){
       let parent = this[0]._private.parent;
 
       if( parent ){ return parent; }
     }
+
+    let parents = [];
 
     for( let i = 0; i < this.length; i++ ){
       let ele = this[ i ];

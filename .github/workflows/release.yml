@@ -34,7 +34,7 @@ concurrency:
 jobs:
   patch-release:
     if: ${{ inputs.type == 'patch' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Supported by the locked Playwright version.
     timeout-minutes: 60
     environment: prod
     steps:
@@ -135,7 +135,7 @@ jobs:
 
   feature-release:
     if: ${{ inputs.type == 'feature' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Supported by the locked Playwright version.
     environment: prod
     timeout-minutes: 60
     steps:

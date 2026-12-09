@@ -4,6 +4,7 @@
 // Implemented from Stijn van Dongen's (author of MCL algorithm) documentation: http://micans.org/mcl/
 // and lecture notes: https://www.cs.ucsb.edu/~xyan/classes/CS595D-2009winter/MCL_Presentation2.pdf
 
+import Set from '../../set.mjs';
 import * as util from '../../util/index.mjs';
 
 /* eslint-disable no-unused-vars */
@@ -136,25 +137,18 @@ let assign = function( M, n, nodes, cy ) {
   return clusters;
 };
 
-let isDuplicate = function( c1, c2 ) {
-  for (let i = 0; i < c1.length; i++) {
-    if (!c2[i] || c1[i].id() !== c2[i].id()) {
+let removeDuplicates = function( clusters ) {
+  let seen = new Set();
+
+  return clusters.filter(cluster => {
+    // assign() lists every cluster's nodes in the same order as the input.
+    let key = JSON.stringify(cluster.map(node => node.id()));
+    if (seen.has(key)) {
       return false;
     }
-  }
-  return true;
-};
-
-let removeDuplicates = function( clusters ) {
-
-  for (let i = 0; i < clusters.length; i++) {
-    for (let j = 0; j < clusters.length; j++) {
-      if (i != j && isDuplicate(clusters[i], clusters[j])) {
-        clusters.splice(j, 1);
-      }
-    }
-  }
-  return clusters;
+    seen.add(key);
+    return true;
+  });
 };
 
 let markovClustering = function( options ) {

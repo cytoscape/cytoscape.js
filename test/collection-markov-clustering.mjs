@@ -206,4 +206,47 @@ describe('eles.markovClustering()', function() {
     }
   });
 
+  it('deduplicates clusters for each node order', function() {
+    [
+      [['a', 'b', 'c', 'x'], [['a', 'b', 'c'], ['x']]],
+      [['x', 'a', 'b', 'c'], [['x'], ['a', 'b', 'c']]],
+      [['a', 'x', 'b', 'c'], [['a', 'b', 'c'], ['x']]]
+    ].forEach(([order, expected]) => {
+      let graph = cytoscape({
+        headless: true,
+        elements: {
+          nodes: order.map(id => ({ data: { id } })),
+          edges: [
+            { data: { source: 'a', target: 'b' } },
+            { data: { source: 'b', target: 'c' } },
+            { data: { source: 'a', target: 'c' } }
+          ]
+        }
+      });
+
+      let clusterIds = graph.elements().markovClustering().map(cluster => cluster.map(node => node.id()));
+      expect(clusterIds).to.deep.equal(expected);
+      graph.destroy();
+    });
+  });
+
+  it('retains distinct clusters that start with the same nodes', function() {
+    let graph = cytoscape({
+      headless: true,
+      elements: {
+        nodes: ['b', 'a', 'c'].map(id => ({ data: { id } })),
+        edges: [
+          { data: { source: 'b', target: 'a' } },
+          { data: { source: 'b', target: 'c' } }
+        ]
+      }
+    });
+
+    let clusters = graph.elements().markovClustering({ maxIterations: 0 });
+    expect(clusters.map(cluster => cluster.map(node => node.id()))).to.deep.equal([
+      ['b', 'a', 'c'], ['b', 'a'], ['b', 'c']
+    ]);
+    graph.destroy();
+  });
+
 });

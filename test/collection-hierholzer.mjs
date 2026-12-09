@@ -147,6 +147,43 @@ describe('Algorithms', function(){
         expect(subset.hierholzer({ root: '#c', directed }).found).to.equal(false);
         graph.destroy();
       });
+
+      it('includes cycles at the trail root in either edge order (' + direction + ')', function(){
+        let tail = directed ? ['tail', 'y', 'x'] : ['tail', 'x', 'y'];
+        let cycle = [['yz', 'y', 'z'], ['zw', 'z', 'w'], ['wy', 'w', 'y']];
+
+        [[tail, ...cycle], [...cycle, tail]].forEach(edges => {
+          let graph = makeGraph(['x', 'y', 'z', 'w'], edges);
+          let elements = graph.elements();
+          let expected = ['y', 'yz', 'z', 'zw', 'w', 'wy', 'tail', 'x'];
+          let res = elements.hierholzer({ directed });
+          expect(res.found).to.equal(true);
+          expect(res.trail.map(ele2id)).to.deep.equal(expected);
+          expect(elements.hierholzer({ root: '#y', directed }).trail.map(ele2id)).to.deep.equal(expected);
+          graph.destroy();
+        });
+      });
+
+      it('uses a circuit root with edges in the calling collection (' + direction + ')', function(){
+        let graph = makeGraph(['d', 'a', 'b', 'c'], [
+          ['da', 'd', 'a'], ['ab', 'a', 'b'], ['bc', 'b', 'c'], ['ca', 'c', 'a']
+        ]);
+        let subset = graph.elements().not('#da');
+        let res = subset.hierholzer({ directed });
+        expect(res.found).to.equal(true);
+        expect(res.trail.map(ele2id)).to.deep.equal(['a', 'ab', 'b', 'bc', 'c', 'ca']);
+        expect(subset.hierholzer({ root: '#d', directed }).found).to.equal(false);
+        expect(subset.hierholzer({ root: graph.$id('b'), directed }).trail[0].id()).to.equal('b');
+        graph.destroy();
+      });
+
+      it('uses the first node for an edgeless collection (' + direction + ')', function(){
+        let graph = makeGraph(['d', 'a'], []);
+        let res = graph.elements().hierholzer({ directed });
+        expect(res.found).to.equal(true);
+        expect(res.trail.map(ele2id)).to.deep.equal(['d']);
+        graph.destroy();
+      });
     });
 
     it('eles.hierholzer(): directed', function(){

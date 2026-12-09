@@ -86,8 +86,19 @@ let elesfn = ({
           startVertex = oddOut;
         }
       }
-    } else {
-      if (!startVertex) startVertex = eles[0].id();
+    } else if (!startVertex) {
+      for (let i = 0; i < eles.length; i++) {
+        let ele = eles[i];
+        if (!ele.isNode()) continue;
+
+        let id = ele.id();
+        if (nodes[id].length) {
+          startVertex = id;
+          break;
+        }
+        if (!startVertex) startVertex = id;
+      }
+      if (!startVertex) return result;
     }
 
     const walk = (v) => {
@@ -112,17 +123,17 @@ let elesfn = ({
     };
 
     let trail = [];
-    let subtour = [];
-    subtour = walk(startVertex);
-    while (subtour.length != 1) {
-      if (nodes[subtour[0]].length == 0) {
-        trail.unshift(eles.getElementById(subtour.shift()));
-        trail.unshift(eles.getElementById(subtour.shift()));
-      } else {
+    let subtour = walk(startVertex);
+    while (subtour.length) {
+      if (nodes[subtour[0]].length) {
         subtour = walk(subtour.shift()).concat(subtour);
+      } else {
+        trail.unshift(eles.getElementById(subtour.shift()));
+        if (subtour.length) {
+          trail.unshift(eles.getElementById(subtour.shift()));
+        }
       }
     }
-    trail.unshift(eles.getElementById(subtour.shift())); // final node
 
     for (let d in nodes) {
       if (nodes[d].length) {

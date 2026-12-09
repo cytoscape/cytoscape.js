@@ -828,6 +828,9 @@
         3.35
         <ul>
             <li>
+                <a target="_blank" href="https://github.com/cytoscape/cytoscape.js/issues?q&#x3D;milestone%3A3.35.1+is%3Aclosed">3.35.1</a>
+            </li>
+            <li>
                 <a target="_blank" href="https://github.com/cytoscape/cytoscape.js/issues?q&#x3D;milestone%3A3.35.0+is%3Aclosed">3.35.0</a>
             </li>
         </ul>
@@ -5530,6 +5533,7 @@ cy.style( stringStylesheet );
 							<div class="details">
 									<h3 id="details">Details</h3>
 <p>This function exports the currently-rendered graph as an image, so you may not call this function on a headless instance.  By default, the export takes into account the current screen pixel density so that the image is of the same quality of the screen.  If the <code>maxWidth</code> or <code>maxHeight</code> options are specified, then the screen pixel density is ignored so that the image can fit in the specified dimensions.</p>
+<p>With <code>full: true</code>, each image dimension is at least one pixel. An empty graph exports as a 1×1 image using the requested background colour.</p>
 <p><span class="important-indicator"></span> Specifying <code>output:&#39;blob-promise&#39;</code> is the only way to make this function non-blocking.  Other outputs may hang the browser until finished, especially for a large image.</p>
 <h3 id="examples">Examples</h3>
 <pre><code class="language-js"><span class="hljs-keyword">var</span> png64 = cy.png();
@@ -5632,6 +5636,7 @@ cy.style( stringStylesheet );
 							<div class="details">
 									<h3 id="details">Details</h3>
 <p>This function exports the currently-rendered graph as an image, so you may not call this function on a headless instance.  By default, the export takes into account the current screen pixel density so that the image is of the same quality of the screen.  If the <code>maxWidth</code> or <code>maxHeight</code> options are specified, then the screen pixel density is ignored so that the image can fit in the specified dimensions.</p>
+<p>With <code>full: true</code>, each image dimension is at least one pixel. An empty graph exports as a 1×1 image using the requested background colour.</p>
 <p><span class="important-indicator"></span> Specifying <code>output:&#39;blob-promise&#39;</code> is the only way to make this function non-blocking.  Other outputs may hang the browser until finished, especially for a large image.</p>
 <p><span class="important-indicator"></span> The JPEG format is lossy, whereas PNG is not.  This means that <code>cy.jpg()</code> is useful for cases where filesize is more important than pixel-perfect images.  JPEG compression will make your images (especially edge lines) blurry and distorted.</p>
 <h3 id="examples">Examples</h3>
@@ -12645,7 +12650,8 @@ bf.pathTo(<span class="hljs-string">&#x27;#g&#x27;</span>).select();
 </code></pre>
 <button class="run run-inline-code"><span class="fa fa-play"></span></button><p>Regarding optional options:</p>
 <ul>
-<li>If no root node is provided, the first node in the collection will be taken as the starting node in the algorithm.</li>
+<li>If no root node is provided for an open trail, the algorithm chooses an odd-degree endpoint in an undirected graph or the node with one more outgoing edge than incoming edge in a directed graph.</li>
+<li>If no root node is provided for a circuit, the algorithm starts at the first node with an incident edge in the calling collection. If there are no eligible edges, it starts at the first node.</li>
 <li>The graph is assumed to be undirected unless specified otherwise.</li>
 </ul>
 <h3 id="examples">Examples</h3>
@@ -13507,7 +13513,7 @@ tsc.components[<span class="hljs-number">0</span>].select();
 							<div class="details">
 									<h3 id="details">Details</h3>
 <p>Note that this function performs k-means clustering on only the subset of the graph in the calling collection.  K-means does not normally take into consideration the topology of the graph.</p>
-<p>This function returns an array, containing collections.  Each collection in the array is a cluster found by the algorithm.</p>
+<p>This function returns an array of <code>k</code> collections.  A cluster with no assigned nodes is represented by an empty collection.</p>
 <p>One of the major differences between the k-means and k-medoids algorithms is the manner in which the cluster centres are initialized. In k-means, the cluster centres (centroids) are vectors with elements initialised to random values within each dimension’s range. In k-medoids, the cluster centres (medoids) are random nodes from the data set.  </p>
 <p>The other is that the k-means algorithm determines new cluster centres by taking the average of all the nodes within that cluster, whereas k-medoids selects the node with the lowest configuration cost as the new cluster centre.</p>
 <h3 id="examples">Examples</h3>
@@ -13664,7 +13670,7 @@ tsc.components[<span class="hljs-number">0</span>].select();
 							<div class="details">
 									<h3 id="details">Details</h3>
 <p>Note that this function performs k-mediods clustering on only the subset of the graph in the calling collection.  K-medoids does not normally take into consideration topology.</p>
-<p>This function returns an array, containing collections.  Each collection in the array is a cluster found by the algorithm.</p>
+<p>This function returns an array of <code>k</code> collections.  A cluster with no assigned nodes is represented by an empty collection.  The value of <code>k</code> cannot exceed the number of nodes in the calling collection.</p>
 <p>One of the major differences between the k-means and k-medoids algorithms is the manner in which the cluster centres are initialized. In k-means, the cluster centres (centroids) are vectors with elements initialised to random values within each dimension’s range. In k-medoids, the cluster centres (medoids) are random nodes from the data set.  </p>
 <p>The other is that the k-means algorithm determines new cluster centres by taking the average of all the nodes within that cluster, whereas k-medoids selects the node with the lowest configuration cost as the new cluster centre.</p>
 <h3 id="examples">Examples</h3>

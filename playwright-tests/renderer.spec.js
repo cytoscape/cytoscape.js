@@ -50,6 +50,64 @@ test.describe('Renderer', () => {
   });
 
   test.describe('image export', () => {
+    for( const [name, options, hidden] of [
+      ['an empty graph', {}, false],
+      ['an empty graph with maxWidth', { maxWidth: 500, output: 'blob-promise' }, false],
+      ['a hidden graph with maxHeight', { maxHeight: 500 }, true]
+    ] ){
+      test(`exports ${name} as a 1×1 background PNG`, async ({ page }) => {
+        const result = await page.evaluate(async ({ options, hidden }) => {
+          const cy = window.cy;
+
+          if( hidden ){
+            cy.add({ data: { id: 'hidden' } }).style('display', 'none');
+          }
+
+          const exported = await cy.png({ full: true, bg: '#123456', ...options });
+          const blob = typeof exported === 'string' ? await (await fetch(exported)).blob() : exported;
+          const image = await createImageBitmap(blob);
+          const canvas = document.createElement('canvas');
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext('2d');
+          context.drawImage(image, 0, 0);
+
+          return {
+            type: blob.type,
+            size: [image.width, image.height],
+            pixel: Array.from(context.getImageData(0, 0, 1, 1).data)
+          };
+        }, { options, hidden });
+
+        expect(result).toEqual({ type: 'image/png', size: [1, 1], pixel: [18, 52, 86, 255] });
+      });
+    }
+
+    test('preserves full graph scaling with a minimum of one pixel per axis', async ({ page }) => {
+      const sizes = await page.evaluate(async () => {
+        const cy = window.cy;
+        cy.add({ data: { id: 'wide' } }).style({ width: 100, height: 10 });
+
+        const sizes = [];
+        for( const options of [
+          {},
+          { scale: 0.5 },
+          { maxWidth: 51, maxHeight: 9 },
+          { maxWidth: 10 },
+          { scale: 0.005 }
+        ] ){
+          const image = new Image();
+          image.src = cy.png({ full: true, ...options });
+          await image.decode();
+          sizes.push([image.width, image.height]);
+        }
+
+        return sizes;
+      });
+
+      expect(sizes).toEqual([[102, 12], [51, 6], [51, 6], [10, 1], [1, 1]]);
+    });
+
     for( const [name, options] of [
       ['viewport', {}],
       ['scaled viewport', { scale: 1.5 }],

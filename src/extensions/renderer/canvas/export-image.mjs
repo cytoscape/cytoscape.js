@@ -20,7 +20,9 @@ CRp.bufferCanvasImage = function( options ){
   var ctrRect = this.findContainerClientCoords();
   var width = options.full ? Math.ceil( bb.w ) : ctrRect[2];
   var height = options.full ? Math.ceil( bb.h ) : ctrRect[3];
-  var specdMaxDims = is.number( options.maxWidth ) || is.number( options.maxHeight );
+  var hasMaxWidth = is.number( options.maxWidth );
+  var hasMaxHeight = is.number( options.maxHeight );
+  var specdMaxDims = hasMaxWidth || hasMaxHeight;
   var pxRatio = this.getPixelRatio();
   var scale = 1;
 
@@ -30,27 +32,30 @@ CRp.bufferCanvasImage = function( options ){
 
     scale = options.scale;
   } else if( specdMaxDims ){
-    var maxScaleW = Infinity;
-    var maxScaleH = Infinity;
+    // Only extents with a positive size can determine the scale of a full export.
+    var scaleToWidth = hasMaxWidth && ( !options.full || width > 0 );
+    var scaleToHeight = hasMaxHeight && ( !options.full || height > 0 );
 
-    if( is.number( options.maxWidth ) ){
-      maxScaleW = scale * options.maxWidth / width;
+    if( scaleToWidth || scaleToHeight ){
+      var maxScaleW = scaleToWidth ? options.maxWidth / width : Infinity;
+      var maxScaleH = scaleToHeight ? options.maxHeight / height : Infinity;
+
+      scale = Math.min( maxScaleW, maxScaleH );
+      width *= scale;
+      height *= scale;
     }
-
-    if( is.number( options.maxHeight ) ){
-      maxScaleH = scale * options.maxHeight / height;
-    }
-
-    scale = Math.min( maxScaleW, maxScaleH );
-
-    width *= scale;
-    height *= scale;
   }
 
   if( !specdMaxDims ){
     width *= pxRatio;
     height *= pxRatio;
     scale *= pxRatio;
+  }
+
+  // Empty bounds and fractional pixels would otherwise produce a zero-size canvas.
+  if( options.full && scale > 0 && Number.isFinite( scale ) ){
+    width = Math.max( 1, width );
+    height = Math.max( 1, height );
   }
 
   var buffCanvas = document.createElement( 'canvas' ); // eslint-disable-line no-undef
@@ -63,7 +68,7 @@ CRp.bufferCanvasImage = function( options ){
 
   var buffCxt = buffCanvas.getContext( '2d' );
 
-  // Rasterize the layers, but only if container has nonzero size
+  // Rasterize the layers, but only if the export has nonzero size
   if( width > 0 && height > 0 ){
 
     buffCxt.clearRect( 0, 0, width, height );

@@ -207,6 +207,7 @@ let kMeans = function( options ){
 
       // Get all nodes that belong to this cluster
       let cluster = buildCluster( c, nodes, assignment );
+      clusters[c] = cluster;
 
       if ( cluster.length === 0 ) { // If cluster is empty, break out early & move to next cluster
         continue;
@@ -233,13 +234,12 @@ let kMeans = function( options ){
       }
 
       centroids[c] = newCentroid;
-      clusters[c]  = cy.collection( cluster );
     }
 
     iterations++;
   }
 
-  return clusters;
+  return Array.from( clusters, cluster => cy.collection( cluster ) );
 };
 
 let kMedoids = function( options ) {
@@ -297,6 +297,7 @@ let kMedoids = function( options ) {
 
       // Get all nodes that belong to this medoid
       let cluster = buildCluster( m, nodes, assignment );
+      clusters[m] = cluster;
 
       if ( cluster.length === 0 ) { // If cluster is empty, break out early & move to next cluster
         continue;
@@ -313,14 +314,12 @@ let kMedoids = function( options ) {
           isStillMoving = true;
         }
       }
-
-      clusters[m] = cy.collection( cluster );
     }
 
     iterations++;
   }
 
-  return clusters;
+  return Array.from( clusters, cluster => cy.collection( cluster ) );
 };
 
 let updateCentroids = function( centroids, nodes, U, weight, opts ) {

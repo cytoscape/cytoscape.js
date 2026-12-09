@@ -2,7 +2,7 @@
 
 Note that this function performs k-mediods clustering on only the subset of the graph in the calling collection.  K-medoids does not normally take into consideration topology.
 
-This function returns an array, containing collections.  Each collection in the array is a cluster found by the algorithm.
+This function returns an array of `k` collections.  A cluster with no assigned nodes is represented by an empty collection.  The value of `k` cannot exceed the number of nodes in the calling collection.
 
 One of the major differences between the k-means and k-medoids algorithms is the manner in which the cluster centres are initialized. In k-means, the cluster centres (centroids) are vectors with elements initialised to random values within each dimension's range. In k-medoids, the cluster centres (medoids) are random nodes from the data set.  
 

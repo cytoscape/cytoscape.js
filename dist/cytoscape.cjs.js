@@ -2528,6 +2528,9 @@ var elesfn$t = {
     var _this$byGroup = this.byGroup(),
       nodes = _this$byGroup.nodes,
       edges = _this$byGroup.edges;
+    edges = edges.filter(function (edge) {
+      return nodes.has(edge.source()) && nodes.has(edge.target());
+    });
     var numNodes = nodes.length;
     var forest = new Array(numNodes);
     var A = nodes; // assumes byGroup() creates new collections that can be safely mutated
@@ -3296,19 +3299,15 @@ var median = function median(arr) {
       arr.splice(0, begin);
     }
   }
-
-  // all non finite (e.g. Infinity, NaN) elements must be -Infinity so they go to the start
-  var off = 0; // offset from non-finite values
+  var off = 0; // number of non-finite values retained at the start of the sorted array
   for (var i = arr.length - 1; i >= 0; i--) {
-    var v = arr[i];
-    if (includeHoles) {
-      if (!isFinite(v)) {
+    if (!isFinite(arr[i])) {
+      if (includeHoles) {
         arr[i] = -Infinity;
         off++;
+      } else {
+        arr.splice(i, 1);
       }
-    } else {
-      // just remove it if we don't want to consider holes
-      arr.splice(i, 1);
     }
   }
   if (sort) {
@@ -3316,12 +3315,12 @@ var median = function median(arr) {
       return a - b;
     }); // requires copy = true if you don't want to change the orig
   }
-  var len = arr.length;
-  var mid = Math.floor(len / 2);
+  var len = arr.length - off;
+  var mid = Math.floor(len / 2) + off;
   if (len % 2 !== 0) {
-    return arr[mid + 1 + off];
+    return arr[mid];
   } else {
-    return (arr[mid - 1 + off] + arr[mid + off]) / 2;
+    return (arr[mid - 1] + arr[mid]) / 2;
   }
 };
 
@@ -5182,23 +5181,19 @@ var assign$2 = function assign(M, n, nodes, cy) {
   }
   return clusters;
 };
-var isDuplicate = function isDuplicate(c1, c2) {
-  for (var i = 0; i < c1.length; i++) {
-    if (!c2[i] || c1[i].id() !== c2[i].id()) {
+var removeDuplicates = function removeDuplicates(clusters) {
+  var seen = new Set$1();
+  return clusters.filter(function (cluster) {
+    // assign() lists every cluster's nodes in the same order as the input.
+    var key = JSON.stringify(cluster.map(function (node) {
+      return node.id();
+    }));
+    if (seen.has(key)) {
       return false;
     }
-  }
-  return true;
-};
-var removeDuplicates = function removeDuplicates(clusters) {
-  for (var i = 0; i < clusters.length; i++) {
-    for (var j = 0; j < clusters.length; j++) {
-      if (i != j && isDuplicate(clusters[i], clusters[j])) {
-        clusters.splice(j, 1);
-      }
-    }
-  }
-  return clusters;
+    seen.add(key);
+    return true;
+  });
 };
 var markovClustering = function markovClustering(options) {
   var nodes = this.nodes();
@@ -5506,6 +5501,7 @@ var kMeans = function kMeans(options) {
     for (var c = 0; c < opts.k; c++) {
       // Get all nodes that belong to this cluster
       var cluster = buildCluster(c, nodes, assignment);
+      clusters[c] = cluster;
       if (cluster.length === 0) {
         // If cluster is empty, break out early & move to next cluster
         continue;
@@ -5530,11 +5526,12 @@ var kMeans = function kMeans(options) {
         }
       }
       centroids[c] = newCentroid;
-      clusters[c] = cy.collection(cluster);
     }
     iterations++;
   }
-  return clusters;
+  return Array.from(clusters, function (cluster) {
+    return cy.collection(cluster);
+  });
 };
 var kMedoids = function kMedoids(options) {
   var cy = this.cy();
@@ -5581,6 +5578,7 @@ var kMedoids = function kMedoids(options) {
     for (var m = 0; m < medoids.length; m++) {
       // Get all nodes that belong to this medoid
       var cluster = buildCluster(m, nodes, assignment);
+      clusters[m] = cluster;
       if (cluster.length === 0) {
         // If cluster is empty, break out early & move to next cluster
         continue;
@@ -5596,11 +5594,12 @@ var kMedoids = function kMedoids(options) {
           isStillMoving = true;
         }
       }
-      clusters[m] = cy.collection(cluster);
     }
     iterations++;
   }
-  return clusters;
+  return Array.from(clusters, function (cluster) {
+    return cy.collection(cluster);
+  });
 };
 var updateCentroids = function updateCentroids(centroids, nodes, U, weight, opts) {
   var numerator, denominator;
@@ -6046,8 +6045,9 @@ var defaults$9 = defaults$g({
   ]
 });
 var setOptions = function setOptions(options) {
-  var dmp = options.damping;
-  var pref = options.preference;
+  var opts = defaults$9(options);
+  var dmp = opts.damping;
+  var pref = opts.preference;
   if (!(0.5 <= dmp && dmp < 1)) {
     error("Damping must range on [0.5, 1).  Got: ".concat(dmp));
   }
@@ -6059,7 +6059,7 @@ var setOptions = function setOptions(options) {
       return "'".concat(p, "'");
     }).join(', '), "] or a number.  Got: ").concat(pref));
   }
-  return defaults$9(options);
+  return opts;
 };
 
 var getSimilarity = function getSimilarity(type, n1, n2, attributes) {
@@ -6112,8 +6112,8 @@ var assignClusters = function assignClusters(n, S, exemplars) {
         max = S[i * n + e];
       }
     }
-    if (index > 0) {
-      clusters.push(index);
+    if (index >= 0) {
+      clusters[i] = index;
     }
   }
   for (var _ei = 0; _ei < exemplars.length; _ei++) {
@@ -6398,8 +6398,18 @@ var elesfn$k = {
           startVertex = oddOut;
         }
       }
-    } else {
-      if (!startVertex) startVertex = eles[0].id();
+    } else if (!startVertex) {
+      for (var i = 0; i < eles.length; i++) {
+        var ele = eles[i];
+        if (!ele.isNode()) continue;
+        var id = ele.id();
+        if (nodes[id].length) {
+          startVertex = id;
+          break;
+        }
+        if (!startVertex) startVertex = id;
+      }
+      if (!startVertex) return result;
     }
     var walk = function walk(v) {
       var currentNode = v;
@@ -6426,18 +6436,17 @@ var elesfn$k = {
       return subtour;
     };
     var trail = [];
-    var subtour = [];
-    subtour = walk(startVertex);
-    while (subtour.length != 1) {
-      if (nodes[subtour[0]].length == 0) {
-        trail.unshift(eles.getElementById(subtour.shift()));
-        trail.unshift(eles.getElementById(subtour.shift()));
-      } else {
+    var subtour = walk(startVertex);
+    while (subtour.length) {
+      if (nodes[subtour[0]].length) {
         subtour = walk(subtour.shift()).concat(subtour);
+      } else {
+        trail.unshift(eles.getElementById(subtour.shift()));
+        if (subtour.length) {
+          trail.unshift(eles.getElementById(subtour.shift()));
+        }
       }
     }
-    trail.unshift(eles.getElementById(subtour.shift())); // final node
-
     for (var d in nodes) {
       if (nodes[d].length) {
         return result;
@@ -10524,8 +10533,29 @@ var Selector = function Selector(selector) {
   }
 };
 var selfn = Selector.prototype;
+
+// Copy the mixins by defining their properties rather than assigning them.  When
+// Object.prototype is frozen (a hardening against prototype pollution), assigning
+// `toString` throws because the inherited property is read-only (the "override mistake").
+// Same keys as Object.assign: own enumerable string keys, then own enumerable symbols.
+var ownEnumerableKeys = function ownEnumerableKeys(obj) {
+  var keys = Object.keys(obj);
+  if (Object.getOwnPropertySymbols != null) {
+    keys = keys.concat(Object.getOwnPropertySymbols(obj).filter(function (sym) {
+      return Object.prototype.propertyIsEnumerable.call(obj, sym);
+    }));
+  }
+  return keys;
+};
 [parse$1, matching].forEach(function (p) {
-  return extend(selfn, p);
+  return ownEnumerableKeys(p).forEach(function (k) {
+    return Object.defineProperty(selfn, k, {
+      value: p[k],
+      writable: true,
+      enumerable: true,
+      configurable: true
+    });
+  });
 });
 selfn.text = function () {
   return this.inputText;
@@ -10651,15 +10681,14 @@ var cache = function cache(fn, name) {
 
 var elesfn$f = {
   parent: function parent(selector) {
-    var parents = [];
-
-    // optimisation for single ele call
-    if (this.length === 1) {
+    // optimisation for unfiltered single ele calls
+    if (selector === undefined && this.length === 1) {
       var parent = this[0]._private.parent;
       if (parent) {
         return parent;
       }
     }
+    var parents = [];
     for (var i = 0; i < this.length; i++) {
       var ele = this[i];
       var _parent = ele._private.parent;
@@ -11657,27 +11686,9 @@ var updateBoundsFromLabel = function updateBoundsFromLabel(bounds, ele, prefix) 
       var cos = Math.cos(theta);
       var sin = Math.sin(theta);
 
-      // rotation point (default value for center-center)
-      var xo = (lx1 + lx2) / 2;
-      var yo = (ly1 + ly2) / 2;
-      if (!isEdge) {
-        switch (labelHalign(halign.value)) {
-          case 'left':
-            xo = lx2;
-            break;
-          case 'right':
-            xo = lx1;
-            break;
-        }
-        switch (labelValign(valign.value)) {
-          case 'top':
-            yo = ly2;
-            break;
-          case 'bottom':
-            yo = ly1;
-            break;
-        }
-      }
+      // rotate about the label anchor, as the renderer and hit test do, so padding stays symmetric around the text
+      var xo = labelX + marginX;
+      var yo = labelY + marginY;
       var rotate = function rotate(x, y) {
         x = x - xo;
         y = y - yo;
@@ -12141,6 +12152,8 @@ elesfn$b.boundingBox = function (options) {
     this.edges().forEach(isDirty);
     this.nodes().forEach(isDirty);
     if (styleEnabled) {
+      // Apply pending style changes so bounds triggers invalidate rendered dimensions.
+      this.cleanStyle();
       this.recalculateRenderedStyle(useCache);
     }
     this.updateCompoundBounds(!useCache);
@@ -21214,8 +21227,8 @@ ConcentricLayout.prototype.run = function () {
   if (!options.avoidOverlap) {
     // then strictly constrain to bb
     var firstLvlHasMulti = levels.length > 0 && levels[0].length > 1;
-    var maxR = Math.min(bb.w, bb.h) / 2 - minDist;
-    var rStep = maxR / (levels.length + firstLvlHasMulti ? 1 : 0);
+    var maxR = Math.max(0, Math.min(bb.w, bb.h) / 2 - minDist);
+    var rStep = maxR / (levels.length + (firstLvlHasMulti ? 1 : 0));
     minDist = Math.min(minDist, rStep);
   }
 
@@ -25847,8 +25860,11 @@ BRp$7.registerCalculationListeners = function () {
           fn(willDraw, elesToUpdate);
         }
       }
-      r.recalculateRenderedStyle(elesToUpdate);
+
+      // Bounds changes during recalculation can enqueue work for the next flush.
+      var toUpdate = elesToUpdate;
       elesToUpdate = cy.collection();
+      r.recalculateRenderedStyle(toUpdate);
     }
   };
   r.flushRenderedStyleQueue = function () {
@@ -33162,7 +33178,12 @@ var AtlasCollection = /*#__PURE__*/function () {
           texRows = this.texRows,
           createTextureCanvas = this.createTextureCanvas;
         var texHeight = Math.floor(texSize / texRows);
-        this.scratch = createTextureCanvas(r, texSize, texHeight, 'scratch');
+        // Not the shared 'scratch' canvas: every Atlas in this collection draws wrapped
+        // textures through that one and clears it first (Atlas.draw -> drawWrapped), and
+        // _copyTextureToNewAtlas reads the source parts from this canvas while the target
+        // Atlas may be drawing a wrapped texture at the same time. Sharing left every
+        // wrapped-to-wrapped copy blank during garbage collection.
+        this.scratch = createTextureCanvas(r, texSize, texHeight);
       }
       return this.scratch;
     }
@@ -33516,10 +33537,10 @@ var AtlasManager = /*#__PURE__*/function () {
           context.beginPath();
           context.rect(0, 0, bb.w, bb.h);
           context.clip();
-          opts.drawElement(context, ele, bb, true, true);
+          opts.drawElement(context, ele, bb, true, false); // opacity 1: the shader applies the live opacity
           context.restore();
         } else {
-          opts.drawElement(context, ele, bb, true, true);
+          opts.drawElement(context, ele, bb, true, false); // opacity 1: the shader applies the live opacity
         }
         drawn = true;
       });
@@ -33837,13 +33858,13 @@ var ElementDrawingWebGL = /*#__PURE__*/function () {
     key: "_createShaderProgram",
     value: function _createShaderProgram(renderTarget) {
       var gl = this.gl;
-      var vertexShaderSource = "#version 300 es\n      precision highp float;\n\n      uniform mat3 uPanZoomMatrix;\n      uniform int  uAtlasSize;\n      \n      // instanced\n      in vec2 aPosition; // a vertex from the unit square\n      \n      in mat3 aTransform; // used to transform verticies, eg into a bounding box\n      in int aVertType; // the type of thing we are rendering\n\n      // the z-index that is output when using picking mode\n      in vec4 aIndex;\n      \n      // For textures\n      in int aAtlasId; // which shader unit/atlas to use\n      in vec4 aTex; // x/y/w/h of texture in atlas\n\n      // for edges\n      in vec4 aPointAPointB;\n      in vec4 aPointCPointD;\n      in vec2 aLineWidth; // also used for node border width\n\n      // simple shapes\n      in vec4 aCornerRadius; // for round-rectangle [top-right, bottom-right, top-left, bottom-left]\n      in vec4 aColor; // also used for edges\n      in vec4 aBorderColor; // aLineWidth is used for border width\n\n      // output values passed to the fragment shader\n      out vec2 vTexCoord;\n      out vec4 vColor;\n      out vec2 vPosition;\n      // flat values are not interpolated\n      flat out int vAtlasId; \n      flat out int vVertType;\n      flat out vec2 vTopRight;\n      flat out vec2 vBotLeft;\n      flat out vec4 vCornerRadius;\n      flat out vec4 vBorderColor;\n      flat out vec2 vBorderWidth;\n      flat out vec4 vIndex;\n      \n      void main(void) {\n        int vid = gl_VertexID;\n        vec2 position = aPosition; // TODO make this a vec3, simplifies some code below\n\n        if(aVertType == ".concat(TEXTURE, ") {\n          float texX = aTex.x; // texture coordinates\n          float texY = aTex.y;\n          float texW = aTex.z;\n          float texH = aTex.w;\n\n          if(vid == 1 || vid == 2 || vid == 4) {\n            texX += texW;\n          }\n          if(vid == 2 || vid == 4 || vid == 5) {\n            texY += texH;\n          }\n\n          float d = float(uAtlasSize);\n          vTexCoord = vec2(texX / d, texY / d); // tex coords must be between 0 and 1\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n        }\n        else if(aVertType == ").concat(RECTANGLE, " || aVertType == ").concat(ELLIPSE, " \n             || aVertType == ").concat(ROUND_RECTANGLE, " || aVertType == ").concat(BOTTOM_ROUND_RECTANGLE, ") { // simple shapes\n\n          // the bounding box is needed by the fragment shader\n          vBotLeft  = (aTransform * vec3(0, 0, 1)).xy; // flat\n          vTopRight = (aTransform * vec3(1, 1, 1)).xy; // flat\n          vPosition = (aTransform * vec3(position, 1)).xy; // will be interpolated\n\n          // calculations are done in the fragment shader, just pass these along\n          vColor = aColor;\n          vCornerRadius = aCornerRadius;\n          vBorderColor = aBorderColor;\n          vBorderWidth = aLineWidth;\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n        }\n        else if(aVertType == ").concat(EDGE_STRAIGHT, ") {\n          vec2 source = aPointAPointB.xy;\n          vec2 target = aPointAPointB.zw;\n\n          // adjust the geometry so that the line is centered on the edge\n          position.y = position.y - 0.5;\n\n          // stretch the unit square into a long skinny rectangle\n          vec2 xBasis = target - source;\n          vec2 yBasis = normalize(vec2(-xBasis.y, xBasis.x));\n          vec2 point = source + xBasis * position.x + yBasis * aLineWidth[0] * position.y;\n\n          gl_Position = vec4(uPanZoomMatrix * vec3(point, 1.0), 1.0);\n          vColor = aColor;\n        } \n        else if(aVertType == ").concat(EDGE_CURVE_SEGMENT, ") {\n          vec2 pointA = aPointAPointB.xy;\n          vec2 pointB = aPointAPointB.zw;\n          vec2 pointC = aPointCPointD.xy;\n          vec2 pointD = aPointCPointD.zw;\n\n          // adjust the geometry so that the line is centered on the edge\n          position.y = position.y - 0.5;\n\n          vec2 p0, p1, p2, pos;\n          if(position.x == 0.0) { // The left side of the unit square\n            p0 = pointA;\n            p1 = pointB;\n            p2 = pointC;\n            pos = position;\n          } else { // The right side of the unit square, use same approach but flip the geometry upside down\n            p0 = pointD;\n            p1 = pointC;\n            p2 = pointB;\n            pos = vec2(0.0, -position.y);\n          }\n\n          vec2 p01 = p1 - p0;\n          vec2 p12 = p2 - p1;\n          vec2 p21 = p1 - p2;\n\n          // Find the normal vector.\n          vec2 tangent = normalize(normalize(p12) + normalize(p01));\n          vec2 normal = vec2(-tangent.y, tangent.x);\n\n          // Find the vector perpendicular to p0 -> p1.\n          vec2 p01Norm = normalize(vec2(-p01.y, p01.x));\n\n          // Determine the bend direction.\n          float sigma = sign(dot(p01 + p21, normal));\n          float width = aLineWidth[0];\n\n          if(sign(pos.y) == -sigma) {\n            // This is an intersecting vertex. Adjust the position so that there's no overlap.\n            vec2 point = 0.5 * width * normal * -sigma / dot(normal, p01Norm);\n            gl_Position = vec4(uPanZoomMatrix * vec3(p1 + point, 1.0), 1.0);\n          } else {\n            // This is a non-intersecting vertex. Treat it like a mitre join.\n            vec2 point = 0.5 * width * normal * sigma * dot(normal, p01Norm);\n            gl_Position = vec4(uPanZoomMatrix * vec3(p1 + point, 1.0), 1.0);\n          }\n\n          vColor = aColor;\n        } \n        else if(aVertType == ").concat(EDGE_ARROW, " && vid < 3) {\n          // massage the first triangle into an edge arrow\n          if(vid == 0)\n            position = vec2(-0.15, -0.3);\n          if(vid == 1)\n            position = vec2(  0.0,  0.0);\n          if(vid == 2)\n            position = vec2( 0.15, -0.3);\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n          vColor = aColor;\n        }\n        else {\n          gl_Position = vec4(2.0, 0.0, 0.0, 1.0); // discard vertex by putting it outside webgl clip space\n        }\n\n        vAtlasId = aAtlasId;\n        vVertType = aVertType;\n        vIndex = aIndex;\n      }\n    ");
+      var vertexShaderSource = "#version 300 es\n      precision highp float;\n\n      uniform mat3 uPanZoomMatrix;\n      uniform int  uAtlasSize;\n      \n      // instanced\n      in vec2 aPosition; // a vertex from the unit square\n      \n      in mat3 aTransform; // used to transform verticies, eg into a bounding box\n      in int aVertType; // the type of thing we are rendering\n\n      // the z-index that is output when using picking mode\n      in vec4 aIndex;\n      \n      // For textures\n      in int aAtlasId; // which shader unit/atlas to use\n      in vec4 aTex; // x/y/w/h of texture in atlas\n\n      // for edges\n      in vec4 aPointAPointB;\n      in vec4 aPointCPointD;\n      in vec2 aLineWidth; // also used for node border width\n\n      // simple shapes\n      in vec4 aCornerRadius; // for round-rectangle [top-right, bottom-right, top-left, bottom-left]\n      in vec4 aColor; // also used for edges\n      in vec4 aBorderColor; // aLineWidth is used for border width\n\n      // output values passed to the fragment shader\n      out vec2 vTexCoord;\n      out vec4 vColor;\n      out vec2 vPosition;\n      // flat values are not interpolated\n      flat out int vAtlasId; \n      flat out int vVertType;\n      flat out vec2 vTopRight;\n      flat out vec2 vBotLeft;\n      flat out vec4 vCornerRadius;\n      flat out vec4 vBorderColor;\n      flat out vec2 vBorderWidth;\n      flat out vec4 vIndex;\n      \n      void main(void) {\n        int vid = gl_VertexID;\n        vec2 position = aPosition; // TODO make this a vec3, simplifies some code below\n\n        if(aVertType == ".concat(TEXTURE, ") {\n          float texX = aTex.x; // texture coordinates\n          float texY = aTex.y;\n          float texW = aTex.z;\n          float texH = aTex.w;\n\n          if(vid == 1 || vid == 2 || vid == 4) {\n            texX += texW;\n          }\n          if(vid == 2 || vid == 4 || vid == 5) {\n            texY += texH;\n          }\n\n          float d = float(uAtlasSize);\n          vTexCoord = vec2(texX / d, texY / d); // tex coords must be between 0 and 1\n\n          vColor = aColor; // alpha carries the element's live opacity (textures are drawn at opacity 1)\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n        }\n        else if(aVertType == ").concat(RECTANGLE, " || aVertType == ").concat(ELLIPSE, " \n             || aVertType == ").concat(ROUND_RECTANGLE, " || aVertType == ").concat(BOTTOM_ROUND_RECTANGLE, ") { // simple shapes\n\n          // the bounding box is needed by the fragment shader\n          vBotLeft  = (aTransform * vec3(0, 0, 1)).xy; // flat\n          vTopRight = (aTransform * vec3(1, 1, 1)).xy; // flat\n          vPosition = (aTransform * vec3(position, 1)).xy; // will be interpolated\n\n          // calculations are done in the fragment shader, just pass these along\n          vColor = aColor;\n          vCornerRadius = aCornerRadius;\n          vBorderColor = aBorderColor;\n          vBorderWidth = aLineWidth;\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n        }\n        else if(aVertType == ").concat(EDGE_STRAIGHT, ") {\n          vec2 source = aPointAPointB.xy;\n          vec2 target = aPointAPointB.zw;\n\n          // adjust the geometry so that the line is centered on the edge\n          position.y = position.y - 0.5;\n\n          // stretch the unit square into a long skinny rectangle\n          vec2 xBasis = target - source;\n          vec2 yBasis = normalize(vec2(-xBasis.y, xBasis.x));\n          vec2 point = source + xBasis * position.x + yBasis * aLineWidth[0] * position.y;\n\n          gl_Position = vec4(uPanZoomMatrix * vec3(point, 1.0), 1.0);\n          vColor = aColor;\n        } \n        else if(aVertType == ").concat(EDGE_CURVE_SEGMENT, ") {\n          vec2 pointA = aPointAPointB.xy;\n          vec2 pointB = aPointAPointB.zw;\n          vec2 pointC = aPointCPointD.xy;\n          vec2 pointD = aPointCPointD.zw;\n\n          // adjust the geometry so that the line is centered on the edge\n          position.y = position.y - 0.5;\n\n          vec2 p0, p1, p2, pos;\n          if(position.x == 0.0) { // The left side of the unit square\n            p0 = pointA;\n            p1 = pointB;\n            p2 = pointC;\n            pos = position;\n          } else { // The right side of the unit square, use same approach but flip the geometry upside down\n            p0 = pointD;\n            p1 = pointC;\n            p2 = pointB;\n            pos = vec2(0.0, -position.y);\n          }\n\n          vec2 p01 = p1 - p0;\n          vec2 p12 = p2 - p1;\n          vec2 p21 = p1 - p2;\n\n          // Find the normal vector.\n          vec2 tangent = normalize(normalize(p12) + normalize(p01));\n          vec2 normal = vec2(-tangent.y, tangent.x);\n\n          // Find the vector perpendicular to p0 -> p1.\n          vec2 p01Norm = normalize(vec2(-p01.y, p01.x));\n\n          // Determine the bend direction.\n          float sigma = sign(dot(p01 + p21, normal));\n          float width = aLineWidth[0];\n\n          if(sign(pos.y) == -sigma) {\n            // This is an intersecting vertex. Adjust the position so that there's no overlap.\n            vec2 point = 0.5 * width * normal * -sigma / dot(normal, p01Norm);\n            gl_Position = vec4(uPanZoomMatrix * vec3(p1 + point, 1.0), 1.0);\n          } else {\n            // This is a non-intersecting vertex. Treat it like a mitre join.\n            vec2 point = 0.5 * width * normal * sigma * dot(normal, p01Norm);\n            gl_Position = vec4(uPanZoomMatrix * vec3(p1 + point, 1.0), 1.0);\n          }\n\n          vColor = aColor;\n        } \n        else if(aVertType == ").concat(EDGE_ARROW, " && vid < 3) {\n          // massage the first triangle into an edge arrow\n          if(vid == 0)\n            position = vec2(-0.15, -0.3);\n          if(vid == 1)\n            position = vec2(  0.0,  0.0);\n          if(vid == 2)\n            position = vec2( 0.15, -0.3);\n\n          gl_Position = vec4(uPanZoomMatrix * aTransform * vec3(position, 1.0), 1.0);\n          vColor = aColor;\n        }\n        else {\n          gl_Position = vec4(2.0, 0.0, 0.0, 1.0); // discard vertex by putting it outside webgl clip space\n        }\n\n        vAtlasId = aAtlasId;\n        vVertType = aVertType;\n        vIndex = aIndex;\n      }\n    ");
       var idxs = this.batchManager.getIndexArray();
       var fragmentShaderSource = "#version 300 es\n      precision highp float;\n\n      // declare texture unit for each texture atlas in the batch\n      ".concat(idxs.map(function (i) {
         return "uniform sampler2D uTexture".concat(i, ";");
       }).join('\n\t'), "\n\n      uniform vec4 uBGColor;\n      uniform float uZoom;\n\n      in vec2 vTexCoord;\n      in vec4 vColor;\n      in vec2 vPosition; // model coordinates\n\n      flat in int vAtlasId;\n      flat in vec4 vIndex;\n      flat in int vVertType;\n      flat in vec2 vTopRight;\n      flat in vec2 vBotLeft;\n      flat in vec4 vCornerRadius;\n      flat in vec4 vBorderColor;\n      flat in vec2 vBorderWidth;\n\n      out vec4 outColor;\n\n      ").concat(circleSD, "\n      ").concat(rectangleSD, "\n      ").concat(roundRectangleSD, "\n      ").concat(ellipseSD, "\n\n      vec4 blend(vec4 top, vec4 bot) { // blend colors with premultiplied alpha\n        return vec4( \n          top.rgb + (bot.rgb * (1.0 - top.a)),\n          top.a   + (bot.a   * (1.0 - top.a)) \n        );\n      }\n\n      vec4 distInterp(vec4 cA, vec4 cB, float d) { // interpolate color using Signed Distance\n        // scale to the zoom level so that borders don't look blurry when zoomed in\n        // note 1.5 is an aribitrary value chosen because it looks good\n        return mix(cA, cB, 1.0 - smoothstep(0.0, 1.5 / uZoom, abs(d))); \n      }\n\n      void main(void) {\n        if(vVertType == ").concat(TEXTURE, ") {\n          // look up the texel from the texture unit\n          ").concat(idxs.map(function (i) {
         return "if(vAtlasId == ".concat(i, ") outColor = texture(uTexture").concat(i, ", vTexCoord);");
-      }).join('\n\telse '), "\n        } \n        else if(vVertType == ").concat(EDGE_ARROW, ") {\n          // mimics how canvas renderer uses context.globalCompositeOperation = 'destination-out';\n          outColor = blend(vColor, uBGColor);\n          outColor.a = 1.0; // make opaque, masks out line under arrow\n        }\n        else if(vVertType == ").concat(RECTANGLE, " && vBorderWidth == vec2(0.0)) { // simple rectangle with no border\n          outColor = vColor; // unit square is already transformed to the rectangle, nothing else needs to be done\n        }\n        else if(vVertType == ").concat(RECTANGLE, " || vVertType == ").concat(ELLIPSE, " \n          || vVertType == ").concat(ROUND_RECTANGLE, " || vVertType == ").concat(BOTTOM_ROUND_RECTANGLE, ") { // use SDF\n\n          float outerBorder = vBorderWidth[0];\n          float innerBorder = vBorderWidth[1];\n          float borderPadding = outerBorder * 2.0;\n          float w = vTopRight.x - vBotLeft.x - borderPadding;\n          float h = vTopRight.y - vBotLeft.y - borderPadding;\n          vec2 b = vec2(w/2.0, h/2.0); // half width, half height\n          vec2 p = vPosition - vec2(vTopRight.x - b[0] - outerBorder, vTopRight.y - b[1] - outerBorder); // translate to center\n\n          float d; // signed distance\n          if(vVertType == ").concat(RECTANGLE, ") {\n            d = rectangleSD(p, b);\n          } else if(vVertType == ").concat(ELLIPSE, " && w == h) {\n            d = circleSD(p, b.x); // faster than ellipse\n          } else if(vVertType == ").concat(ELLIPSE, ") {\n            d = ellipseSD(p, b);\n          } else {\n            d = roundRectangleSD(p, b, vCornerRadius.wzyx);\n          }\n\n          // use the distance to interpolate a color to smooth the edges of the shape, doesn't need multisampling\n          // we must smooth colors inwards, because we can't change pixels outside the shape's bounding box\n          if(d > 0.0) {\n            if(d > outerBorder) {\n              discard;\n            } else {\n              outColor = distInterp(vBorderColor, vec4(0), d - outerBorder);\n            }\n          } else {\n            if(d > innerBorder) {\n              vec4 outerColor = outerBorder == 0.0 ? vec4(0) : vBorderColor;\n              vec4 innerBorderColor = blend(vBorderColor, vColor);\n              outColor = distInterp(innerBorderColor, outerColor, d);\n            } \n            else {\n              vec4 outerColor;\n              if(innerBorder == 0.0 && outerBorder == 0.0) {\n                outerColor = vec4(0);\n              } else if(innerBorder == 0.0) {\n                outerColor = vBorderColor;\n              } else {\n                outerColor = blend(vBorderColor, vColor);\n              }\n              outColor = distInterp(vColor, outerColor, d - innerBorder);\n            }\n          }\n        }\n        else {\n          outColor = vColor;\n        }\n\n        ").concat(renderTarget.picking ? "if(outColor.a == 0.0) discard;\n             else outColor = vIndex;" : '', "\n      }\n    ");
+      }).join('\n\telse '), "\n          outColor *= vColor.a; // apply the element's live opacity (premultiplied alpha, so scale every channel)\n        }\n        else if(vVertType == ").concat(EDGE_ARROW, ") {\n          // mimics how canvas renderer uses context.globalCompositeOperation = 'destination-out';\n          outColor = blend(vColor, uBGColor);\n          outColor.a = 1.0; // make opaque, masks out line under arrow\n        }\n        else if(vVertType == ").concat(RECTANGLE, " && vBorderWidth == vec2(0.0)) { // simple rectangle with no border\n          outColor = vColor; // unit square is already transformed to the rectangle, nothing else needs to be done\n        }\n        else if(vVertType == ").concat(RECTANGLE, " || vVertType == ").concat(ELLIPSE, " \n          || vVertType == ").concat(ROUND_RECTANGLE, " || vVertType == ").concat(BOTTOM_ROUND_RECTANGLE, ") { // use SDF\n\n          float outerBorder = vBorderWidth[0];\n          float innerBorder = vBorderWidth[1];\n          float borderPadding = outerBorder * 2.0;\n          float w = vTopRight.x - vBotLeft.x - borderPadding;\n          float h = vTopRight.y - vBotLeft.y - borderPadding;\n          vec2 b = vec2(w/2.0, h/2.0); // half width, half height\n          vec2 p = vPosition - vec2(vTopRight.x - b[0] - outerBorder, vTopRight.y - b[1] - outerBorder); // translate to center\n\n          float d; // signed distance\n          if(vVertType == ").concat(RECTANGLE, ") {\n            d = rectangleSD(p, b);\n          } else if(vVertType == ").concat(ELLIPSE, " && w == h) {\n            d = circleSD(p, b.x); // faster than ellipse\n          } else if(vVertType == ").concat(ELLIPSE, ") {\n            d = ellipseSD(p, b);\n          } else {\n            d = roundRectangleSD(p, b, vCornerRadius.wzyx);\n          }\n\n          // use the distance to interpolate a color to smooth the edges of the shape, doesn't need multisampling\n          // we must smooth colors inwards, because we can't change pixels outside the shape's bounding box\n          if(d > 0.0) {\n            if(d > outerBorder) {\n              discard;\n            } else {\n              outColor = distInterp(vBorderColor, vec4(0), d - outerBorder);\n            }\n          } else {\n            if(d > innerBorder) {\n              vec4 outerColor = outerBorder == 0.0 ? vec4(0) : vBorderColor;\n              vec4 innerBorderColor = blend(vBorderColor, vColor);\n              outColor = distInterp(innerBorderColor, outerColor, d);\n            } \n            else {\n              vec4 outerColor;\n              if(innerBorder == 0.0 && outerBorder == 0.0) {\n                outerColor = vec4(0);\n              } else if(innerBorder == 0.0) {\n                outerColor = vBorderColor;\n              } else {\n                outerColor = blend(vBorderColor, vColor);\n              }\n              outColor = distInterp(vColor, outerColor, d - innerBorder);\n            }\n          }\n        }\n        else {\n          outColor = vColor;\n        }\n\n        ").concat(renderTarget.picking ? "if(outColor.a == 0.0) discard;\n             else outColor = vIndex;" : '', "\n      }\n    ");
       var program = createProgram(gl, vertexShaderSource, fragmentShaderSource);
 
       // instance geometry
@@ -33979,6 +34000,17 @@ var ElementDrawingWebGL = /*#__PURE__*/function () {
       // Get the atlas and the texture coordinates, will draw the texture if it hasn't been drawn yet
       // May be more than one texture if for example the label has multiple lines
       var atlasInfoArray = atlasManager.getAtlasInfo(ele, type);
+
+      // Textures are drawn into the atlas at opacity 1 (the style key does not include opacity),
+      // so the element's live opacity is applied per instance in the shader. Labels also carry
+      // text-opacity, which the atlas draw left out for the same reason.
+      var opacity = 1;
+      if (!this.renderTarget.picking) {
+        opacity = ele.effectiveOpacity();
+        if (type !== 'node-body') {
+          opacity *= ele.pstyle('text-opacity').value;
+        }
+      }
       var _iterator = _createForOfIteratorHelper(atlasInfoArray),
         _step;
       try {
@@ -34012,6 +34044,11 @@ var ElementDrawingWebGL = /*#__PURE__*/function () {
               texView[1] = tex.y;
               texView[2] = tex.w;
               texView[3] = tex.h;
+              var colorView = this.colorBuffer.getView(instance);
+              colorView[0] = opacity;
+              colorView[1] = opacity;
+              colorView[2] = opacity;
+              colorView[3] = opacity;
               var matrixView = this.transformBuffer.getMatrixView(instance);
               this.setTransformMatrix(ele, matrixView, opts, atlasInfo, first);
               this.instanceCount++;
@@ -35323,7 +35360,9 @@ CRp$2.bufferCanvasImage = function (options) {
   var ctrRect = this.findContainerClientCoords();
   var width = options.full ? Math.ceil(bb.w) : ctrRect[2];
   var height = options.full ? Math.ceil(bb.h) : ctrRect[3];
-  var specdMaxDims = number$1(options.maxWidth) || number$1(options.maxHeight);
+  var hasMaxWidth = number$1(options.maxWidth);
+  var hasMaxHeight = number$1(options.maxHeight);
+  var specdMaxDims = hasMaxWidth || hasMaxHeight;
   var pxRatio = this.getPixelRatio();
   var scale = 1;
   if (options.scale !== undefined) {
@@ -35331,22 +35370,27 @@ CRp$2.bufferCanvasImage = function (options) {
     height *= options.scale;
     scale = options.scale;
   } else if (specdMaxDims) {
-    var maxScaleW = Infinity;
-    var maxScaleH = Infinity;
-    if (number$1(options.maxWidth)) {
-      maxScaleW = scale * options.maxWidth / width;
+    // Only extents with a positive size can determine the scale of a full export.
+    var scaleToWidth = hasMaxWidth && (!options.full || width > 0);
+    var scaleToHeight = hasMaxHeight && (!options.full || height > 0);
+    if (scaleToWidth || scaleToHeight) {
+      var maxScaleW = scaleToWidth ? options.maxWidth / width : Infinity;
+      var maxScaleH = scaleToHeight ? options.maxHeight / height : Infinity;
+      scale = Math.min(maxScaleW, maxScaleH);
+      width *= scale;
+      height *= scale;
     }
-    if (number$1(options.maxHeight)) {
-      maxScaleH = scale * options.maxHeight / height;
-    }
-    scale = Math.min(maxScaleW, maxScaleH);
-    width *= scale;
-    height *= scale;
   }
   if (!specdMaxDims) {
     width *= pxRatio;
     height *= pxRatio;
     scale *= pxRatio;
+  }
+
+  // Empty bounds and fractional pixels would otherwise produce a zero-size canvas.
+  if (options.full && scale > 0 && Number.isFinite(scale)) {
+    width = Math.max(1, width);
+    height = Math.max(1, height);
   }
   var buffCanvas = document.createElement('canvas'); // eslint-disable-line no-undef
 
@@ -35356,7 +35400,7 @@ CRp$2.bufferCanvasImage = function (options) {
   buffCanvas.style.height = height + 'px';
   var buffCxt = buffCanvas.getContext('2d');
 
-  // Rasterize the layers, but only if container has nonzero size
+  // Rasterize the layers, but only if the export has nonzero size
   if (width > 0 && height > 0) {
     buffCxt.clearRect(0, 0, width, height);
     buffCxt.globalCompositeOperation = 'source-over';
@@ -36138,7 +36182,7 @@ sheetfn.appendToStyle = function (style) {
   return style;
 };
 
-var version = "3.35.0";
+var version = "3.35.1";
 
 var cytoscape = function cytoscape(options) {
   // if no options specified, use default

@@ -1338,6 +1338,45 @@ test.describe('Renderer', () => {
     });
   }); // wheel zoom
 
+  test('caches edge endpoints after a compound child moves (issue #3600)', async ({ page }) => {
+    const { endpointBeforeMove, endpointAfterMove, recalculated } = await page.evaluate(async () => {
+      const cy = window.cy;
+      const rendered = cy.promiseOn('render');
+
+      cy.add([
+        { data: { id: 'parent' } },
+        { data: { id: 'a', parent: 'parent' }, position: { x: 0, y: 0 } },
+        { data: { id: 'b', parent: 'parent' }, position: { x: 100, y: 0 } },
+        { data: { id: 'c' }, position: { x: 50, y: 200 } },
+        { data: { id: 'ac', source: 'a', target: 'c' } }
+      ]);
+      await rendered;
+
+      const renderer = cy.renderer();
+      const edge = cy.$('#ac');
+      const endpointBeforeMove = edge.sourceEndpoint();
+
+      cy.$('#a').position({ x: 20, y: 10 });
+      renderer.flushRenderedStyleQueue();
+      renderer.flushRenderedStyleQueue();
+
+      let recalculated = 0;
+      const recalculateEdgeProjections = renderer.recalculateEdgeProjections;
+      renderer.recalculateEdgeProjections = function( edges ){
+        recalculated += edges.length;
+        return recalculateEdgeProjections.call(this, edges);
+      };
+
+      const endpointAfterMove = edge.sourceEndpoint();
+      edge.targetEndpoint();
+      renderer.recalculateEdgeProjections = recalculateEdgeProjections;
+
+      return { endpointBeforeMove, endpointAfterMove, recalculated };
+    });
+
+    expect(endpointAfterMove).not.toEqual(endpointBeforeMove);
+    expect(recalculated).toBe(0);
+  });
 
   test.describe('webgl', () => {
 

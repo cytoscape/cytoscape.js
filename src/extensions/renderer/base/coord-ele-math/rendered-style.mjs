@@ -59,9 +59,11 @@ BRp.registerCalculationListeners = function(){
         fn( willDraw, elesToUpdate );
       } }
 
-      r.recalculateRenderedStyle( elesToUpdate );
-
+      // Bounds changes during recalculation can enqueue work for the next flush.
+      let toUpdate = elesToUpdate;
       elesToUpdate = cy.collection();
+
+      r.recalculateRenderedStyle( toUpdate );
     }
   };
 

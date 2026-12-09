@@ -1,4 +1,4 @@
-import { expandBoundingBoxSides, makeBoundingBox, gcd, gcdMultipleZeroIfNonInt, isIntegerMultiple } from '../../src/math.mjs'
+import { expandBoundingBoxSides, makeBoundingBox, gcd, gcdMultipleZeroIfNonInt, isIntegerMultiple, median } from '../../src/math.mjs'
 import { describe } from 'mocha'
 import { expect } from 'chai'
 
@@ -46,6 +46,37 @@ describe('Math', function(){
             expect( bb.y2 ).equals( 18 );
             expect( bb.w ).equals( 16 );
             expect( bb.h ).equals( 24 );
+        });
+    });
+
+    describe('median()', function(){
+        it('returns the only element of a singleton', function(){
+            expect( median( [10] ) ).equals( 10 );
+        });
+
+        it('returns the middle element for an odd number of values', function(){
+            expect( median( [30, 10, 20] ) ).equals( 20 );
+        });
+
+        it('averages the two middle elements for an even number of values', function(){
+            expect( median( [9, 1, 8, 2] ) ).equals( 5 );
+        });
+
+        it('uses only the finite similarities in a matrix with an empty diagonal', function(){
+            const similarities = [
+                -Infinity, -2, -7,
+                -2, -Infinity, -5,
+                -7, -5, -Infinity
+            ];
+
+            expect( median( similarities ) ).equals( -5 );
+        });
+
+        it('removes only non-finite values when holes are excluded', function(){
+            const values = [3, Infinity, 1, NaN, 2, -Infinity];
+
+            expect( median( values, 0, values.length, false, true, false ) ).equals( 2 );
+            expect( values ).to.deep.equal( [1, 2, 3] );
         });
     });
 

@@ -169,6 +169,36 @@ describe('Algorithms', function(){
       expect(clusters.length).to.equal(options.k);
     });
 
+    it('returns an empty collection when no nodes are assigned to a medoid', function() {
+      let clusters = nodes.kMedoids({
+        k: 2,
+        attributes: [() => 1],
+        testMode: true,
+        testCentroids: [n1, n2]
+      });
+
+      expect(clusters.map(cluster => cluster.size())).to.deep.equal([nodes.length, 0]);
+    });
+
+    it('clears membership when an initially occupied medoid loses its nodes', function() {
+      // Node 4 moves to the first cluster after node 2 replaces node 1 as its medoid.
+      let distances = [
+        [0, 0, 1, 3],
+        [0, 0, 1, 0],
+        [1, 1, 0, 2],
+        [3, 0, 2, 0]
+      ];
+      let clusters = nodes.slice(0, 4).kMedoids({
+        k: 2,
+        attributes: [node => Number(node.id())],
+        distance: (length, getP, getQ) => distances[getP(0) - 1][getQ(0) - 1],
+        testMode: true,
+        testCentroids: [n1, n4]
+      });
+
+      expect(clusters.map(cluster => cluster.map(node => node.id()))).to.deep.equal([['1', '2', '3', '4'], []]);
+    });
+
     it('all nodes should be assigned to a cluster', function() {
       var total = 0;
       for (var i = 0; i < clusters.length; i++) {

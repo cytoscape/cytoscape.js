@@ -101,6 +101,33 @@ describe('Algorithms', function(){
       expect(clusters.length).to.equal(options.k);
     });
 
+    it('returns empty collections when k exceeds the number of nodes', function() {
+      let clusters = n1.union(n2).kMeans({ k: 3, attributes: [() => 1] });
+
+      expect(clusters.map(cluster => cluster.map(node => node.id()))).to.deep.equal([['1', '2'], [], []]);
+    });
+
+    it('returns k empty collections when there are no nodes', function() {
+      let clusters = cy.collection().kMeans({ k: 2, attributes: [() => 1] });
+
+      expect(clusters.map(cluster => cluster.size())).to.deep.equal([0, 0]);
+    });
+
+    it('clears membership when an initially occupied cluster becomes empty', function() {
+      let points = [[0, -2], [0, 2], [1, -2], [-1, 2]];
+      let graph = cytoscape({
+        elements: points.map(([x, y], i) => ({ data: { id: `p${i}`, x, y } }))
+      });
+      let clusters = graph.nodes().kMeans({
+        k: 3,
+        attributes: [node => node.data('x'), node => node.data('y')],
+        testMode: true,
+        testCentroids: [[0, 0], [3, -2], [-3, 2]]
+      });
+
+      expect(clusters.map(cluster => cluster.map(node => node.id()))).to.deep.equal([[], ['p0', 'p2'], ['p1', 'p3']]);
+    });
+
     it('all nodes should be assigned to a cluster', function() {
       var total = 0;
       for (var i = 0; i < clusters.length; i++) {

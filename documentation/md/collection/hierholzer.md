@@ -13,7 +13,8 @@ This function returns an object of the following form:
 
 Regarding optional options:
 
-* If no root node is provided, the first node in the collection will be taken as the starting node in the algorithm.
+* If no root node is provided for an open trail, the algorithm chooses an odd-degree endpoint in an undirected graph or the node with one more outgoing edge than incoming edge in a directed graph.
+* If no root node is provided for a circuit, the algorithm starts at the first node with an incident edge in the calling collection. If there are no eligible edges, it starts at the first node.
 * The graph is assumed to be undirected unless specified otherwise.
 
 

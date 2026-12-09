@@ -9,6 +9,9 @@ import { mat3 } from 'gl-matrix';
 
 const CRp = {};
 
+// time after the last pan or zoom before textures are redrawn at the new texture level
+const TEXTURE_LEVEL_DEBOUNCE_TIME = 50;
+
 /**
  * Initialize the WebGL rendering mode after the Canvas renderer has been initialized.
  */
@@ -274,9 +277,24 @@ function overrideCanvasRendererFunctions(r) {
     };
   }
   { // need to know when the cached elements have changed so we can invalidate our caches
+    // once the viewport stops changing, redraw so textures get the level for the new zoom
+    const settleViewport = debounce(() => {
+      if(r.destroyed) {
+        return;
+      }
+      r.drawing.settleViewport();
+      r.redrawHint('eles', true);
+      r.redrawHint('drag', true);
+      r.redraw();
+    }, TEXTURE_LEVEL_DEBOUNCE_TIME);
+
     const baseFunc = r.notify;
     r.notify = function(eventName, eles) {
       baseFunc.call(r, eventName, eles);
+      if(eventName === 'viewport') {
+        r.drawing.viewportChanged();
+        settleViewport();
+      }
       if(eventName === 'viewport' || eventName === 'bounds') {
         r.pickingFrameBuffer.needsDraw = true;
       } else if(eventName === 'background') { // background image finished loading, need to redraw

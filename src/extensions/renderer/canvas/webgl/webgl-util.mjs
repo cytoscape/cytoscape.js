@@ -91,6 +91,9 @@ export function isSimpleShape(node, renderTarget) {
       return false;
     if(node.pstyle('background-image').strValue !== 'none')
       return false;
+    // pie slices and stripes are only drawn by the canvas renderer, so use a texture
+    if(node._private.hasPie || node._private.hasStripe)
+      return false;
     if(node.pstyle('border-width').value === 0)
       return true;
     if(node.pstyle('border-opacity').value === 0)

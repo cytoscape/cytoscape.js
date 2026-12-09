@@ -401,6 +401,108 @@ describe('webgl-atlas', function() {
     }
   });
 
+  describe('texture levels', function() {
+    // the default webglTexSize, webglTexRowsNodes and webglTexRows
+    const createManager = () => {
+      const am = createAtlasManager(2048, 16);
+      am.addAtlasCollection('node',  { texRows: 18 }); // row height 113
+      am.addAtlasCollection('label', { texRows: 36 }); // row height 56
+      am.addRenderType('node-body', {
+        collection: 'node',
+        getBoundingBox: () => ({ x1: -41, y1: -41, w: 82, h: 82 }),
+        getKey: x => `body-${x}`,
+        getID: x => x,
+        drawElement: () => null
+      });
+      am.addRenderType('label', {
+        collection: 'label',
+        getBoundingBox: () => ({ x1: -40, y1: 45, w: 80, h: 16 }),
+        getKey: x => `label-${x}`,
+        getID: x => x,
+        drawElement: () => null
+      });
+      return am;
+    };
+    const extent = { x1: -100, y1: -100, x2: 100, y2: 100 };
+
+    it('draws a node body at zoom 2.5, pixelRatio 2 with one texel per device pixel', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 2.5 * 2, extent });
+
+      const [ ai ] = am.getAtlasInfo('n1', 'node-body');
+      expect(ai.level).to.equal(2);
+      expect(ai.atlas.texHeight).to.be.at.least(82 * 5);
+      expect(ai.tex1.h).to.be.at.least(82 * 5);
+    });
+
+    it('draws a label at zoom 2.5, pixelRatio 2 with one texel per device pixel', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 2.5 * 2, extent });
+
+      const [ ai ] = am.getAtlasInfo('n1', 'label');
+      expect(ai.level).to.equal(1);
+      expect(ai.tex1.h).to.be.at.least(16 * 5);
+    });
+
+    it('keeps the bare style key and row height at zoom 1, pixelRatio 1', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 1, extent });
+
+      const [ ai ] = am.getAtlasInfo('n1', 'node-body');
+      expect(ai.level).to.equal(0);
+      expect(ai.atlas).to.equal(am.getAtlasCollection('node').getAtlas('body-n1'));
+      expect(ai.tex1.h).to.be.closeTo(113, 1e-6);
+    });
+
+    it('uses level 0 for elements outside the viewport', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 5, extent: { x1: 500, y1: 500, x2: 600, y2: 600 } });
+
+      expect(am.getAtlasInfo('n1', 'node-body')[0].level).to.equal(0);
+    });
+
+    it('uses the highest resident level while the viewport changes', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 5, extent });
+      expect(am.getAtlasInfo('n1', 'node-body')[0].level).to.equal(2);
+
+      am.setViewport({ effectiveZoom: 10, extent, settled: false });
+      expect(am.getAtlasInfo('n1', 'node-body')[0].level).to.equal(2); // level 3 is not drawn yet
+      expect(am.getAtlasInfo('n2', 'node-body')[0].level).to.equal(0); // nothing resident above 0
+
+      am.setViewport({ effectiveZoom: 10, extent });
+      expect(am.getAtlasInfo('n1', 'node-body')[0].level).to.equal(3);
+    });
+
+    it('collects level textures that were not used since the viewport last settled', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 5, extent });
+      am.getAtlasInfo('n1', 'node-body');
+      am.getAtlasInfo('n2', 'node-body');
+      am.gcLevels();
+
+      am.getAtlasInfo('n1', 'node-body');
+      am.gcLevels();
+
+      const level2 = am.getAtlasCollection('node@2');
+      expect(level2.hasAtlas('body-n1@2')).to.be.true;
+      expect(level2.hasAtlas('body-n2@2')).to.be.false;
+    });
+
+    it('redraws every level when a background image loads', function() {
+      const am = createManager();
+      am.setViewport({ effectiveZoom: 5, extent });
+      am.getAtlasInfo('n1', 'node-body');
+
+      am.setViewport({ effectiveZoom: 1, extent });
+      am.getAtlasInfo('n1', 'node-body');
+
+      am.invalidate([ 'n1' ], { forceRedraw: true });
+      expect(am.getAtlasCollection('node').hasAtlas('body-n1')).to.be.false;
+      expect(am.getAtlasCollection('node@2').hasAtlas('body-n1@2')).to.be.false;
+    });
+  });
+
   it('AtlasCollection garbage collection keeps the content of a wrapped texture that wraps again', function() {
     // the manager hands every Atlas of a collection the same 'scratch' canvas
     const sharedScratch = AtlasManager.prototype._cacheScratchCanvas(createPixelCanvas);

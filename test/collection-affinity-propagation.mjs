@@ -824,6 +824,40 @@ describe('Algorithms', function() {
       }
     });
 
+    it('assigns every node to the correct cluster when the first node is an exemplar', function() {
+      const orders = [
+        [ 0, 0.1, 0.2, 10, 10.1, 10.2 ],
+        [ 0.1, 0, 0.2, 10.1, 10, 10.2 ]
+      ];
+
+      for( const order of orders ){
+        const graph = cytoscape({
+          elements: order.map( value => ({ data: { value } }) )
+        });
+        const result = graph.nodes().affinityPropagation({
+          damping: 0.8,
+          preference: -5,
+          attributes: [ node => node.data('value') ]
+        });
+        const values = result.map( cluster => cluster.map( node => node.data('value') ).sort( (a, b) => a - b ) );
+
+        expect( values ).to.have.deep.members([
+          [ 0, 0.1, 0.2 ],
+          [ 10, 10.1, 10.2 ]
+        ]);
+      }
+    });
+
+    it('uses the documented damping and preference defaults', function() {
+      const { distance } = options;
+      const clusterIds = opts => cy.elements().ap( opts ).map( cluster => cluster.map( node => node.id() ) );
+      const expected = clusterIds({ distance, damping: 0.8, preference: 'median' });
+
+      expect( clusterIds({ distance, preference: 'median' }) ).to.deep.equal( expected );
+      expect( clusterIds({ distance, damping: 0.8 }) ).to.deep.equal( expected );
+      expect( clusterIds({ distance }) ).to.deep.equal( expected );
+    });
+
     it('should return the numerically correct results (expected results)', function() {
 
       var idify = function(clusters){

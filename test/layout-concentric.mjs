@@ -26,10 +26,10 @@ describe('Layout concentric', function(){
     });
   };
 
-  var runLayout = function(){
+  var runLayout = function( bounds = bb ){
     cy.layout({
       name: 'concentric',
-      boundingBox: bb,
+      boundingBox: bounds,
       fit: false,
       avoidOverlap: false,
       minNodeSpacing: 10,
@@ -38,16 +38,16 @@ describe('Layout concentric', function(){
     }).run();
   };
 
-  var expectNodesInsideBoundingBox = function(){
+  var expectNodesInsideBoundingBox = function( bounds = bb ){
     cy.nodes().forEach(function( node ){
       var p = node.position();
       var halfW = node.outerWidth() / 2;
       var halfH = node.outerHeight() / 2;
 
-      expect( p.x - halfW, node.id() + ' left' ).to.be.at.least( bb.x1 );
-      expect( p.x + halfW, node.id() + ' right' ).to.be.at.most( bb.x1 + bb.w );
-      expect( p.y - halfH, node.id() + ' top' ).to.be.at.least( bb.y1 );
-      expect( p.y + halfH, node.id() + ' bottom' ).to.be.at.most( bb.y1 + bb.h );
+      expect( p.x - halfW, node.id() + ' left' ).to.be.at.least( bounds.x1 );
+      expect( p.x + halfW, node.id() + ' right' ).to.be.at.most( bounds.x1 + bounds.w );
+      expect( p.y - halfH, node.id() + ' top' ).to.be.at.least( bounds.y1 );
+      expect( p.y + halfH, node.id() + ' bottom' ).to.be.at.most( bounds.y1 + bounds.h );
     });
   };
 
@@ -65,6 +65,15 @@ describe('Layout concentric', function(){
     runLayout();
 
     expectNodesInsideBoundingBox();
+  });
+
+  it('keeps nodes inside a small box when the available radial step is negative', function(){
+    var bounds = { x1: 0, y1: 0, w: 50, h: 50 };
+    makeCy( 10, 1 );
+
+    runLayout( bounds );
+
+    expectNodesInsideBoundingBox( bounds );
   });
 
 });

@@ -290,22 +290,18 @@ let elesfn = ({
 
     if( ele ){
       let _p = ele._private;
-      let parentOpacity = ele.pstyle( 'opacity' ).value;
+      let opacity = ele.pstyle( 'opacity' ).value;
 
-      if( !hasCompoundNodes ){ return parentOpacity; }
+      if( !hasCompoundNodes || !_p.data.parent ){ return opacity; }
 
-      let parents = !_p.data.parent ? null : ele.parents();
+      let parent = _p.parent;
 
-      if( parents ){
-        for( let i = 0; i < parents.length; i++ ){
-          let parent = parents[ i ];
-          let opacity = parent.pstyle( 'opacity' ).value;
-
-          parentOpacity = opacity * parentOpacity;
-        }
+      while( parent ){
+        opacity = parent.pstyle( 'opacity' ).value * opacity;
+        parent = parent._private.parent;
       }
 
-      return parentOpacity;
+      return opacity;
     }
   },
 
@@ -338,13 +334,15 @@ let elesfn = ({
 
 function checkCompound( ele, parentOk ){
   let _p = ele._private;
-  let parents = _p.data.parent ? ele.parents() : null;
+  if( !_p.data.parent ){ return true; }
 
-  if( parents ){ for( let i = 0; i < parents.length; i++ ){
-    let parent = parents[ i ];
+  let parent = _p.parent;
 
+  while( parent ){
     if( !parentOk( parent ) ){ return false; }
-  } }
+
+    parent = parent._private.parent;
+  }
 
   return true;
 }

@@ -410,6 +410,97 @@ describe('Collection style', function(){
       expect( cy.$('#c').visible() ).to.be.false;
     });
 
+    describe('nested compound style', function(){
+      let sourceRoot, targetRoot, source, target, edge;
+
+      beforeEach(function(){
+        cy.add([
+          { data: { id: 'source-root' } },
+          { data: { id: 'source-parent', parent: 'source-root' } },
+          { data: { id: 'source', parent: 'source-parent' } },
+          { data: { id: 'target-root' } },
+          { data: { id: 'target-parent', parent: 'target-root' } },
+          { data: { id: 'target', parent: 'target-parent' } },
+          { data: { id: 'link', source: 'source', target: 'target' } }
+        ]);
+
+        sourceRoot = cy.$id('source-root');
+        targetRoot = cy.$id('target-root');
+        source = cy.$id('source');
+        target = cy.$id('target');
+        edge = cy.$id('link');
+      });
+
+      it('preserves derived style through both endpoint ancestor chains', function(){
+        source.style('opacity', 0.5);
+        source.parent().style('opacity', 0.25);
+        sourceRoot.style('opacity', 0.5);
+        edge.style('opacity', 0.75);
+
+        expect( source.effectiveOpacity() ).to.equal(0.0625);
+        expect( edge.effectiveOpacity() ).to.equal(0.75);
+
+        for( const root of [sourceRoot, targetRoot] ){
+          root.hide();
+
+          expect( edge.visible() ).to.be.false;
+          expect( edge.takesUpSpace() ).to.be.false;
+          expect( edge.interactive() ).to.be.false;
+
+          root.show();
+
+          expect( edge.visible() ).to.be.true;
+          expect( edge.takesUpSpace() ).to.be.true;
+          expect( edge.interactive() ).to.be.true;
+        }
+
+        targetRoot.style('visibility', 'hidden');
+
+        expect( target.visible() ).to.be.false;
+        expect( target.takesUpSpace() ).to.be.true;
+        expect( target.interactive() ).to.be.false;
+        expect( edge.visible() ).to.be.true;
+
+        targetRoot.style({ visibility: 'visible', opacity: 0 });
+
+        expect( target.effectiveOpacity() ).to.equal(0);
+        expect( target.visible() ).to.be.false;
+        expect( target.interactive() ).to.be.true;
+        expect( edge.visible() ).to.be.true;
+      });
+
+      it('allocates no collections during uncached node and edge style reads', function(){
+        const elements = cy.elements();
+
+        // Resolve lazy styles and compound bounds before isolating the derived style reads.
+        elements.cleanStyle();
+        elements.filter(':visible');
+        elements.dirtyStyleCache();
+
+        const prototype = Object.getPrototypeOf(elements);
+        const spawn = prototype.spawn;
+        let collections = 0;
+
+        prototype.spawn = function(...args){
+          collections++;
+          return spawn.apply(this, args);
+        };
+
+        try {
+          for( const ele of [source, target, edge] ){
+            expect( ele.visible() ).to.be.true;
+            expect( ele.takesUpSpace() ).to.be.true;
+            expect( ele.interactive() ).to.be.true;
+            expect( ele.effectiveOpacity() ).to.equal(1);
+          }
+        } finally {
+          prototype.spawn = spawn;
+        }
+
+        expect( collections ).to.equal(0);
+      });
+    });
+
     it('ele.takesUpSpace() true by default', function(){
       expect( cy.$('#n1').takesUpSpace() ).to.be.true;
     });

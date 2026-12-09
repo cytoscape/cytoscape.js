@@ -305,6 +305,53 @@ test.describe('Renderer', () => {
       expect(bb.h).toBeGreaterThan(105);
     }); // polygon node bounding box extends beyond width and height for border
 
+    for( const change of ['data', 'class'] ){
+      test(`boundingBox() includes the updated label immediately after a ${change} change`, async ({ page }) => {
+        const widths = await page.evaluate(async change => {
+          const cy = window.cy;
+          const longerLabel = 'a much longer label';
+          const firstRender = cy.promiseOn('render');
+          const node = cy.$('#a');
+          const reference = cy.add({
+            data: { id: 'reference', label: change === 'data' ? longerLabel : 'short' },
+            classes: change === 'class' ? 'large-label' : ''
+          });
+
+          node.data('label', 'short');
+          cy.style()
+            .selector('node').style({ label: 'data(label)', width: 20, height: 20 })
+            .selector('.large-label').style('font-size', 40)
+            .update();
+
+          await firstRender;
+          const before = node.boundingBox().w;
+          const expected = reference.boundingBox().w;
+
+          // Measuring the initial bounds can invalidate the rendered style cache.
+          const measuredRender = cy.promiseOn('render');
+          cy.forceRender();
+          await measuredRender;
+
+          const nextRender = cy.promiseOn('render');
+
+          if( change === 'data' ){
+            node.data('label', longerLabel);
+          } else {
+            node.addClass('large-label');
+          }
+
+          const immediate = node.boundingBox().w;
+          await nextRender;
+
+          return { before, expected, immediate, afterRender: node.boundingBox().w };
+        }, change);
+
+        expect(widths.expected).toBeGreaterThan(widths.before);
+        expect(widths.immediate).toBe(widths.expected);
+        expect(widths.afterRender).toBe(widths.expected);
+      });
+    }
+
     test('rotated label bounding box pivots on the label anchor for all alignments', async ({ page }) => {
       const angles = [Math.PI / 6, Math.PI / 2, Math.PI, -Math.PI / 3];
       const margins = [{ x: 0, y: 0 }, { x: 7, y: -5 }];

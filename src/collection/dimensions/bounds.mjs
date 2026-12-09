@@ -990,6 +990,8 @@ elesfn.boundingBox = function( options ){
     this.nodes().forEach(isDirty);
 
     if(styleEnabled) {
+      // Apply pending style changes so bounds triggers invalidate rendered dimensions.
+      this.cleanStyle();
       this.recalculateRenderedStyle(useCache);
     }
 

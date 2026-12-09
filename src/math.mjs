@@ -78,18 +78,15 @@ export const median = ( arr, begin = 0, end = arr.length, copy = true, sort = tr
     }
   }
 
-  // all non finite (e.g. Infinity, NaN) elements must be -Infinity so they go to the start
-  let off  = 0; // offset from non-finite values
+  let off = 0; // number of non-finite values retained at the start of the sorted array
   for( let i = arr.length - 1; i >= 0; i-- ){
-    let v = arr[i];
-
-    if( includeHoles ){
-      if( !isFinite(v) ){
+    if( !isFinite( arr[i] ) ){
+      if( includeHoles ){
         arr[i] = -Infinity;
         off++;
+      } else {
+        arr.splice(i, 1);
       }
-    } else { // just remove it if we don't want to consider holes
-      arr.splice(i, 1);
     }
   }
 
@@ -97,13 +94,13 @@ export const median = ( arr, begin = 0, end = arr.length, copy = true, sort = tr
     arr.sort( (a, b) => a - b ); // requires copy = true if you don't want to change the orig
   }
 
-  let len = arr.length;
-  let mid = Math.floor( len / 2 );
+  let len = arr.length - off;
+  let mid = Math.floor( len / 2 ) + off;
 
   if( len % 2 !== 0 ){
-    return arr[mid + 1 + off];
+    return arr[mid];
   } else {
-    return ( arr[mid - 1 + off] + arr[mid + off] )/2;
+    return ( arr[mid - 1] + arr[mid] )/2;
   }
 };
 

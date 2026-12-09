@@ -81,6 +81,20 @@ describe('Collection compound nodes', function(){
     expect( n2.parent().same(n1) ).to.be.true;
   });
 
+  it('nodes.parent() filters parents by selector', function(){
+    expect( n3.parent('#n2').same(n2) ).to.be.true;
+    expect( n3.parent('#n1').empty() ).to.be.true;
+    expect( n2.add(n3).parent('#n2').same(n2) ).to.be.true;
+  });
+
+  it('nodes.parent() filters parents by callback', function(){
+    const matchesN2 = parent => parent.id() === 'n2';
+
+    expect( n3.parent(matchesN2).same(n2) ).to.be.true;
+    expect( n3.parent(() => false).empty() ).to.be.true;
+    expect( n2.add(n3).parent(matchesN2).same(n2) ).to.be.true;
+  });
+
   it('nodes.parents()', function(){
     expect( n3.parents().same( n1.add(n2) ) ).to.be.true;
   });

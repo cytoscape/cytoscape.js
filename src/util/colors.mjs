@@ -3,7 +3,7 @@ import * as regex from './regex.mjs';
 
   // get [r, g, b] from #abc or #aabbcc
 export const hex2tuple = hex => {
-  if( !(hex.length === 4 || hex.length === 7) || hex[0] !== '#' ){ return; }
+  if( !new RegExp( '^(' + regex.hex3 + '|' + regex.hex6 + ')$' ).test( hex ) ){ return; }
 
   let shortHex = hex.length === 4;
   let r, g, b;
@@ -124,7 +124,11 @@ export const rgb2tuple = rgb => {
 };
 
 export const colorname2tuple = color => {
-  return colors[ color.toLowerCase() ];
+  let name = color.toLowerCase();
+
+  // only accept colour names defined in the map, not Object.prototype members
+  // like `constructor` or `__proto__`
+  return Object.prototype.hasOwnProperty.call( colors, name ) ? colors[ name ] : undefined;
 };
 
 export const color2tuple = color => {

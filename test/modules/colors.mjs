@@ -54,6 +54,11 @@ describe('colors', function(){
     it('parses short form hex with no alpha channel', function(){
       expect( hex2tuple('#123') ).to.deep.equal([17, 34, 51]);
     });
+
+    it('rejects hex values with non-hex characters', function(){
+      expect( hex2tuple('#ggg') ).to.not.exist;
+      expect( hex2tuple('#12g456') ).to.not.exist;
+    });
   });
 
   describe('colorname2tuple', function(){
@@ -63,6 +68,11 @@ describe('colors', function(){
 
     it('returns a plain rgb tuple for a named color', function(){
       expect( colorname2tuple('red') ).to.deep.equal( colors.red );
+    });
+
+    it('rejects Object.prototype member names', function(){
+      expect( colorname2tuple('constructor') ).to.not.exist;
+      expect( colorname2tuple('__proto__') ).to.not.exist;
     });
   });
 
@@ -85,6 +95,11 @@ describe('colors', function(){
 
     it('has no alpha element for a plain rgb() color', function(){
       expect( color2tuple('rgb(1, 2, 3)')[3] ).to.be.undefined;
+    });
+
+    it('rejects invalid hex and prototype member colour names', function(){
+      expect( color2tuple('#ggg') ).to.not.exist;
+      expect( color2tuple('constructor') ).to.not.exist;
     });
   });
 });

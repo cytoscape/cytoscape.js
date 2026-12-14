@@ -765,6 +765,19 @@ describe('Algorithms', function(){
       expect(res.components[0].length + res.components[1].length + res.cut.length).to.equal(15);
   });
 
+  it('eles.kargerStein() separates two connected nodes', function(){
+    const { cut, components, partition1, partition2 } = eles(a, b, ab).kargerStein();
+
+    expect( cut.map(ele2id) ).to.deep.equal([ 'ab' ]);
+    expect( components.map( part => part.map(ele2id) ) ).to.have.deep.members([ [ 'a' ], [ 'b' ] ]);
+    expect( partition1.same(components[0]) ).to.be.true;
+    expect( partition2.same(components[1]) ).to.be.true;
+  });
+
+  it('eles.kargerStein() rejects two isolated nodes', function(){
+    expect( () => eles(a, b).kargerStein() ).to.throw( 'Karger-Stein must be run on a connected (sub)graph' );
+  });
+
 
   it('eles.pageRank(): 1', function() {
 

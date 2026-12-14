@@ -80,10 +80,15 @@ const elesfn = ({
     let numNodes = nodes.length;
     let numEdges = edges.length;
     let numIter = Math.ceil( Math.pow( Math.log( numNodes ) / Math.LN2, 2 ) );
-    let stopSize = Math.floor( numNodes / sqrt2 );
+    let stopSize = Math.max( 2, Math.floor( numNodes / sqrt2 ) );
 
     if( numNodes < 2 ){
       error( 'At least 2 nodes are required for Karger-Stein algorithm' );
+      return undefined;
+    }
+
+    if( numEdges === 0 ){
+      error( 'Karger-Stein must be run on a connected (sub)graph' );
       return undefined;
     }
 

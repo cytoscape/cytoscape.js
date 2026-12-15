@@ -4,6 +4,7 @@ export const valCmp = (fieldVal, operator, value) => {
   let matches;
   let isFieldStr = is.string( fieldVal );
   let isFieldNum = is.number( fieldVal );
+  let isFieldNull = fieldVal == null;
   let isValStr = is.string(value);
   let fieldStr, valStr;
   let caseInsensitive = false;
@@ -69,8 +70,14 @@ export const valCmp = (fieldVal, operator, value) => {
     break;
   }
 
+  // a field that is neither a string nor a number (e.g. undefined, null, a boolean or an array)
+  // has no string form, so string comparisons don't match it
+  if( ( caseInsensitive || isSubstrCmp ) && !isFieldStr && !isFieldNum ){
+    matches = false;
+  }
+
   // apply the not op, but null vals for inequalities should always stay non-matching
-  if( notExpr && ( fieldVal != null || !isIneqCmp ) ){
+  if( notExpr && ( !isFieldNull || !isIneqCmp ) ){
     matches = !matches;
   }
 

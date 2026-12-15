@@ -171,7 +171,16 @@ styfn.getContextStyle = function( cxtMeta ){
 };
 
 styfn.applyContextStyle = function( cxtMeta, cxtStyle, ele ){
-  let self = this;
+  const pending = {};
+
+  try {
+    return applyProperties( this, cxtMeta, cxtStyle, ele, pending );
+  } finally {
+    flushTriggers( this, ele, pending );
+  }
+};
+
+function applyProperties( self, cxtMeta, cxtStyle, ele, pending ){
   let diffProps = cxtMeta.diffPropNames;
   let retDiffProps = {};
   let types = self.types;
@@ -195,6 +204,11 @@ styfn.applyContextStyle = function( cxtMeta, cxtStyle, ele ){
     // save cycles when the context prop doesn't need to be applied
     if( eleProp === cxtProp ){ continue; }
 
+    // User functions can read cached visibility or bounds from earlier properties.
+    if( cxtProp.mapped === types.fn ){
+      flushTriggers( self, ele, pending );
+    }
+
     // save cycles when a mapped context prop doesn't need to be applied
     if(
       cxtProp.mapped === types.fn // context prop is function mapper
@@ -212,7 +226,7 @@ styfn.applyContextStyle = function( cxtMeta, cxtStyle, ele ){
       prev: eleProp
     };
 
-    self.applyParsedProperty( ele, cxtProp );
+    self.applyParsedProperty( ele, cxtProp, pending );
 
     retDiffProp.next = ele.pstyle( diffPropName );
 
@@ -224,7 +238,7 @@ styfn.applyContextStyle = function( cxtMeta, cxtStyle, ele ){
   return {
     diffProps: retDiffProps
   };
-};
+}
 
 styfn.updateStyleHints = function(ele){
   let _p = ele._private;
@@ -406,7 +420,7 @@ styfn.clearStyleHints = function(ele){
 //
 // for parsedProp:{ bypass: true }
 // the generated flattenedProp:{ bypassed: parsedProp }
-styfn.applyParsedProperty = function( ele, parsedProp ){
+styfn.applyParsedProperty = function( ele, parsedProp, pending ){
   let self = this;
   let prop = parsedProp;
   let style = ele._private.style;
@@ -433,7 +447,7 @@ styfn.applyParsedProperty = function( ele, parsedProp ){
     let fromVal = getVal(origProp);
     let toVal = getVal(prop);
 
-    self.checkTriggers( ele, prop.name, fromVal, toVal );
+    self.checkTriggers( ele, prop.name, fromVal, toVal, pending );
   };
 
   // edge sanity checks to prevent the client from making serious mistakes
@@ -797,53 +811,50 @@ styfn.updateTransitions = function( ele, diffProps ){
   }
 };
 
-styfn.checkTrigger = function( ele, name, fromValue, toValue, getTrigger, onTrigger ){
-  let prop = this.properties[ name ];
-  let triggerCheck = getTrigger( prop );
+// Record predicates while the property is current, but perform expensive
+// invalidations once per element. Bypasses outside a context apply immediately.
+styfn.checkTriggers = function( ele, name, fromValue, toValue, pending ){
+  const effects = pending || {};
+  const prop = this.properties[ name ];
+  effects.dirty = true;
 
-  if (ele.removed()) { return; }
+  if( !ele.removed() ){
+    const matches = trigger => trigger && trigger( fromValue, toValue, ele );
 
-  if( triggerCheck != null && triggerCheck( fromValue, toValue, ele ) ){
-    onTrigger(prop);
+    effects.zOrder = effects.zOrder || matches( prop.triggersZOrder );
+    effects.bounds = effects.bounds || matches( prop.triggersBounds );
+    effects.connected = effects.connected || matches( prop.triggersBoundsOfConnectedEdges );
+    effects.parallel = effects.parallel || matches( prop.triggersBoundsOfParallelEdges );
+  }
+
+  if( !pending ){
+    flushTriggers( this, ele, effects );
   }
 };
 
-styfn.checkZOrderTrigger = function( ele, name, fromValue, toValue ){
-  this.checkTrigger( ele, name, fromValue, toValue, prop => prop.triggersZOrder, () => {
-    this._private.cy.notify('zorder', ele);
-  });
-};
+function flushTriggers( style, ele, effects ){
+  if( !effects.dirty ){ return; }
 
-styfn.checkBoundsTrigger = function( ele, name, fromValue, toValue ){
-  this.checkTrigger( ele, name, fromValue, toValue, prop => prop.triggersBounds, prop => {
-    ele.dirtyCompoundBoundsCache();
-    ele.dirtyBoundingBoxCache();
-  });
-};
-
-styfn.checkConnectedEdgesBoundsTrigger = function( ele, name, fromValue, toValue ){
-  this.checkTrigger( ele, name, fromValue, toValue, prop => prop.triggersBoundsOfConnectedEdges, prop => {
-    ele.connectedEdges().forEach(edge => {
-      edge.dirtyBoundingBoxCache();
-    });
-  });
-};
-
-styfn.checkParallelEdgesBoundsTrigger = function( ele, name, fromValue, toValue ){
-  this.checkTrigger( ele, name, fromValue, toValue, prop => prop.triggersBoundsOfParallelEdges, prop => {
-    ele.parallelEdges().forEach(pllEdge => {
-      pllEdge.dirtyBoundingBoxCache();
-    });
-  });
-};
-
-styfn.checkTriggers = function( ele, name, fromValue, toValue ){
   ele.dirtyStyleCache();
 
-  this.checkZOrderTrigger( ele, name, fromValue, toValue );
-  this.checkBoundsTrigger( ele, name, fromValue, toValue );
-  this.checkConnectedEdgesBoundsTrigger( ele, name, fromValue, toValue );
-  this.checkParallelEdgesBoundsTrigger( ele, name, fromValue, toValue );
-};
+  if( effects.zOrder ){
+    style._private.cy.notify( 'zorder', ele );
+  }
+
+  if( effects.bounds ){
+    ele.dirtyCompoundBoundsCache();
+    ele.dirtyBoundingBoxCache();
+  }
+
+  if( effects.connected ){
+    ele.connectedEdges().forEach( edge => edge.dirtyBoundingBoxCache() );
+  }
+
+  if( effects.parallel ){
+    ele.parallelEdges().forEach( edge => edge.dirtyBoundingBoxCache() );
+  }
+
+  effects.dirty = effects.zOrder = effects.bounds = effects.connected = effects.parallel = false;
+}
 
 export default styfn;

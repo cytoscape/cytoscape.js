@@ -1497,3 +1497,53 @@ describe('Collection style', function(){
   });
 
 });
+
+describe( 'Style trigger batching', function(){
+  let cy;
+
+  afterEach( function(){
+    cy.destroy();
+  } );
+
+  it( 'invalidates bounds once for a group of changed properties', function(){
+    cy = cytoscape( {
+      styleEnabled: true,
+      elements: [ { data: { id: 'a' } } ],
+      style: [ { selector: '.large', style: { width: 80, height: 60, label: 'large' } } ]
+    } );
+
+    const node = cy.$id('a')[0];
+    node.pstyle('width');
+    let bounds = 0;
+    node.on( 'bounds', () => bounds++ );
+    node.addClass('large');
+    expect( node.pstyle('width').value ).to.equal(80);
+    expect( node.pstyle('height').value ).to.equal(60);
+    expect( bounds ).to.equal(1);
+
+    node.removeClass('large');
+    node.pstyle('width');
+    expect( bounds ).to.equal(2);
+  } );
+
+  it( 'exposes updated visibility to function mappers and immediate bypasses', function(){
+    cy = cytoscape( {
+      styleEnabled: true,
+      elements: [ { data: { id: 'a' } } ],
+      style: [ { selector: '.hidden', style: {
+        visibility: 'hidden',
+        label: ele => ele.visible() ? 'visible' : 'hidden'
+      } } ]
+    } );
+
+    const node = cy.$id('a');
+    expect( node.visible() ).to.be.true;
+    node.addClass('hidden');
+    expect( node.style('label') ).to.equal('hidden');
+    expect( node.visible() ).to.be.false;
+    node.style( 'visibility', 'visible' );
+    expect( node.visible() ).to.be.true;
+    node.removeStyle('visibility');
+    expect( node.visible() ).to.be.false;
+  } );
+} );

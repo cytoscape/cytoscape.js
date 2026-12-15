@@ -286,7 +286,7 @@ BRp.findNearestElements = function( x, y, interactiveElementsOnly, isTouch ){
         // can replace only if same z-index
         if(
           nearEdge.pstyle('z-compound-depth').value === ele.pstyle('z-compound-depth').value
-          && nearEdge.pstyle('z-compound-depth').value === ele.pstyle('z-compound-depth').value
+          && nearEdge.pstyle('z-index').value === ele.pstyle('z-index').value
         ){
           for( var i = 0; i < near.length; i++ ){
             if( near[i].isEdge() ){

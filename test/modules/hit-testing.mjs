@@ -43,4 +43,46 @@ describe('Edge hit testing', function(){
       cy.destroy();
     }
   });
+
+  it('keeps the higher z-index edge when a closer lower edge also overlaps the pointer', function(){
+    const cy = cytoscape({
+      headless: true,
+      styleEnabled: true,
+      elements: [
+        { data: { id: 'a' } },
+        { data: { id: 'b' } },
+        { data: { id: 'high', source: 'a', target: 'b' } },
+        { data: { id: 'low', source: 'a', target: 'b' } }
+      ]
+    });
+
+    try {
+      const high = cy.$('#high')[0];
+      const low = cy.$('#low')[0];
+
+      high.style({ width: 20, 'z-index': 10 });
+      low.style({ width: 2, 'z-index': 1 });
+
+      Object.assign(high._private.rscratch, {
+        edgeType: 'straight', allpts: [0, 0, 100, 0]
+      });
+      Object.assign(low._private.rscratch, {
+        edgeType: 'straight', allpts: [0, 8, 100, 8]
+      });
+
+      const renderer = {
+        cy,
+        getCachedZSortedEles: () => [low, high],
+        checkNodeHitAt: () => false,
+        checkLabelHitAt: () => false,
+        arrowShapes: {},
+        getArrowWidth: () => 0
+      };
+
+      const near = coords.findNearestElements.call(renderer, 50, 10, false, false);
+      expect(near[0].id()).to.equal('high');
+    } finally {
+      cy.destroy();
+    }
+  });
 });

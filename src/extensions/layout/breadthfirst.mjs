@@ -228,8 +228,9 @@ BreadthFirstLayout.prototype.run = function(){
   // get the weighted percent for an element based on its connectivity to other levels
   const cachedWeightedPercent = {};
   const getWeightedPercent = function( ele ){
-    if( cachedWeightedPercent[ ele.id() ] ){
-      return cachedWeightedPercent[ ele.id() ];
+    const cached = cachedWeightedPercent[ ele.id() ];
+    if( cached !== undefined ){
+      return cached;
     }
 
     const eleDepth = getInfo( ele ).depth;

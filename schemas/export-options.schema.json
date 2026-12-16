@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://placeholder.invalid/cytoscape/schemas/export-options.schema.json",
+  "$comment": "The $id base is a placeholder until round 46 (the documentation site); see element.schema.json.",
+  "title": "Cytoscape.js raster export options",
+  "description": "The options accepted by cy.png() and cy.jpg() for exporting a rendered graph as an image.",
+  "type": "object",
+  "properties": {
+    "bg": {
+      "description": "Background CSS colour.",
+      "type": "string"
+    },
+
+    "full": {
+      "description": "Export the entire graph rather than the current viewport.",
+      "type": "boolean"
+    },
+
+
+    "scale": {
+      "description": "Output scale. Ignored when maxWidth or maxHeight is specified.",
+      "type": "number"
+    },
+    "maxWidth": {
+      "description": "Maximum output width in pixels.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "maxHeight": {
+      "description": "Maximum output height in pixels.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "resourceTimeout": {
+      "description": "Time in milliseconds to wait for export resources.",
+      "type": "number",
+      "minimum": 0
+    },
+    "signal": {
+      "description": "An AbortSignal instance in JavaScript, which cannot be represented in JSON."
+    },
+
+    "includeSelection": {
+      "description": "Include selection styling in the exported image.",
+      "type": "boolean"
+    },
+    "output": {
+      "description": "The image output format.",
+      "enum": ["base64uri", "base64", "blob", "blob-promise"]
+    },
+    "quality": {
+      "description": "JPEG encoding quality.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  },
+  "if": {
+    
+    "not": {
+      "anyOf": [
+        { "required": ["maxWidth"] },
+        { "required": ["maxHeight"] }
+      ]
+    }
+  },
+  "then": {
+    "properties": {
+      "scale": {
+        "exclusiveMinimum": 0
+      }
+    }
+  }
+}

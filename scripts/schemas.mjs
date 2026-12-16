@@ -276,6 +276,52 @@ export function* fixtureDocuments(networks = [...debugNetworks()]) {
     };
   }
 
+  // Raster and SVG   export  configurations
+  const exportOptions = [
+    {},
+    { full: true },
+    { full: false },
+    { scale: 2 },
+    { maxWidth: 1600 },
+    { maxHeight: 900 },
+    { maxWidth: 1600, maxHeight: 900 },
+    { bg: '#ffffff' },
+    { resourceTimeout: 0 },
+    { resourceTimeout: 5000 },
+    { includeSelection: false },
+    { scale: 0, maxWidth: 1600 },
+  ];
+
+  for (const [index, options] of exportOptions.entries()) {
+    yield {
+      file: 'export-options.schema.json',
+      what: `raster export options ${index + 1}`,
+      doc: options,
+    };
+
+    yield {
+      file: 'svg-export-options.schema.json',
+      what: `SVG export options ${index + 1}`,
+      doc: options,
+    };
+  }
+
+  for (const output of ['base64uri', 'base64', 'blob', 'blob-promise']) {
+    yield {
+      file: 'export-options.schema.json',
+      what: `raster export: ${output}`,
+      doc: { output, quality: 0.9 },
+    };
+  }
+
+  for (const output of ['string', 'base64uri', 'base64', 'blob']) {
+    yield {
+      file: 'svg-export-options.schema.json',
+      what: `SVG export: ${output}`,
+      doc: { output, imageMode: 'embed', fontMode: 'reference' },
+    };
+  }
+
   // the spiral entry is the extension example: its `impl` is code
   const names = Object.keys(layoutConfig.EDGE_STYLE).filter(
     (n) => n !== 'spiral',

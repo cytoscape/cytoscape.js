@@ -841,20 +841,49 @@ function flushTriggers( style, ele, effects ){
     style._private.cy.notify( 'zorder', ele );
   }
 
+  // A listener must not leave the remaining ancestors or edges with stale bounds.
+  let failed = false;
+  let firstError;
+  const notify = target => {
+    try {
+      target.emitAndNotify('bounds');
+    } catch( err ){
+      if( !failed ){
+        failed = true;
+        firstError = err;
+      }
+    }
+  };
+
   if( effects.bounds ){
-    ele.dirtyCompoundBoundsCache();
-    ele.dirtyBoundingBoxCache();
+    // Parent listeners can read the child before its own bounds event.
+    ele.dirtyBoundingBoxCache( true );
+    const previous = ele._private.boundsEventPending;
+    ele._private.boundsEventPending = true;
+    try {
+      ele.dirtyCompoundBoundsCache( false, notify );
+      notify( ele );
+    } finally {
+      ele._private.boundsEventPending = previous;
+    }
   }
 
+  const invalidateEdge = edge => {
+    edge.dirtyBoundingBoxCache( true );
+    notify( edge );
+  };
+
   if( effects.connected ){
-    ele.connectedEdges().forEach( edge => edge.dirtyBoundingBoxCache() );
+    ele.connectedEdges().forEach( invalidateEdge );
   }
 
   if( effects.parallel ){
-    ele.parallelEdges().forEach( edge => edge.dirtyBoundingBoxCache() );
+    ele.parallelEdges().forEach( invalidateEdge );
   }
 
   effects.dirty = effects.zOrder = effects.bounds = effects.connected = effects.parallel = false;
+
+  if( failed ){ throw firstError; }
 }
 
 export default styfn;

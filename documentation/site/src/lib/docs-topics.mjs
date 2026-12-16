@@ -840,6 +840,7 @@ export const proseHomes = {
   'notation/what-each-form-carries': 'notation/input-forms',
   'notation/where-typing-stops': 'notation/types-and-schemas',
   'notation/json-schemas': 'notation/types-and-schemas',
+  'exports/json-schemas': 'notation/types-and-schemas',
   recipes: 'recipes',
   'recipes/example-graph': 'recipes',
   'recipes/add-and-style-a-neighbourhood': 'recipes',

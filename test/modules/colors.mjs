@@ -20,6 +20,12 @@ describe('colors', function(){
       expect( rgb2tuple('rgba(1, 2, 3, 1)') ).to.deep.equal([1, 2, 3, 1]);
     });
 
+    it('rounds percentage and fractional channels like the browser', function(){
+      expect( rgb2tuple('rgb(50%, 50%, 50%)') ).to.deep.equal([128, 128, 128]);
+      expect( rgb2tuple('rgb(10%, 20%, 30%)') ).to.deep.equal([26, 51, 77]);
+      expect( rgb2tuple('rgb(127.6, 0.5, 254.5)') ).to.deep.equal([128, 1, 255]);
+    });
+
     it('rejects an out-of-range alpha', function(){
       expect( rgb2tuple('rgba(1, 2, 3, 1.5)') ).to.not.exist;
       expect( rgb2tuple('rgba(1, 2, 3, -0.5)') ).to.not.exist;
@@ -27,6 +33,11 @@ describe('colors', function(){
   });
 
   describe('hsl2tuple', function(){
+    it('keeps the fraction and exponent of the hue', function(){
+      expect( hsl2tuple('hsl(120.5, 100%, 50%)') ).to.deep.equal([0, 255, 2, undefined]);
+      expect( hsl2tuple('hsl(1e2, 100%, 50%)') ).to.deep.equal([85, 255, 0, undefined]);
+    });
+
     it('parses hsl() without alpha', function(){
       let tuple = hsl2tuple('hsl(0, 100%, 50%)');
 

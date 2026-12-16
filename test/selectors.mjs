@@ -83,6 +83,11 @@ describe('Selectors', function(){
   itSelects('[foo ^= "o"]', 'n1');
   itSelects('[foo $= "e"]', 'n1');
   itSelects('[foo @= "ONE"]', 'n1');
+  itSelects('[foo @< "TWO"]', 'n1');
+  itSelects('[foo !@< "TWO"]', 'n2', 'n1n2');
+  itSelects('[emptystr @= ""]', 'n1');
+  itSelects('[emptystr @!= ""]', 'n2', 'nparent', 'nparent2', 'n1n2', 'nparentLoop', 'n3.item');
+  itSelects('[foo *= ""]', 'n1', 'n2');
   itSelects('[weight = 2]', 'n2');
   itSelects('[weight != 2]', 'n1', 'nparent', 'nparent2', 'n1n2', 'nparentLoop', 'n3.item');
   itSelects('[weight > 2]', 'nparent');

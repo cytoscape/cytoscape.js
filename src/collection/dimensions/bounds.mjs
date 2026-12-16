@@ -57,7 +57,9 @@ export const getLabelPolygon = function( ele, label = 'main' ){
   return polygon;
 };
 
-elesfn.dirtyCompoundBoundsCache = function(silent = false){
+const notifyBounds = ele => ele.emitAndNotify('bounds');
+
+elesfn.dirtyCompoundBoundsCache = function( silent = false, notify = notifyBounds ){
   let cy = this.cy();
 
   if( !cy.styleEnabled() || !cy.hasCompoundNodes() ){ return this; }
@@ -70,7 +72,7 @@ elesfn.dirtyCompoundBoundsCache = function(silent = false){
       _p.bbCache = null;
 
       if(!silent){
-        ele.emitAndNotify('bounds');
+        notify( ele );
       }
     }
   } );
@@ -1001,7 +1003,8 @@ elesfn.boundingBox = function( options ){
       let ele = eles[i];
 
       if (isDirty(ele)) {
-        ele.dirtyBoundingBoxCache();
+        // A read from a bounds listener must not emit the pending event again.
+        ele.dirtyBoundingBoxCache( ele._private.boundsEventPending );
       }
 
       updateBoundsFromBox(bounds, cachedBoundingBoxImpl(ele, opts));
@@ -1018,7 +1021,7 @@ elesfn.boundingBox = function( options ){
   return bounds;
 };
 
-elesfn.dirtyBoundingBoxCache = function(){
+elesfn.dirtyBoundingBoxCache = function( silent = false ){
   for( let i = 0; i < this.length; i++ ){
     let _p = this[i]._private;
 
@@ -1041,7 +1044,7 @@ elesfn.dirtyBoundingBoxCache = function(){
     _p.labelPolygonPosKey = null;
   }
 
-  this.emitAndNotify('bounds');
+  if( !silent ){ notifyBounds( this ); }
 
   return this;
 };

@@ -1497,3 +1497,110 @@ describe('Collection style', function(){
   });
 
 });
+
+describe( 'Style trigger batching', function(){
+  let cy;
+
+  afterEach( function(){
+    cy.destroy();
+  } );
+
+  it( 'invalidates bounds once for a group of changed properties', function(){
+    cy = cytoscape( {
+      styleEnabled: true,
+      elements: [ { data: { id: 'a' } } ],
+      style: [ { selector: '.large', style: { width: 80, height: 60, label: 'large' } } ]
+    } );
+
+    const node = cy.$id('a')[0];
+    node.pstyle('width');
+    let bounds = 0;
+    node.on( 'bounds', () => bounds++ );
+    node.addClass('large');
+    expect( node.pstyle('width').value ).to.equal(80);
+    expect( node.pstyle('height').value ).to.equal(60);
+    expect( bounds ).to.equal(1);
+
+    node.removeClass('large');
+    node.pstyle('width');
+    expect( bounds ).to.equal(2);
+  } );
+
+  it( 'lets a parent bounds listener read the new child size before the child event', function(){
+    cy = cytoscape( {
+      styleEnabled: true,
+      elements: [ { data: { id: 'p' } }, { data: { id: 'a', parent: 'p' } } ],
+      style: [ { selector: '.large', style: { width: 80, height: 60 } } ]
+    } );
+
+    const child = cy.$id('a');
+    const parent = cy.$id('p');
+    parent.boundingBox();
+    const before = child.boundingBox().w;
+    const events = [];
+    parent.on( 'bounds', e => {
+      if( e.target === parent[0] ){
+        events.push( child.boundingBox().w );
+      }
+    } );
+    child.on( 'bounds', () => events.push('child') );
+
+    child.addClass('large');
+    child.pstyle('width');
+    expect( events ).to.deep.equal( [ before + 50, 'child' ] );
+  } );
+
+  for( const kind of [ 'connected', 'parallel' ] ){
+    it( 'finishes ' + kind + ' edge invalidations and rethrows the first listener error', function(){
+      cy = cytoscape( {
+        styleEnabled: true,
+        elements: [
+          { data: { id: 'a' } }, { data: { id: 'b' } },
+          ...[ 'e1', 'e2', 'e3' ].map( id => ( { data: { id, source: 'a', target: 'b' } } ) )
+        ],
+        style: [
+          { selector: 'node.changed', style: { display: 'none' } },
+          { selector: 'edge.changed', style: { 'curve-style': 'bezier' } }
+        ]
+      } );
+
+      cy.elements().boundingBox();
+      const target = cy.$id( kind === 'connected' ? 'a' : 'e1' );
+      const first = new Error('first');
+      const seen = [];
+      target.on( 'bounds', () => { throw first; } );
+      cy.$id('e2').on( 'bounds', () => {
+        seen.push('e2');
+        throw new Error('second');
+      } );
+      cy.$id('e3').on( 'bounds', () => seen.push('e3') );
+
+      expect( () => {
+        target.addClass('changed');
+        target.pstyle('display');
+      } ).to.throw( first );
+      expect( seen ).to.have.members( [ 'e2', 'e3' ] );
+    } );
+  }
+
+  it( 'exposes updated visibility to function mappers and immediate bypasses', function(){
+    cy = cytoscape( {
+      styleEnabled: true,
+      elements: [ { data: { id: 'a' } } ],
+      style: [ { selector: '.hidden', style: {
+        visibility: 'hidden',
+        label: ele => ele.visible() ? 'visible' : 'hidden'
+      } } ]
+    } );
+
+    const node = cy.$id('a');
+    expect( node.visible() ).to.be.true;
+    node.addClass('hidden');
+    expect( node.style('label') ).to.equal('hidden');
+    expect( node.visible() ).to.be.false;
+    node.style( 'visibility', 'visible' );
+    expect( node.visible() ).to.be.true;
+    node.removeStyle('visibility');
+    expect( node.visible() ).to.be.false;
+  } );
+} );

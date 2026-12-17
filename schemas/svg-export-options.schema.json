@@ -18,7 +18,6 @@
       "description": "Output scale. Ignored when maxWidth or maxHeight is specified.",
       "type": "number"
     },
-    
     "maxWidth": {
       "description": "Maximum output width in pixels.",
       "type": "number",
@@ -41,7 +40,6 @@
       "description": "Include selection styling in the exported figure.",
       "type": "boolean"
     },
-
     "output": {
       "description": "The SVG output format.",
       "enum": ["string", "base64uri", "base64", "blob"]
@@ -57,7 +55,6 @@
     "advanceOf": {
       "description": "A JavaScript callback for character advance measurements, which cannot be represented in JSON."
     }
-
   },
   "if": {
     "not": {
@@ -67,9 +64,6 @@
       ]
     }
   },
-
-
-
   "then": {
     "properties": {
       "scale": {

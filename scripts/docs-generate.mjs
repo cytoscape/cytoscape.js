@@ -34,7 +34,7 @@
 // cross-checks the output against the *shipped* declaration, which is the
 // artifact a consumer actually holds.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { readContracts } from './docs-types.mjs';
@@ -443,7 +443,7 @@ function resolveStatic(name) {
 
   if (imported == null) return null;
 
-  const rel = join('src', `${imported[1]}.mts`);
+  const rel = posix.join('src', `${imported[1]}.mts`);
   const lines = readFileSync(join(ROOT, rel), 'utf8').split('\n');
   const decl = new RegExp(
     `^export\\s+(?:abstract\\s+)?(?:class|const|function|let)\\s+${name}\\b`,

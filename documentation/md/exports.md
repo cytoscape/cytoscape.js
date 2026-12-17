@@ -23,6 +23,34 @@ Selection appearance is included by default. Use `includeSelection: false`
 to evaluate the figure as unselected. Editing handles and the selection box
 are excluded.
 
+## JSON schemas
+
+
+Machine-readable  JSON schemas are available for  figure export options:
+
+
+
+- `cytoscape/schemas/export-options.schema.json` for PNG and JPEG.
+- `cytoscape/schemas/svg-export-options.schema.json` for SVG.
+
+
+Both schemas use JSON Schema Draft 2020-12 and can be consumed by
+external  validators, configuration  editors and automated tools.
+
+
+For example, this raster export configuration conforms to the schema:
+
+```json
+{
+
+
+  "full": true,
+  "maxWidth": 1600,
+  "output": "blob",
+  "quality": 0.9
+}
+```
+
 ## SVG options
 
 - `output` accepts `'string'` (default), `'base64uri'`, `'base64'` or `'blob'`.

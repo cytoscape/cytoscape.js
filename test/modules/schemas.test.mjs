@@ -1629,6 +1629,159 @@ describe('schemas: the options envelope (79.3)', () => {
   });
 });
 
+describe('schemas: figure export options', () => {
+  const RASTER_FILE = 'export-options.schema.json';
+  const SVG_FILE = 'svg-export-options.schema.json';
+
+  const raster = byFile.get(RASTER_FILE);
+  const svg = byFile.get(SVG_FILE);
+
+  it('matches the public export option declarations', () => {
+    expect(schemaMembers(raster)).to.deep.equal(
+      declaredMembers('ExportOptions'),
+    );
+
+    expect(schemaMembers(svg)).to.deep.equal(
+      declaredMembers('SvgExportOptions'),
+    );
+  });
+
+  it('matches the declared export output formats', () => {
+    expect(schemaLiterals(raster.properties.output)).to.deep.equal(
+      declaredLiterals('ExportOptions', 'output'),
+    );
+
+    expect(schemaLiterals(svg.properties.output)).to.deep.equal(
+      declaredLiterals('SvgExportOptions', 'output'),
+    );
+  });
+
+  it('matches the declared SVG resource modes', () => {
+    for (const member of ['imageMode', 'fontMode']) {
+      expect(schemaLiterals(svg.properties[member])).to.deep.equal(
+        declaredLiterals('SvgExportOptions', member),
+      );
+    }
+  });
+
+  for (const file of [RASTER_FILE, SVG_FILE]) {
+    it(`${file} accepts documented shared options`, () => {
+      const rows = [
+        {},
+        { full: true, scale: 2 },
+        { maxWidth: 1600, maxHeight: 900 },
+        { resourceTimeout: 0 },
+        { includeSelection: false },
+        { scale: 0, maxWidth: 1600 },
+        { bg: '#ffffff' },
+      ];
+
+      for (const options of rows) {
+        expectValid(file, options, JSON.stringify(options));
+      }
+    });
+
+    it(`${file} rejects invalid shared options`, () => {
+      const rows = [
+        { full: 'true' },
+        { scale: 0 },
+        { scale: -1 },
+        { scale: '2' },
+        { maxWidth: 0 },
+        { maxHeight: -1 },
+        { resourceTimeout: -1 },
+        { includeSelection: 'false' },
+        { bg: 123 },
+      ];
+
+      for (const options of rows) {
+        expect(accepts(file, options), JSON.stringify(options)).to.equal(false);
+      }
+    });
+  }
+
+  it('validates raster output modes and JPEG quality', () => {
+    expectValid(RASTER_FILE, { output: 'blob-promise' }, 'blob alias');
+    expectValid(RASTER_FILE, { quality: 0 }, 'minimum quality');
+    expectValid(RASTER_FILE, { quality: 1 }, 'maximum quality');
+
+    expect(accepts(RASTER_FILE, { quality: -0.1 })).to.equal(false);
+    expect(accepts(RASTER_FILE, { quality: 1.1 })).to.equal(false);
+    expect(accepts(RASTER_FILE, { output: 'string' })).to.equal(false);
+  });
+
+  it('validates SVG-specific options', () => {
+    expectValid(
+      SVG_FILE,
+      { output: 'string', imageMode: 'href', fontMode: 'reference' },
+      'SVG resource references',
+    );
+
+    expect(accepts(SVG_FILE, { output: 'blob-promise' })).to.equal(false);
+    expect(accepts(SVG_FILE, { imageMode: 'invalid' })).to.equal(false);
+    expect(accepts(SVG_FILE, { fontMode: 'invalid' })).to.equal(false);
+  });
+
+  it('agrees with the SVG runtime for supported and rejected options', async () => {
+    const cy = cytoscape({
+      elements: [{ data: { id: 'a' } }],
+    });
+
+    const rows = [
+      [{ full: true }, true],
+      [{ scale: 2 }, true],
+      [{ scale: 0, maxWidth: 1600 }, true],
+      [{ output: 'blob' }, true],
+      [{ scale: 0 }, false],
+      [{ maxWidth: 0 }, false],
+      [{ resourceTimeout: -1 }, false],
+      [{ output: 'invalid' }, false],
+      [{ imageMode: 'invalid' }, false],
+      [{ fontMode: 'invalid' }, false],
+    ];
+
+    try {
+      for (const [options, expected] of rows) {
+        const config = {
+          resourceTimeout: 0,
+          fontMode: 'reference',
+          ...options,
+        };
+
+        let runtimeAccepts = true;
+
+        try {
+          await cy.svg(config);
+        } catch {
+          runtimeAccepts = false;
+        }
+
+        expect(runtimeAccepts, JSON.stringify(config)).to.equal(expected);
+        expect(accepts(SVG_FILE, config)).to.equal(runtimeAccepts);
+      }
+    } finally {
+      cy.destroy();
+    }
+  });
+
+  it('detects a weakened output schema', () => {
+    const mutated = structuredClone(raster);
+
+    delete mutated.properties.output.enum;
+
+    const { validate: loose } = makeValidator(
+      SCHEMAS.map((entry) =>
+        entry.file === RASTER_FILE ? { ...entry, schema: mutated } : entry,
+      ),
+    );
+
+    const options = { output: 'invalid' };
+
+    expect(accepts(RASTER_FILE, options)).to.equal(false);
+    expect(loose(RASTER_FILE, options).valid).to.equal(true);
+  });
+});
+
 describe('schemas: the fixture run the status page reports (79.4)', () => {
   it('validates every fixture document, every schema exercised, none failing', () => {
     const run = validationRun(SCHEMAS, NETWORKS);

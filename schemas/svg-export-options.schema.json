@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://placeholder.invalid/cytoscape/schemas/svg-export-options.schema.json",
+  "$comment": "The $id base is a placeholder until round 46 (the documentation site); see element.schema.json.",
+  "title": "Cytoscape.js SVG export options",
+  "description": "The options accepted by cy.svg() for exporting a mounted or headless graph as an SVG figure.",
+  "type": "object",
+  "properties": {
+    "bg": {
+      "description": "Background CSS colour.",
+      "type": "string"
+    },
+    "full": {
+      "description": "Export the entire graph rather than the current viewport.",
+      "type": "boolean"
+    },
+    "scale": {
+      "description": "Output scale. Ignored when maxWidth or maxHeight is specified.",
+      "type": "number"
+    },
+    "maxWidth": {
+      "description": "Maximum output width in pixels.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "maxHeight": {
+      "description": "Maximum output height in pixels.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "resourceTimeout": {
+      "description": "Time in milliseconds to wait for export resources.",
+      "type": "number",
+      "minimum": 0
+    },
+    "signal": {
+      "description": "An AbortSignal instance in JavaScript, which cannot be represented in JSON."
+    },
+    "includeSelection": {
+      "description": "Include selection styling in the exported figure.",
+      "type": "boolean"
+    },
+    "output": {
+      "description": "The SVG output format.",
+      "enum": ["string", "base64uri", "base64", "blob"]
+    },
+    "imageMode": {
+      "description": "Embed image data or preserve original image references.",
+      "enum": ["embed", "href"]
+    },
+    "fontMode": {
+      "description": "Embed bundled fonts or preserve font references.",
+      "enum": ["embed", "reference"]
+    },
+    "advanceOf": {
+      "description": "A JavaScript callback for character advance measurements, which cannot be represented in JSON."
+    }
+  },
+  "if": {
+    "not": {
+      "anyOf": [
+        { "required": ["maxWidth"] },
+        { "required": ["maxHeight"] }
+      ]
+    }
+  },
+  "then": {
+    "properties": {
+      "scale": {
+        "exclusiveMinimum": 0
+      }
+    }
+  }
+}

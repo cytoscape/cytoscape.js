@@ -9,6 +9,7 @@ import {
   NAMESPACES,
   NOT_PUBLISHED,
 } from '../scripts/docs-generate.mjs';
+import { readContracts } from '../scripts/docs-types.mjs';
 import {
   auditStrandedComments,
   PUBLIC_API,
@@ -284,6 +285,18 @@ describe('the docs generator', () => {
   });
 
   describe('preconditions', () => {
+    it('keys every TypeScript contract by its POSIX source path', () => {
+      // TypeScript reports '/' paths on Windows too; a native join() there
+      // matched nothing and left the generator without a single contract
+      const keys = [...readContracts().members.keys()];
+      const misKeyed = keys.filter(
+        (key) => !key.startsWith('src/') || key.includes('\\'),
+      );
+
+      expect(keys, 'no contract was collected').to.not.be.empty;
+      expect(misKeyed, misKeyed.join(', ')).to.have.lengthOf(0);
+    });
+
     it('has no stranded doc block in a published file', () => {
       const stranded = PUBLIC_API.flatMap(
         (rel) => auditStrandedComments(join(ROOT, rel)).stranded,

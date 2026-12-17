@@ -1,9 +1,16 @@
 // Public contracts come from the TypeScript compiler, never prose heuristics.
 import ts from 'typescript-compiler-api';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+
+/**
+ * A file's repo-relative path with `/` separators.  TypeScript reports
+ * `/` paths on every platform, so on Windows a native `join(ROOT, 'src/')`
+ * prefix matched no source file and no contract was collected.
+ */
+const repoPath = (file) => relative(ROOT, file).split(sep).join('/');
 
 export function readContracts() {
   const config = ts.readConfigFile(
@@ -75,7 +82,7 @@ export function readContracts() {
         ];
         return declarations.some(
           (node) =>
-            node.getSourceFile().fileName.startsWith(join(ROOT, 'src/')) &&
+            repoPath(node.getSourceFile().fileName).startsWith('src/') &&
             (ts.isInterfaceDeclaration(node) ||
               ts.isTypeLiteralNode(node) ||
               ts.isMappedTypeNode(node) ||
@@ -117,8 +124,8 @@ export function readContracts() {
     );
   }
   for (const source of program.getSourceFiles()) {
-    if (!source.fileName.startsWith(join(ROOT, 'src/'))) continue;
-    const rel = relative(ROOT, source.fileName);
+    const rel = repoPath(source.fileName);
+    if (!rel.startsWith('src/')) continue;
     function visit(node) {
       if (
         ts.isMethodDeclaration(node) ||

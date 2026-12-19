@@ -36,6 +36,9 @@ let Selector = function( selector ){
   } else if( is.string( selector ) ){
     if( !this.parse( selector ) ){
       this.invalid = true;
+
+      // a selector that failed to parse should not match anything
+      this.length = 0;
     }
 
   } else {

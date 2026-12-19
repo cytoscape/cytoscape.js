@@ -174,4 +174,15 @@ describe('Selectors', function(){
   itSelects('[weird\\.1 $= "^blah<blah>#blah"]', 'n2');
   // mixing meta chars and index operator doesn't work realiably
   // itSelects('[arrayval\\.0.1 = 1]', ''); 
+
+  // an invalid selector matches nothing, even when it starts with a valid part
+  itSelects('nodex');
+  itSelects('node[weight > 1');
+  itSelects('[foo !!= "one"]');
+  itSelects(':notastate');
+
+  it('an invalid selector does not match an element with is()', function(){
+    expect( cy.getElementById('n1').is('node[weight > 1') ).to.be.false;
+    expect( cy.nodes().filter('nodex').length ).to.equal(0);
+  });
 });

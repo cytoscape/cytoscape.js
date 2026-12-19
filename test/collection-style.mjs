@@ -95,6 +95,15 @@ describe('Collection style', function(){
 
   describe('eles.style() etc', function(){
 
+    it('a style block with an invalid selector applies to no element', function(){
+      cy.style().fromJson([
+        { selector: 'node', style: { 'background-color': 'blue' } },
+        { selector: 'node[id = "n1"', style: { 'background-color': 'red' } }
+      ]).update();
+
+      expect( cy.getElementById('n2').style('background-color') ).to.equal('rgb(0,0,255)');
+    });
+
     it('eles.style() gets a name-value pair object', function(){
       var style = cy.$('#n1').style();
 

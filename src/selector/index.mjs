@@ -36,6 +36,13 @@ let Selector = function( selector ){
   } else if( is.string( selector ) ){
     if( !this.parse( selector ) ){
       this.invalid = true;
+
+      // drop what was parsed before the error, so an invalid selector matches nothing
+      for( let i = 0; i < this.length; i++ ){
+        delete this[ i ];
+      }
+
+      this.length = 0;
     }
 
   } else {

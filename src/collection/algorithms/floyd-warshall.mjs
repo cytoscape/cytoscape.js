@@ -16,6 +16,7 @@ let elesfn = ({
     let weightFn = weight;
 
     let { nodes, edges } = this.byGroup();
+    edges = edges.filter( edge => nodes.has(edge.source()) && nodes.has(edge.target()) );
 
     let N = nodes.length;
     let Nsq = N * N;

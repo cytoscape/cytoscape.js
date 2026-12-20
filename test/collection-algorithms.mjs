@@ -603,6 +603,25 @@ describe('Algorithms', function(){
       expect(path(a,e).stdFilter(isNode).map(ele2id)).to.deep.equal(["a", "e"]);
   });
 
+  it('eles.floydWarshall(): subgraph ignores edges with endpoints outside collection', function() {
+      // bc goes to c and de comes from d, and neither c nor d is in the collection
+      var sub = eles(a, b, e, ab, ae, be, bc, de);
+      var weight = function( edge ){ return edge.data('weight'); };
+
+      var directed = sub.floydWarshall({ directed: true, weight: weight });
+
+      expect(directed.distance(a,b)).to.equal(3);
+      expect(directed.distance(a,e)).to.equal(1);
+      expect(directed.distance(b,e)).to.equal(4);
+      expect(directed.distance(e,a)).to.equal(Infinity);
+      expect(directed.path(a,e).map(ele2id)).to.deep.equal(["a", "ae", "e"]);
+
+      var undirected = sub.floydWarshall({ directed: false });
+
+      expect(undirected.distance(e,a)).to.equal(1);
+      expect(undirected.path(e,b).map(ele2id)).to.deep.equal(["e", "be", "b"]);
+  });
+
 
 
   it('eles.bellmanFord(): undirected, weighted', function() {
@@ -804,6 +823,16 @@ describe('Algorithms', function(){
 
     cy.nodes().forEach(function( node ){
       expect(Math.abs(res.rank(node) - 1/6)).to.be.below(1e-9);
+    });
+  });
+
+  it('eles.pageRank(): subgraph ignores edges with endpoints outside collection', function() {
+    // bc goes to c and de comes from d, and neither c nor d is in the collection
+    var res = eles(a, b, e, ab, ae, be, bc, de).pageRank();
+    var expected = eles(a, b, e, ab, ae, be).pageRank();
+
+    [a, b, e].forEach(function( node ){
+      expect(Math.abs(res.rank(node) - expected.rank(node))).to.be.below(1e-9);
     });
   });
 

@@ -14,6 +14,7 @@ let elesfn = ({
     let { dampingFactor, precision, iterations, weight } = pageRankDefaults(options);
     let cy = this._private.cy;
     let { nodes, edges } = this.byGroup();
+    edges = edges.filter( edge => nodes.has(edge.source()) && nodes.has(edge.target()) );
     let numNodes = nodes.length;
     let numNodesSqd = numNodes * numNodes;
     let numEdges = edges.length;

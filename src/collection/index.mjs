@@ -276,6 +276,10 @@ elesfn.json = function( obj ){
 
     checkSwitch( 'removed', 'remove', 'restore' );
 
+    if( obj.selectable ){
+      checkSwitch( 'selectable', 'selectify', 'unselectify' );
+    }
+
     checkSwitch( 'selected', 'select', 'unselect' );
 
     checkSwitch( 'selectable', 'selectify', 'unselectify' );

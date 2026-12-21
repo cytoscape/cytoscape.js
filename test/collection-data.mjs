@@ -189,6 +189,47 @@ describe('Collection data', function(){
       expect( evts ).to.equal(1);
     });
 
+    it('sets selectable and selected on an unselectable element', function(){
+      n1.unselectify();
+
+      n1.json({ selectable: true, selected: true });
+
+      expect( n1.selectable() ).to.be.true;
+      expect( n1.selected() ).to.be.true;
+    });
+
+    it('sets selectable and unselected on an unselectable element', function(){
+      n1.select();
+      n1.unselectify();
+
+      n1.json({ selectable: true, selected: false });
+
+      expect( n1.selectable() ).to.be.true;
+      expect( n1.selected() ).to.be.false;
+    });
+
+    it('sets selected and unselectable', function(){
+      n1.json({ selected: true, selectable: false });
+
+      expect( n1.selectable() ).to.be.false;
+      expect( n1.selected() ).to.be.true;
+    });
+
+    it('restores selected state of an unselectable element via cy.json()', function(){
+      var json = cy.json();
+
+      json.elements.nodes.forEach(function( n ){
+        if( n.data.id === 'n1' ){ n.selected = true; }
+      });
+
+      n1.unselectify();
+
+      cy.json( json );
+
+      expect( n1.selectable() ).to.be.true;
+      expect( n1.selected() ).to.be.true;
+    });
+
     it('sets locked', function(){
       var evts = 0;
       n1.on('lock', function(){ evts++; });

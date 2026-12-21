@@ -21,7 +21,7 @@ let tarjanStronglyConnected = function() {
 
     connectedEdges.forEach(edge => {
       let targetNodeId = edge.target().id();
-      if (targetNodeId !== sourceNodeId) {
+      if (targetNodeId !== sourceNodeId && eles.has(edge.target())) {
         if (!(targetNodeId in nodes)) {
           stronglyConnectedSearch(targetNodeId);
         }
@@ -44,7 +44,7 @@ let tarjanStronglyConnected = function() {
         }
       }
 
-      let componentEdges = componentNodes.edgesWith(componentNodes);
+      let componentEdges = componentNodes.edgesWith(componentNodes).intersection(eles);
       let component = componentNodes.merge(componentEdges);
       components.push(component);
       cut = cut.difference(component);

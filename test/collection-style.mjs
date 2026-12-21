@@ -806,6 +806,29 @@ describe('Collection style', function(){
       expect( n1.hasClass('baz') ).to.be.false;
     });
 
+    it('eles.classes() does not share the class set between elements', function(){
+      var n2 = cy.$('#n2');
+      var n3 = cy.$('#n3');
+
+      cy.nodes().classes('foo');
+      n1.addClass('bar');
+      n3.removeClass('foo');
+
+      expect( n1.classes().sort() ).to.deep.equal(['bar', 'foo']);
+      expect( n2.classes() ).to.deep.equal(['foo']);
+      expect( n3.classes() ).to.deep.equal([]);
+    });
+
+    it('eles.classes() with a repeated class does not emit when unchanged', function(){
+      var evts = 0;
+
+      n1.classes('foo foo');
+      n1.on('class', function(){ evts++; });
+      n1.classes('foo foo');
+
+      expect( evts ).to.equal(0);
+    });
+
     it('eles.classes() gets list of classes', function(){
       var classes = ['foo', 'bar', 'baz'];
 

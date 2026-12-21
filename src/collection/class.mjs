@@ -39,11 +39,13 @@ let elesfn = ({
 
       // check if ele has classes outside of those passed
       if( !changedEle ){
-        changedEle = eleClasses.size !== classes.length;
+        changedEle = eleClasses.size !== classesSet.size;
       }
 
       if( changedEle ){
-        _p.classes = classesSet;
+        // each element needs its own set, because addClass() and
+        // removeClass() modify the set in place
+        _p.classes = new Set( classesSet );
 
         changed.push( ele );
       }

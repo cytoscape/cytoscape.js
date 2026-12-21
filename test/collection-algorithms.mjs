@@ -1116,4 +1116,43 @@ describe('Algorithms', function(){
     expect( res.betweenness(d) ).to.equal(2);
     expect( res.betweenness(e) ).to.equal(4);
   });
+
+  it('eles.betweennessCentrality() unweighted undirected on a subgraph ignores edges outside the collection', function(){
+    var res = cy.elements().not( ae ).betweennessCentrality();
+
+    expect( res.betweenness(a) ).to.equal(0);
+    expect( res.betweenness(b) ).to.equal(8);
+  });
+
+  [
+    { name: 'unweighted undirected', opts: {} },
+    { name: 'unweighted directed', opts: { directed: true } },
+    { name: 'weighted undirected', opts: { weight: function( ele ){ return ele.data('weight'); } } },
+    { name: 'weighted directed', opts: { weight: function( ele ){ return ele.data('weight'); }, directed: true } }
+  ].forEach(function( mode ){
+    it('eles.betweennessCentrality() ' + mode.name + ' on a subgraph matches the graph with those edges removed', function(){
+      var sub = cy.elements().not( ae ).not( ce );
+      var subRes = sub.betweennessCentrality( mode.opts );
+
+      cy.remove( ae.union( ce ) );
+
+      var fullRes = cy.elements().betweennessCentrality( mode.opts );
+
+      cy.nodes().forEach(function( n ){
+        expect( subRes.betweenness( n ), n.id() ).to.equal( fullRes.betweenness( n ) );
+      });
+    });
+  });
+
+  it('eles.betweennessCentrality() ignores nodes outside the collection', function(){
+    var res = cy.elements().not( f ).betweennessCentrality();
+
+    cy.remove( f );
+
+    var fullRes = cy.elements().betweennessCentrality();
+
+    cy.nodes().forEach(function( n ){
+      expect( res.betweenness( n ), n.id() ).to.equal( fullRes.betweenness( n ) );
+    });
+  });
 });

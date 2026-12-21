@@ -16,6 +16,7 @@ let elesfn = ({
 
     // starting
     let V = this.nodes();
+    let E = this.edges();
     let A = {};
     let _C = {};
     let max = 0;
@@ -35,9 +36,9 @@ let elesfn = ({
       let vid = v.id();
 
       if( directed ){
-        A[ vid ] = v.outgoers().nodes(); // get outgoers of every node
+        A[ vid ] = v.outgoers().edges().intersection( E ).targets().intersection( V );
       } else {
-        A[ vid ] = v.openNeighborhood().nodes(); // get neighbors of every node
+        A[ vid ] = v.connectedEdges().intersection( E ).connectedNodes().intersection( V ).difference( v );
       }
 
       C.set( vid, 0 );
@@ -77,11 +78,10 @@ let elesfn = ({
             let w = A[v][j];
             let vEle = cy.getElementById( v );
 
-            let edge;
-            if( vEle.edgesTo( w ).length > 0 ){
-              edge = vEle.edgesTo( w )[0];
-            } else {
-              edge = w.edgesTo( vEle )[0];
+            let edge = vEle.edgesTo( w ).intersection( E )[0];
+
+            if( edge == null && !directed ){
+              edge = w.edgesTo( vEle ).intersection( E )[0];
             }
 
             let edgeWeight = weight( edge );

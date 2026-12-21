@@ -71,5 +71,29 @@ describe('Algorithms', function(){
       expect(res.components[4].map(ele2id)).to.deep.equal([ "8", "8-8" ]);
     });
 
+    it('eles.tsc(): components only contain edges from the collection', function(){
+      cy.add({ data: { id: '1-3', source: '1', target: '3' } });
+
+      var eles = cy.elements().difference(cy.$('#1-3'));
+      var res = eles.tsc();
+
+      res.components.forEach(function( component ){
+        expect(component.every(function( ele ){ return eles.has(ele); })).to.be.true;
+      });
+      expect(res.components[0].map(ele2id)).to.deep.equal([ "3", "2", "1", "2-3", "3-1", "1-2" ]);
+    });
+
+    it('eles.tsc(): edges to nodes outside the collection', function(){
+      var eles = cy.elements().difference(cy.$('#7'));
+      var res = eles.tsc();
+
+      expect(res.components.length).to.equal(4);
+      res.components.forEach(function( component ){
+        expect(component.nonempty()).to.be.true;
+      });
+      expect(res.components[1].map(ele2id)).to.deep.equal([ "6" ]);
+      expect(res.cut.map(ele2id)).to.include.members([ "6-7", "7-6", "8-7" ]);
+    });
+
   });
 });

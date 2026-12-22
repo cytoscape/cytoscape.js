@@ -305,5 +305,34 @@ describe('Algorithms', function(){
 
     });
 
+    it('shares membership between centroids that a node sits on', function() {
+      let graph = cytoscape({
+        elements: ['a', 'b', 'c', 'd'].map(id => ({ data: { id } }))
+      });
+      let result = graph.nodes().fuzzyCMeans({ k: 2, attributes: [() => 0] });
+
+      expect(result.clusters.map(cluster => cluster.size())).to.deep.equal([4, 0]);
+      expect(result.degreeOfMembership).to.deep.equal([[0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5]]);
+    });
+
+    it('should cluster nodes with repeated attribute values', function() {
+      // starting memberships are random, so try each case several times
+      [{ values: [5, 5, 5], k: 2 }, { values: [0, 0, 0, 10], k: 3 }].forEach(({ values, k }) => {
+        let graph = cytoscape({
+          elements: values.map((score, i) => ({ data: { id: `p${i}`, score } }))
+        });
+
+        for (let i = 0; i < 100; i++) {
+          let result = graph.nodes().fuzzyCMeans({ k, attributes: [node => node.data('score')] });
+          let total = result.clusters.reduce((sum, cluster) => sum + cluster.size(), 0);
+
+          expect(total).to.equal(values.length);
+          result.degreeOfMembership.forEach(row => {
+            expect(row.reduce((sum, u) => sum + u, 0)).to.be.closeTo(1, 1e-9);
+          });
+        }
+      });
+    });
+
   });
 });

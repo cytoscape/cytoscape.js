@@ -49,8 +49,9 @@ let elesfn = ({
       let path = [];
       let node = end;
 
-      for( ;; ){
-        if( node == null ){ return this.spawn(); }
+      for( let i = 0; ; i++ ){
+        // a path holds each node once at most, so more steps mean the pred links loop
+        if( node == null || i > numNodes ){ return this.spawn(); }
 
         let { edge, pred } = getInfo( node );
 

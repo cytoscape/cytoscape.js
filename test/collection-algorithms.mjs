@@ -695,6 +695,42 @@ describe('Algorithms', function(){
   });
 
 
+  it('eles.bellmanFord(): pathTo() returns when a negative weight cycle does not contain the root', function() {
+      var cy = cytoscape({
+        elements: [
+          { data: { id: 'r' } },
+          { data: { id: 'a' } },
+          { data: { id: 'b' } },
+          { data: { id: 'c' } },
+          { data: { id: 'd' } },
+          { data: { id: 'ra', source: 'r', target: 'a', weight: 1 } },
+          { data: { id: 'ab', source: 'a', target: 'b', weight: -3 } },
+          { data: { id: 'ba', source: 'b', target: 'a', weight: 1 } },
+          { data: { id: 'bc', source: 'b', target: 'c', weight: 1 } },
+          { data: { id: 'rd', source: 'r', target: 'd', weight: 1 } }
+        ]
+      });
+      var res = cy.elements().bellmanFord({
+        root: '#r',
+        directed: true,
+        weight: function( ele ){ return ele.data('weight'); }
+      });
+
+      expect(res.hasNegativeWeightCycle).to.equal(true);
+
+      // Nodes on and behind the cycle have no path back to the root
+      expect(res.pathTo('#a').empty()).to.be.true;
+      expect(res.pathTo('#b').empty()).to.be.true;
+      expect(res.pathTo('#c').empty()).to.be.true;
+
+      // Nodes unaffected by the cycle keep their path
+      expect(res.pathTo('#d').map(ele2id)).to.deep.equal(['r', 'rd', 'd']);
+
+      // The root keeps its path when the calling collection has no nodes
+      expect(cy.edges().bellmanFord({ root: '#r' }).pathTo('#r').map(ele2id)).to.deep.equal(['r']);
+  });
+
+
   it('eles.bellmanFord(): directed, weighted', function() {
       var options = { root: b,
 		      directed: true,

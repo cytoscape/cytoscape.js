@@ -468,6 +468,33 @@ describe('Core graph manipulation', function(){
       expect( cb ).to.equal(1);
     });
 
+    it('cy.json() keeps elements with numeric id 0', function(){
+      var getElements = function(){
+        return [
+          { data: { id: 0 } },
+          { data: { id: 1 } },
+          { data: { id: 'e', source: 0, target: 1 } }
+        ];
+      };
+
+      cy.elements().remove();
+      cy.add( getElements() );
+
+      cy.json({ elements: getElements() });
+
+      expect( cy.elements().map( ele => ele.id() ) ).to.deep.equal([ '0', '1', 'e' ]);
+    });
+
+    it('cy.json() adds element with numeric id 0', function(){
+      cy.json({
+        elements: [
+          { group: 'nodes', data: { id: 0 } }
+        ]
+      });
+
+      expect( cy.elements().map( ele => ele.id() ) ).to.deep.equal([ '0' ]);
+    });
+
     it('cy.json() moves edge', function(){
       cy.json({
         elements: [

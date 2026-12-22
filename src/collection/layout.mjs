@@ -77,6 +77,8 @@ let elesfn = ({
         let node = nodes[i];
         let pos = fnMem( node, i );
 
+        if( !pos ){ continue; } // the layout does not move this node
+
         math.expandBoundingBoxByPoint( bb, pos.x, pos.y );
       }
 
@@ -88,7 +90,7 @@ let elesfn = ({
     let getFinalPos = util.memoize( function( node, i ){
       let newPos = fnMem( node, i );
 
-      if( useSpacingFactor ){
+      if( useSpacingFactor && newPos ){
         let spacing = Math.abs( options.spacingFactor );
 
         newPos = calculateSpacing( spacing, bb, newPos );

@@ -339,7 +339,9 @@ let updateCentroids = function( centroids, nodes, U, weight, opts ) {
         numerator   += weight[n][c] * opts.attributes[dim](nodes[n]);
         denominator += weight[n][c];
       }
-      centroids[c][dim] = numerator / denominator;
+      if( denominator !== 0 ){ // a cluster with no membership keeps its centroid
+        centroids[c][dim] = numerator / denominator;
+      }
     }
   }
 };
@@ -360,7 +362,8 @@ let updateMembership = function( U, _U, centroids, nodes, opts ) {
       for ( let k = 0; k < centroids.length; k++ ) { // against all other centroids
         numerator   = getDist( opts.distance,  nodes[n], centroids[c], opts.attributes, 'cmeans' );
         denominator = getDist( opts.distance,  nodes[n], centroids[k], opts.attributes, 'cmeans' );
-        sum += Math.pow( numerator / denominator, pow );
+        // a node on both centroids is equally close to them (avoid 0 / 0)
+        sum += numerator === 0 && denominator === 0 ? 1 : Math.pow( numerator / denominator, pow );
       }
       U[n][c] = 1 / sum;
     }

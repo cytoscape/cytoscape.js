@@ -99,7 +99,7 @@ ConcentricLayout.prototype.run = function(){
     if( currentLevel.length > 0 ){
       let diff = Math.abs( currentLevel[0].value - val.value );
 
-      if( diff >= levelWidth ){
+      if( diff > 0 && diff >= levelWidth ){ // equal values always share a level, even if levelWidth is 0
         currentLevel = [];
         levels.push( currentLevel );
       }
@@ -111,6 +111,7 @@ ConcentricLayout.prototype.run = function(){
   // create positions from levels
 
   let minDist = maxNodeSize + options.minNodeSpacing; // min dist between nodes
+  let r = 0;
 
   if( !options.avoidOverlap ){ // then strictly constrain to bb
     let firstLvlHasMulti = levels.length > 0 && levels[0].length > 1;
@@ -118,10 +119,13 @@ ConcentricLayout.prototype.run = function(){
     let rStep = maxR / ( levels.length + ( firstLvlHasMulti ? 1 : 0 ) );
 
     minDist = Math.min( minDist, rStep );
+
+    if( firstLvlHasMulti ){ // otherwise all nodes in the first level would be in the centre
+      r = minDist;
+    }
   }
 
   // find the metrics for each level
-  let r = 0;
   for( let i = 0; i < levels.length; i++ ){
     let level = levels[ i ];
     let sweep = options.sweep === undefined ? 2 * Math.PI - 2 * Math.PI / level.length : options.sweep;
@@ -143,26 +147,15 @@ ConcentricLayout.prototype.run = function(){
 
   if( options.equidistant ){
     let rDeltaMax = 0;
-    let r = 0;
 
-    for( let i = 0; i < levels.length; i++ ){
-      let level = levels[ i ];
-      let rDelta = level.r - r;
+    for( let i = 1; i < levels.length; i++ ){
+      let rDelta = levels[ i ].r - levels[ i - 1 ].r;
 
       rDeltaMax = Math.max( rDeltaMax, rDelta );
     }
 
-    r = 0;
-    for( let i = 0; i < levels.length; i++ ){
-      let level = levels[ i ];
-
-      if( i === 0 ){
-        r = level.r;
-      }
-
-      level.r = r;
-
-      r += rDeltaMax;
+    for( let i = 1; i < levels.length; i++ ){
+      levels[ i ].r = levels[ i - 1 ].r + rDeltaMax;
     }
   }
 

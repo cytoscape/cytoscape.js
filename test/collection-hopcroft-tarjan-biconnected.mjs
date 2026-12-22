@@ -105,12 +105,12 @@ describe('Algorithms', function(){
       expect( res0.cut.map( ele2id ) ).to.deep.equal( [] );
       expect( res0.components.length ).to.equal( 1 );
       expect( res0.components[0].length ).to.equal( cy0.length );
-      expect( res0.components[0].map( ele2id ) ).to.deep.equal( [ "0-9", "0-4", "0-8", "0-10", "0-11", "0-3", "0-7", "0-0", "0-2", "0-6", "0-1", "0-5"] );
+      expect( res0.components[0].map( ele2id ) ).to.deep.equal( [ "0-11", "0-4", "0-8", "0-9", "0-10", "0-0", "0-3", "0-7", "0-2", "0-6", "0-1", "0-5"] );
 
       expect( res1.cut.map( ele2id ) ).to.deep.equal( [] );
       expect( res1.components.length ).to.equal( 1 );
       expect( res1.components[0].length ).to.equal( cy2.length );
-      expect( res1.components[0].map( ele2id ) ).to.deep.equal( [ "2-5", "2-1", "2-3", "2-4", "2-6", "2-7", "2-0", "2-8", "2-2" ] );
+      expect( res1.components[0].map( ele2id ) ).to.deep.equal( [ "2-6", "2-0", "2-8", "2-1", "2-3", "2-4", "2-5", "2-7", "2-2" ] );
 
     });
 
@@ -126,6 +126,42 @@ describe('Algorithms', function(){
       expect( res.components[5].map( ele2id ) ).to.deep.equal( [ "1-36", "1-9", "1-30", "1-35", "1-11", "1-29", "1-31", "1-37", "1-8", "1-7", "1-10", "1-28" ] );
       expect( res.components[6].map( ele2id ) ).to.deep.equal( [ "1-26", "1-5", "1-22", "1-25", "1-7", "1-27", "1-6", "1-23", "1-2"] );
       expect( res.components[7].map( ele2id ) ).to.deep.equal( [ "1-19", "1-1", "1-2" ] );
+    });
+
+    it('eles.htbc(): keeps parallel edges in the component of their nodes', function(){
+      var cy = cytoscape({
+        elements: [
+          { data: { id: 'a' } },
+          { data: { id: 'b' } },
+          { data: { id: 'c' } },
+          { data: { id: 'd' } },
+          { data: { id: 'ab', source: 'a', target: 'b' } },
+          { data: { id: 'bc1', source: 'b', target: 'c' } },
+          { data: { id: 'bc2', source: 'b', target: 'c' } },
+          { data: { id: 'cd', source: 'c', target: 'd' } }
+        ]
+      });
+      var res = cy.elements().htbc();
+
+      expect( res.cut.map( ele2id ) ).to.have.members( [ 'b', 'c' ] );
+      expect( res.components.length ).to.equal( 3 );
+      expect( res.components[0].map( ele2id ) ).to.have.members( [ 'c', 'cd', 'd' ] );
+      expect( res.components[1].map( ele2id ) ).to.have.members( [ 'b', 'bc1', 'bc2', 'c' ] );
+      expect( res.components[2].map( ele2id ) ).to.have.members( [ 'a', 'ab', 'b' ] );
+    });
+
+    it('eles.htbc(): returns a component for a single node with a loop', function(){
+      var cy = cytoscape({
+        elements: [
+          { data: { id: 'a' } },
+          { data: { id: 'aa', source: 'a', target: 'a' } }
+        ]
+      });
+      var res = cy.elements().htbc();
+
+      expect( res.cut.length ).to.equal( 0 );
+      expect( res.components.length ).to.equal( 1 );
+      expect( res.components[0].map( ele2id ) ).to.have.members( [ 'a', 'aa' ] );
     });
 
   });

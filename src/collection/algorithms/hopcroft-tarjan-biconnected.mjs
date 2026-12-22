@@ -37,7 +37,7 @@ let hopcroftTarjanBiconnected = function() {
     components.push(component);
   };
 
-  const biconnectedSearch = (root, currentNode, parent) => {
+  const biconnectedSearch = (root, currentNode, parent, parentEdgeId) => {
     if (root === parent) edgeCount += 1;
     nodes[currentNode] = {
       id : id,
@@ -48,8 +48,8 @@ let hopcroftTarjanBiconnected = function() {
                     .connectedEdges()
                     .intersection(eles);
 
-    if (edges.size() === 0) {
-      components.push(eles.spawn(eles.getElementById(currentNode)));
+    if (edges.every(edge => edge.isLoop())) {
+      components.push(eles.spawn(eles.getElementById(currentNode)).merge(edges));
     } else {
       let sourceId, targetId, otherNodeId, edgeId;
 
@@ -57,10 +57,10 @@ let hopcroftTarjanBiconnected = function() {
         sourceId = edge.source().id();
         targetId = edge.target().id();
         otherNodeId = (sourceId === currentNode) ? targetId : sourceId;
+        edgeId = edge.id();
 
-        if (otherNodeId !== parent) {
-          edgeId = edge.id();
-
+        // only skip the edge used to get here, since a parallel edge to the parent is a back edge
+        if (edgeId !== parentEdgeId) {
           if (!visitedEdges[edgeId]) {
             visitedEdges[edgeId] = true;
             stack.push({
@@ -71,7 +71,7 @@ let hopcroftTarjanBiconnected = function() {
           }
 
           if (!(otherNodeId in nodes)) {
-            biconnectedSearch(root, otherNodeId, currentNode);
+            biconnectedSearch(root, otherNodeId, currentNode, edgeId);
             nodes[currentNode].low = Math.min(nodes[currentNode].low,
                                               nodes[otherNodeId].low);
 

@@ -98,6 +98,64 @@ describe('Collection data', function(){
       expect( e.data('target') ).to.exist;
     });
 
+    describe('style', function(){
+      var styledCy, a, b;
+
+      beforeEach(function(){
+        styledCy = cytoscape({
+          headless: true,
+          styleEnabled: true,
+          style: [
+            { selector: 'node', style: { 'width': 10, 'height': 10 } },
+            { selector: 'node[big]', style: { 'width': 99 } },
+            { selector: 'node[size]', style: { 'height': 'data(size)' } }
+          ],
+          elements: [
+            { data: { id: 'a', big: true, size: 50 } },
+            { data: { id: 'b', big: true, size: 50 } }
+          ]
+        });
+
+        a = styledCy.$('#a');
+        b = styledCy.$('#b');
+
+        // read the style first, since style is calculated lazily
+        expect( a.numericStyle('width') ).to.equal(99);
+        expect( a.numericStyle('height') ).to.equal(50);
+      });
+
+      afterEach(function(){
+        styledCy.destroy();
+      });
+
+      it('eles.removeData(names) updates data selectors and mappers', function(){
+        a.removeData('big size');
+
+        expect( a.numericStyle('width') ).to.equal(10);
+        expect( a.numericStyle('height') ).to.equal(10);
+
+        // other elements keep their data and style
+        expect( b.numericStyle('width') ).to.equal(99);
+        expect( b.numericStyle('height') ).to.equal(50);
+      });
+
+      it('eles.removeData() updates data selectors and mappers', function(){
+        a.removeData();
+
+        expect( a.numericStyle('width') ).to.equal(10);
+        expect( a.numericStyle('height') ).to.equal(10);
+      });
+
+      it('eles.removeData() updates style before the data event', function(){
+        var width;
+
+        a.on('data', function(){ width = a.numericStyle('width'); });
+        a.removeData('big');
+
+        expect( width ).to.equal(10);
+      });
+    });
+
   });
 
   describe('eles.id()', function(){

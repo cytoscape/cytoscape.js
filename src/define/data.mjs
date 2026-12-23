@@ -147,7 +147,8 @@ let define = {
       event: 'data',
       triggerFnName: 'trigger',
       triggerEvent: false,
-      immutableKeys: {} // key => true if immutable
+      immutableKeys: {}, // key => true if immutable
+      updateStyle: false
     };
     params = util.extend( {}, defaults, params );
 
@@ -174,6 +175,9 @@ let define = {
           }
         }
 
+        // update mappers if asked
+        if( p.updateStyle ){ self.updateStyle(); }
+
         if( p.triggerEvent ){
           self[ p.triggerFnName ]( p.event );
         }
@@ -194,6 +198,9 @@ let define = {
             }
           }
         }
+
+        // update mappers if asked
+        if( p.updateStyle ){ self.updateStyle(); }
 
         if( p.triggerEvent ){
           self[ p.triggerFnName ]( p.event );

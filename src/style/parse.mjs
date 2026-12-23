@@ -165,6 +165,9 @@ styfn.parseImpl = function( name, value, propIsBypass, propIsFlat ){
       if( same ){ return false; } // can't make a mapper without a range
     }
 
+    // the mapped value has no units, so convert e.g. em and deg to the implicit units (px and rad)
+    let getValue = p => p.units === '%' ? p.value : p.pfValue;
+
     return {
       name: name,
       value: mapData,
@@ -173,8 +176,8 @@ styfn.parseImpl = function( name, value, propIsBypass, propIsFlat ){
       field: mapData[1],
       fieldMin: parseFloat( mapData[2] ), // min & max are numeric
       fieldMax: parseFloat( mapData[3] ),
-      valueMin: valueMin.value,
-      valueMax: valueMax.value,
+      valueMin: getValue( valueMin ),
+      valueMax: getValue( valueMax ),
       bypass: propIsBypass
     };
   }

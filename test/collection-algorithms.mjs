@@ -177,6 +177,46 @@ describe('Algorithms', function(){
     }
   });
 
+  it('eles.bfs() handles Object.prototype node ids', function(){
+    var testCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'start' } },
+        { data: { id: 'constructor' } },
+        { data: { id: 'toString' } },
+        { data: { id: 'e1', source: 'start', target: 'constructor' } },
+        { data: { id: 'e2', source: 'constructor', target: 'toString' } }
+      ]
+    });
+
+    var res = testCy.elements().bfs({ roots: '#start' });
+
+    expect(res.path.nodes().map(ele2id))
+      .to.deep.equal(['start', 'constructor', 'toString']);
+
+    testCy.destroy();
+  });
+
+  it('eles.dfs() handles Object.prototype node ids', function(){
+    var testCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'start' } },
+        { data: { id: 'constructor' } },
+        { data: { id: 'toString' } },
+        { data: { id: 'e1', source: 'start', target: 'constructor' } },
+        { data: { id: 'e2', source: 'constructor', target: 'toString' } }
+      ]
+    });
+
+    var res = testCy.elements().dfs({ roots: '#start' });
+
+    expect(res.path.nodes().map(ele2id))
+      .to.deep.equal(['start', 'constructor', 'toString']);
+
+    testCy.destroy();
+  });
+
   it('eles.dijkstra() undirected', function(){
     var di = cy.elements().dijkstra({
       root: a,

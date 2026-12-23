@@ -23,9 +23,9 @@ let defineSearch = function( params ){
     let v = roots = is.string( roots ) ? this.filter( roots ) : roots;
     let Q = [];
     let connectedNodes = [];
-    let connectedBy = {};
-    let id2depth = {};
-    let V = {};
+    let connectedBy = Object.create(null);
+    let id2depth = Object.create(null);
+    let V = Object.create(null);
     let j = 0;
     let found;
     let { nodes, edges } = this.byGroup();

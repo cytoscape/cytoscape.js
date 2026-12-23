@@ -105,6 +105,10 @@ describe('Collection iteration', function(){
     expect( cy.nodes().slice(1).same( cy.$('#n2, #n3') ) ).to.be.true;
     expect( cy.nodes().slice(1, 2).same( cy.$('#n2') ) ).to.be.true;
     expect( cy.nodes().slice(1, -1).same( cy.$('#n2') ) ).to.be.true;
+    expect( cy.nodes().slice(-2).same( cy.$('#n2, #n3') ) ).to.be.true;
+    expect( cy.nodes().slice(-5).same( cy.nodes() ) ).to.be.true;
+    expect( cy.nodes().slice(-5, -4).empty() ).to.be.true;
+    expect( cy.nodes().slice(-5, 2).same( cy.$('#n1, #n2') ) ).to.be.true;
   });
 
   it('eles [Symbol.iterator]', function() {

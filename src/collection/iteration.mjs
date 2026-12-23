@@ -41,11 +41,11 @@ let elesfn = ({
     }
 
     if( start < 0 ){
-      start = thisSize + start;
+      start = Math.max( thisSize + start, 0 );
     }
 
     if( end < 0 ){
-      end = thisSize + end;
+      end = Math.max( thisSize + end, 0 );
     }
 
     for( let i = start; i >= 0 && i < end && i < thisSize; i++ ){

@@ -221,6 +221,52 @@ describe('Collection style', function(){
       expect( cy.$('#n1').style('opacity') ).to.equal('0.5');
     });
 
+    describe('mapData() with units', function(){
+      const map = ( name, from, to ) => {
+        cy.style().getEmSizeInPixels = () => 16; // the font size of the container
+        cy.style().selector('#n1').style( name, `mapData(weight, 0, 100, ${from}, ${to})` ).update();
+
+        return weight => cy.$('#n1').data('weight', weight).numericStyle(name);
+      };
+
+      it('maps em values', function(){
+        const size = map('font-size', '1em', '3em');
+
+        expect( size(0) ).to.equal(16);
+        expect( size(50) ).to.equal(32);
+        expect( size(100) ).to.equal(48);
+      });
+
+      it('maps between px and em values', function(){
+        const size = map('width', '16px', '3em');
+
+        expect( size(0) ).to.equal(16);
+        expect( size(50) ).to.equal(32);
+        expect( size(100) ).to.equal(48);
+      });
+
+      it('maps deg values', function(){
+        const angle = map('text-rotation', '0deg', '180deg');
+
+        expect( angle(0) ).to.equal(0);
+        expect( angle(50) ).to.be.closeTo(Math.PI / 2, 1e-10);
+        expect( angle(100) ).to.be.closeTo(Math.PI, 1e-10);
+      });
+
+      it('maps s values', function(){
+        const duration = map('transition-duration', '1s', '3s');
+
+        expect( duration(50) ).to.equal(2000);
+      });
+
+      it('maps values in the implicit unit', function(){
+        expect( map('width', '10', '30px')(50) ).to.equal(20);
+        expect( map('text-rotation', '0', '3')(50) ).to.equal(1.5);
+        expect( map('pie-1-background-size', '0', '100')(50) ).to.equal(0.5);
+        expect( map('opacity', '0', '1')(50) ).to.equal(0.5);
+      });
+    });
+
     it('ele.numericStyle() returns size as a number', function(){
       var ret = cy.$('#n1').style('width', '30px').numericStyle('width');
 

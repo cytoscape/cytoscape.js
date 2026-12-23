@@ -11,6 +11,7 @@ let hopcroftTarjanBiconnected = function() {
     let i = stack.length-1;
     let cutset = [];
     let component = eles.spawn();
+    let visitedNodes = {};
 
     while (stack[i].x != x || stack[i].y != y) {
       cutset.push(stack.pop().edge);
@@ -24,6 +25,10 @@ let hopcroftTarjanBiconnected = function() {
       component.merge(edge);
       connectedNodes.forEach(node => {
         const nodeId = node.id();
+
+        if (visitedNodes[nodeId]) return;
+        visitedNodes[nodeId] = true;
+
         const connectedEdges = node.connectedEdges()
                                    .intersection(eles);
         component.merge(node);

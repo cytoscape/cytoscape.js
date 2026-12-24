@@ -110,7 +110,7 @@ let elesfn = ({
         let u = target;
         let uid = u.id();
 
-        if( target.length > 0 ){
+        if( target.length > 0 && knownDist[ uid ] !== Infinity ){
           S.unshift( target );
 
           while( prev[ uid ] ){

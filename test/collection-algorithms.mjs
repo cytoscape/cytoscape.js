@@ -238,6 +238,19 @@ describe('Algorithms', function(){
     expect( di.pathTo(cy.$('#b')).empty() ).to.be.true;
   });
 
+  it('eles.dijkstra() returns no path to a node outside the collection', function(){
+    var di = a.dijkstra({ root: a });
+
+    expect( di.distanceTo(b) ).to.be.undefined;
+    expect( di.pathTo(b).empty() ).to.be.true;
+  });
+
+  it('eles.dijkstra() returns no path when a selector misses the collection', function(){
+    var di = a.dijkstra({ root: a });
+
+    expect( di.pathTo('#b').empty() ).to.be.true;
+  });
+
   it('eles.dijkstra() directed', function(){
     var di = cy.elements().dijkstra({
       root: a,

@@ -119,6 +119,15 @@ describe('Collection compound nodes', function(){
     expect( ancestors[1].same( n1 ) ).to.be.true;
   });
 
+  it('nodes.commonAncestors() returns an empty collection for an empty selection', function(){
+    const selected = cy.$(':selected');
+    const ancestors = selected.commonAncestors();
+
+    expect( ancestors.empty() ).to.be.true;
+    expect( ancestors.cy() ).to.equal( cy );
+    expect( selected.commonAncestors('#n2').empty() ).to.be.true;
+  });
+
   it('nodes.orphans()', function(){
     expect( cy.elements().orphans().same( n1 ) ).to.be.true;
   });

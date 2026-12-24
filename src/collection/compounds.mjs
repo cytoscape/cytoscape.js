@@ -41,6 +41,8 @@ let elesfn = ({
   },
 
   commonAncestors: function( selector ){
+    if( this.empty() ){ return this.spawn(); }
+
     let ancestors;
 
     for( let i = 0; i < this.length; i++ ){

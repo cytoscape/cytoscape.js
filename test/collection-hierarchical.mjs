@@ -357,6 +357,13 @@ describe('Algorithms', function(){
         expect(dendroCy.edges().length).to.equal(originalEdgeCount + 2);
       });
 
+      it('keeps the only node in the cluster at the default dendrogram depth', function(){
+        const clusters = cy.$('#A').hierarchicalClustering({ mode: 'dendrogram' });
+
+        expect(clusters.length).to.equal(1);
+        expect(clusters[0].map(node => node.id())).to.deep.equal(['A']);
+      });
+
       // Shared base for the empty-collection cases; tests override addDendrogram.
       function emptyDendrogramOpts( overrides ){
         return Object.assign({

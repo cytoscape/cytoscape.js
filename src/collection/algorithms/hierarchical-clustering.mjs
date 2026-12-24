@@ -181,15 +181,11 @@ let buildClustersFromTree = function( root, k, cy ) {
   if ( !root )
       return [];
 
-  let left = [], right = [], leaves = [];
+  let left = [], right = [];
 
   if ( k === 0 ) { // don't cut tree, simply return all nodes as 1 single cluster
-    if ( root.left )
-      getAllChildren( root.left, left, cy );
-    if ( root.right )
-      getAllChildren( root.right, right, cy );
-
-    leaves = left.concat(right);
+    let leaves = [];
+    getAllChildren( root, leaves, cy );
     return [ cy.collection(leaves) ];
   }
   else if ( k === 1 ) { // cut at root

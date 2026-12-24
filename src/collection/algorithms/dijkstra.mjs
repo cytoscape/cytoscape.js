@@ -106,22 +106,21 @@ let elesfn = ({
 
       pathTo: function( node ){
         let target = is.string( node ) ? nodes.filter( node )[0] : node[0];
-        let S = [];
-        let u = target;
-        let uid = u.id();
+        if( !target ){ return eles.spawn(); }
 
-        if( target.length > 0 ){
-          S.unshift( target );
+        let uid = target.id();
+        if( !nodes.hasElementWithId( uid ) || knownDist[ uid ] === Infinity ){
+          return eles.spawn();
+        }
 
-          while( prev[ uid ] ){
-            let p = prev[ uid ];
+        let S = [ target ];
+        while( prev[ uid ] ){
+          let p = prev[ uid ];
 
-            S.unshift( p.edge );
-            S.unshift( p.node );
+          S.unshift( p.edge );
+          S.unshift( p.node );
 
-            u = p.node;
-            uid = u.id();
-          }
+          uid = p.node.id();
         }
 
         return eles.spawn( S );

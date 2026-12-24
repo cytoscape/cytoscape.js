@@ -207,7 +207,7 @@ describe('Algorithms', function(){
     }
   });
 
-  it('eles.dijkstra() disconnected infinity', function(){
+  it('eles.dijkstra() returns no path to an unreachable node', function(){
     var cy = cytoscape({
       elements: [
         {
@@ -230,7 +230,25 @@ describe('Algorithms', function(){
       }
     });
 
+    expect( di.distanceTo('#a') ).to.equal(0);
+    expect( di.pathTo('#a').map(ele2id) ).to.deep.equal(['a']);
+
     expect( di.distanceTo('#b') ).to.equal(Infinity);
+    expect( di.pathTo('#b').empty() ).to.be.true;
+    expect( di.pathTo(cy.$('#b')).empty() ).to.be.true;
+  });
+
+  it('eles.dijkstra() returns no path to a node outside the collection', function(){
+    var di = a.dijkstra({ root: a });
+
+    expect( di.distanceTo(b) ).to.be.undefined;
+    expect( di.pathTo(b).empty() ).to.be.true;
+  });
+
+  it('eles.dijkstra() returns no path when a selector misses the collection', function(){
+    var di = a.dijkstra({ root: a });
+
+    expect( di.pathTo('#b').empty() ).to.be.true;
   });
 
   it('eles.dijkstra() directed', function(){

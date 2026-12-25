@@ -5,7 +5,7 @@ let tarjanStronglyConnected = function() {
   let index = 0;
   let components = [];
   let stack = [];
-  let cut = eles.spawn(eles);
+  let inComponents = eles.spawn();
 
   const stronglyConnectedSearch = sourceNodeId => {
     stack.push(sourceNodeId);
@@ -47,7 +47,7 @@ let tarjanStronglyConnected = function() {
       let componentEdges = componentNodes.edgesWith(componentNodes);
       let component = componentNodes.merge(componentEdges);
       components.push(component);
-      cut = cut.difference(component);
+      inComponents.merge(component);
     }
   };
 
@@ -61,7 +61,7 @@ let tarjanStronglyConnected = function() {
   });
 
   return {
-    cut,
+    cut: eles.difference(inComponents),
     components
   };
 

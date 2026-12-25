@@ -71,5 +71,12 @@ describe('Algorithms', function(){
       expect(res.components[4].map(ele2id)).to.deep.equal([ "8", "8-8" ]);
     });
 
+    it('eles.tsc(): every node of an acyclic graph is its own component', function(){
+      var eles = cy.$('#4, #5, #6, #7, #5-4, #5-6, #6-7');
+      var res = eles.tsc();
+      expect(res.cut.map(ele2id)).to.deep.equal([ "5-4", "5-6", "6-7" ]);
+      expect(res.components.map(function( c ){ return c.map(ele2id); })).to.deep.equal([ ["4"], ["7"], ["6"], ["5"] ]);
+    });
+
   });
 });

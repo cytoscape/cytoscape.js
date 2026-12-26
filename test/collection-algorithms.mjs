@@ -80,6 +80,35 @@ describe('Algorithms', function(){
     return col;
   }
 
+  it('eles.bfs() and eles.dfs() visit nodes whose IDs are names of `Object.prototype` properties', function(){
+    var cy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'start' } },
+        { data: { id: 'constructor' } },
+        { data: { id: 'toString' } },
+        { data: { id: '__proto__' } },
+        { data: { id: 'e1', source: 'start', target: 'constructor' } },
+        { data: { id: 'e2', source: 'constructor', target: 'toString' } },
+        { data: { id: 'e3', source: 'toString', target: '__proto__' } }
+      ]
+    });
+
+    ['bfs', 'dfs'].forEach(function( name ){
+      var depths = [];
+      var result = cy.elements()[ name ]({
+        roots: '#start',
+        directed: true,
+        visit: function( v, e, u, i, depth ){
+          depths.push( v.id() + ':' + depth );
+        }
+      });
+
+      expect( depths, name ).to.deep.equal( ['start:0', 'constructor:1', 'toString:2', '__proto__:3'] );
+      expect( result.path.edges().length, name ).to.equal( 3 );
+    });
+  });
+
   it('eles.bfs() undirected from `a`', function(){
     var expectedDepths = {
       a: 0,

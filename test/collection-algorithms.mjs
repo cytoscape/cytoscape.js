@@ -1116,4 +1116,148 @@ describe('Algorithms', function(){
     expect( res.betweenness(d) ).to.equal(2);
     expect( res.betweenness(e) ).to.equal(4);
   });
+
+  it('eles.dijkstra(): parallel edges select smallest weight and ignore self-loops', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 's' } },
+        { data: { id: 't' } },
+        { data: { id: 'loop', source: 's', target: 's', weight: 0 } },
+        { data: { id: 'heavy', source: 's', target: 't', weight: 10 } },
+        { data: { id: 'light', source: 's', target: 't', weight: 2 } },
+        { data: { id: 'rev', source: 't', target: 's', weight: 1 } }
+      ]
+    });
+    const wFn = edge => edge.data('weight');
+
+    const diDir = localCy.elements().dijkstra({ root: '#s', weight: wFn, directed: true });
+    expect( diDir.distanceTo('#t') ).to.equal(2);
+    expect( diDir.pathTo('#t').map(ele2id) ).to.deep.equal(['s', 'light', 't']);
+
+    const diUndir = localCy.elements().dijkstra({ root: '#s', weight: wFn, directed: false });
+    expect( diUndir.distanceTo('#t') ).to.equal(1);
+    expect( diUndir.pathTo('#t').map(ele2id) ).to.deep.equal(['s', 'rev', 't']);
+  });
+
+  it('eles.dijkstra(): respects subgraph boundary and re-prioritizes queued nodes', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'a' } },
+        { data: { id: 'b' } },
+        { data: { id: 'c' } },
+        { data: { id: 'd' } },
+        { data: { id: 'ab', source: 'a', target: 'b', weight: 4 } },
+        { data: { id: 'ac', source: 'a', target: 'c', weight: 6 } },
+        { data: { id: 'ad', source: 'a', target: 'd', weight: 1 } },
+        { data: { id: 'dc', source: 'd', target: 'c', weight: 1 } },
+        { data: { id: 'cb', source: 'c', target: 'b', weight: 1 } }
+      ]
+    });
+    const wFn = edge => edge.data('weight');
+
+    const full = localCy.elements().dijkstra({ root: '#a', weight: wFn, directed: true });
+    expect( full.distanceTo('#b') ).to.equal(3);
+    expect( full.pathTo('#b').map(ele2id) ).to.deep.equal(['a', 'ad', 'd', 'dc', 'c', 'cb', 'b']);
+
+    const sub = localCy.elements().not('#d, #ad, #dc').dijkstra({ root: '#a', weight: wFn, directed: true });
+    expect( sub.distanceTo('#b') ).to.equal(4);
+    expect( sub.pathTo('#b').map(ele2id) ).to.deep.equal(['a', 'ab', 'b']);
+  });
+
+  it('eles.dijkstra(): handles prototype-key node ids', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'toString' } },
+        { data: { id: 'constructor' } },
+        { data: { id: 'hasOwnProperty' } },
+        { data: { id: 'e1', source: 'toString', target: 'constructor', weight: 2 } },
+        { data: { id: 'e2', source: 'constructor', target: 'hasOwnProperty', weight: 3 } }
+      ]
+    });
+
+    const di = localCy.elements().dijkstra({ root: localCy.$id('toString'), weight: edge => edge.data('weight'), directed: true });
+    expect( di.distanceTo(localCy.$id('hasOwnProperty')) ).to.equal(5);
+    expect( di.pathTo(localCy.$id('hasOwnProperty')).map(ele2id) ).to.deep.equal([
+      'toString', 'e1', 'constructor', 'e2', 'hasOwnProperty'
+    ]);
+  });
+
+  it('eles.betweennessCentrality(): weighted re-prioritization, ties, and zero-weight self-loops', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'a' } },
+        { data: { id: 'b' } },
+        { data: { id: 'c' } },
+        { data: { id: 'd' } },
+        { data: { id: 'loop', source: 'a', target: 'a', weight: 0 } },
+        { data: { id: 'ab', source: 'a', target: 'b', weight: 5 } },
+        { data: { id: 'ac', source: 'a', target: 'c', weight: 1 } },
+        { data: { id: 'cd', source: 'c', target: 'd', weight: 1 } },
+        { data: { id: 'db', source: 'd', target: 'b', weight: 1 } },
+        { data: { id: 'eb', source: 'a', target: 'd', weight: 3 } }
+      ]
+    });
+    const wFn = edge => edge.data('weight');
+
+    const resDir = localCy.elements().betweennessCentrality({ weight: wFn, directed: true });
+    expect( resDir.betweenness('#a') ).to.equal(0);
+    expect( resDir.betweenness('#c') ).to.equal(2); // a->c->d, a->c->d->b
+    expect( resDir.betweenness('#d') ).to.equal(2); // a->c->d->b, c->d->b
+    expect( resDir.betweenness('#b') ).to.equal(0);
+    expect( resDir.betweennessNormalized('#c') ).to.equal(1);
+
+    const resUndir = localCy.elements().betweennessCentrality({ weight: wFn, directed: false });
+    expect( resUndir.betweenness('#c') ).to.equal(4);
+    expect( resUndir.betweenness('#d') ).to.equal(4);
+    expect( resUndir.betweenness('#a') ).to.equal(0);
+    expect( resUndir.betweenness('#b') ).to.equal(0);
+  });
+
+  it('eles.betweennessCentrality(): weighted undirected prefers outgoing edge on parallel edges', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'a' } },
+        { data: { id: 'b' } },
+        { data: { id: 'c' } },
+        { data: { id: 'ac_heavy', source: 'a', target: 'c', weight: 100 } },
+        { data: { id: 'ca_light', source: 'c', target: 'a', weight: 1 } },
+        { data: { id: 'ab', source: 'a', target: 'b', weight: 1 } },
+        { data: { id: 'bc', source: 'b', target: 'c', weight: 1 } }
+      ]
+    });
+
+    const res = localCy.elements().betweennessCentrality({
+      weight: edge => edge.data('weight'),
+      directed: false
+    });
+
+    // Existing edgesTo(w)[0] precedence makes a->c use ac_heavy (100), so a->b->c (2) wins from a
+    expect( res.betweenness('#b') ).to.equal(1);
+    expect( res.betweenness('#a') ).to.equal(0);
+    expect( res.betweenness('#c') ).to.equal(0);
+  });
+
+  it('eles.betweennessCentrality(): handles prototype-key ids and isolated nodes', function(){
+    const localCy = cytoscape({
+      headless: true,
+      elements: [
+        { data: { id: 'toString' } },
+        { data: { id: 'constructor' } },
+        { data: { id: 'hasOwnProperty' } },
+        { data: { id: 'isolated' } },
+        { data: { id: 'e1', source: 'toString', target: 'constructor', weight: 1 } },
+        { data: { id: 'e2', source: 'constructor', target: 'hasOwnProperty', weight: 1 } }
+      ]
+    });
+
+    const res = localCy.elements().betweennessCentrality();
+    expect( res.betweenness(localCy.$id('constructor')) ).to.equal(2);
+    expect( res.betweenness(localCy.$id('isolated')) ).to.equal(0);
+    expect( res.betweennessNormalized(localCy.$id('constructor')) ).to.equal(1);
+  });
 });

@@ -67,10 +67,10 @@ let elesfn = ({
         let pathEdge = cameFromEdge[pathNodeId];
 
         for( ;; ){
-          path.unshift(pathNode);
+          path.push(pathNode);
 
           if( pathEdge != null ){
-            path.unshift(pathEdge);
+            path.push(pathEdge);
           }
 
           pathNode = cameFrom[pathNodeId];
@@ -80,6 +80,8 @@ let elesfn = ({
           pathNodeId = pathNode.id();
           pathEdge = cameFromEdge[pathNodeId];
         }
+
+        path.reverse();
 
         return {
           found: true,

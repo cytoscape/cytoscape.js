@@ -16,147 +16,192 @@ let elesfn = ({
 
     // starting
     let V = this.nodes();
-    let A = {};
-    let _C = {};
+    let n = V.length;
+    let idToIdx = Object.create(null);
+    let A = new Array( n );
+    let AW = weighted ? new Array( n ) : null;
+    let C = new Float64Array( n );
     let max = 0;
-    let C = {
-      set: function( key, val ){
-        _C[ key ] = val;
 
-        if( val > max ){ max = val; }
-      },
-
-      get: function( key ){ return _C[ key ]; }
-    };
-
-    // A contains the neighborhoods of every node
-    for( let i = 0; i < V.length; i++ ){
-      let v = V[ i ];
-      let vid = v.id();
-
-      if( directed ){
-        A[ vid ] = v.outgoers().nodes(); // get outgoers of every node
-      } else {
-        A[ vid ] = v.openNeighborhood().nodes(); // get neighbors of every node
-      }
-
-      C.set( vid, 0 );
+    for( let i = 0; i < n; i++ ){
+      idToIdx[ V[ i ]._private.data.id ] = i;
     }
 
-    for( let s = 0; s < V.length; s++ ){
-      let sid = V[s].id();
-      let S = []; // stack
-      let P = {};
-      let g = {};
-      let d = {};
-      let Q = new Heap(function( a, b ){
-        return d[a] - d[b];
-      }); // queue
+    // A contains the integer-indexed adjacency lists of every node
+    // (with precomputed weights in AW when weighted)
+    for( let i = 0; i < n; i++ ){
+      let v = V[ i ];
+      let vEdges = v._private.edges;
+      let adj = [];
+      let adjW = weighted ? [] : null;
+      let seen = Object.create(null);
 
-      // init dictionaries
-      for( let i = 0; i < V.length; i++ ){
-        let vid = V[ i ].id();
+      for( let j = 0; j < vEdges.length; j++ ){
+        let edge = vEdges[ j ];
+        let src = edge._private.source;
+        let tgt = edge._private.target;
+        let isOut = src === v;
 
-        P[ vid ] = [];
-        g[ vid ] = 0;
-        d[ vid ] = Infinity;
-      }
+        if( directed && !isOut ){ continue; }
 
-      g[ sid ] = 1; // sigma
-      d[ sid ] = 0; // distance to s
+        let w = isOut ? tgt : src;
+        if( w === v ){ continue; }
 
-      Q.push( sid );
+        let wi = idToIdx[ w._private.data.id ];
+        if( wi === undefined ){ continue; }
 
-      while( !Q.empty() ){
-        let v = Q.pop();
-
-        S.push( v );
+        let existing = seen[ wi ];
 
         if( weighted ){
-          for( let j = 0; j < A[v].length; j++ ){
-            let w = A[v][j];
-            let vEle = cy.getElementById( v );
+          if( existing === undefined ){
+            let pos = adj.length;
+            adj.push( wi );
+            adjW.push( weight( edge ) );
+            seen[ wi ] = isOut ? -1 : pos;
+          } else if( !directed && isOut && existing >= 0 ){
+            // preserve edgesTo(w)[0] precedence over w.edgesTo(v)[0]
+            adjW[ existing ] = weight( edge );
+            seen[ wi ] = -1;
+          }
+        } else if( existing === undefined ){
+          seen[ wi ] = true;
+          adj.push( wi );
+        }
+      }
 
-            let edge;
-            if( vEle.edgesTo( w ).length > 0 ){
-              edge = vEle.edgesTo( w )[0];
-            } else {
-              edge = w.edgesTo( vEle )[0];
-            }
+      A[ i ] = adj;
+      if( weighted ){
+        AW[ i ] = adjW;
+      }
+    }
 
-            let edgeWeight = weight( edge );
+    let S = [];
+    let P = new Array( n );
+    let g = new Float64Array( n );
+    let d = new Float64Array( n );
+    let e = new Float64Array( n );
+    let Q = weighted ? new Heap( (a, b) => d[ a ] - d[ b ] ) : new Int32Array( n );
 
-            w = w.id();
+    for( let i = 0; i < n; i++ ){
+      P[ i ] = [];
+    }
 
-            if( d[w] > d[v] + edgeWeight ){
-              d[w] = d[v] + edgeWeight;
+    for( let s = 0; s < n; s++ ){
+      S.length = 0;
 
-              if( Q.nodes.indexOf( w ) < 0 ){ //if w is not in Q
+      for( let i = 0; i < n; i++ ){
+        P[ i ].length = 0;
+        g[ i ] = 0;
+        d[ i ] = Infinity;
+      }
+
+      g[ s ] = 1; // sigma
+      d[ s ] = 0; // distance to s
+
+      if( weighted ){
+        Q.clear();
+        Q.push( s );
+
+        while( !Q.empty() ){
+          let v = Q.pop();
+          let dv = d[ v ];
+          let gv = g[ v ];
+          let adj = A[ v ];
+          let adjW = AW[ v ];
+
+          S.push( v );
+
+          for( let j = 0; j < adj.length; j++ ){
+            let w = adj[ j ];
+            let alt = dv + adjW[ j ];
+            let dw = d[ w ];
+
+            if( dw > alt ){
+              d[ w ] = alt;
+
+              if( !Q.has( w ) ){ // if w is not in Q
                 Q.push( w );
               } else { // update position if w is in Q
                 Q.updateItem( w );
               }
 
-              g[w] = 0;
-              P[w] = [];
+              g[ w ] = 0;
+              P[ w ].length = 0;
+              dw = alt;
             }
 
-            if( d[w] == d[v] + edgeWeight ){
-              g[w] = g[w] + g[v];
-              P[w].push( v );
+            if( dw == alt ){
+              g[ w ] = g[ w ] + gv;
+              P[ w ].push( v );
             }
           }
-        } else {
-          for( let j = 0; j < A[v].length; j++ ){
-            let w = A[v][j].id();
+        }
+      } else {
+        let qHead = 0;
+        let qTail = 0;
+        Q[ qTail++ ] = s;
 
-            if( d[w] == Infinity ){
-              Q.push( w );
+        while( qHead < qTail ){
+          let v = Q[ qHead++ ];
+          let dvNext = d[ v ] + 1;
+          let gv = g[ v ];
+          let adj = A[ v ];
 
-              d[w] = d[v] + 1;
+          S.push( v );
+
+          for( let j = 0; j < adj.length; j++ ){
+            let w = adj[ j ];
+            let dw = d[ w ];
+
+            if( dw == Infinity ){
+              Q[ qTail++ ] = w;
+              d[ w ] = dvNext;
+              dw = dvNext;
             }
 
-            if( d[w] == d[v] + 1 ){
-              g[w] = g[w] + g[v];
-              P[w].push( v );
+            if( dw == dvNext ){
+              g[ w ] = g[ w ] + gv;
+              P[ w ].push( v );
             }
           }
         }
       }
 
-      let e = {};
-      for( let i = 0; i < V.length; i++ ){
-        e[ V[ i ].id() ] = 0;
-      }
+      e.fill( 0 );
 
       while( S.length > 0 ){
         let w = S.pop();
+        let pw = P[ w ];
+        let gw = g[ w ];
+        let ew = 1 + e[ w ];
 
-        for( let j = 0; j < P[w].length; j++ ){
-          let v = P[w][j];
+        for( let j = 0; j < pw.length; j++ ){
+          let v = pw[ j ];
 
-          e[v] = e[v] + (g[v] / g[w]) * (1 + e[w]);
+          e[ v ] = e[ v ] + ( g[ v ] / gw ) * ew;
         }
 
-        if( w != V[s].id() ){
-          C.set( w, C.get( w ) + e[w] );
+        if( w !== s ){
+          let val = C[ w ] + e[ w ];
+          C[ w ] = val;
+          if( val > max ){ max = val; }
         }
       }
     }
 
     let ret = {
       betweenness: function( node ){
-        let id = cy.collection(node).id();
+        let idx = idToIdx[ cy.collection(node).id() ];
 
-        return C.get( id );
+        return idx !== undefined ? C[ idx ] : undefined;
       },
 
       betweennessNormalized: function( node ){
         if ( max == 0 ){ return 0; }
 
-        let id = cy.collection(node).id();
+        let idx = idToIdx[ cy.collection(node).id() ];
 
-        return C.get( id ) / max;
+        return idx !== undefined ? C[ idx ] / max : undefined;
       }
     };
 

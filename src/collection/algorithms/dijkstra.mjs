@@ -22,76 +22,72 @@ let elesfn = ({
     let eles = this;
     let weightFn = weight;
     let source = is.string( root ) ? this.filter( root )[0] : root[0];
-    let dist = {};
-    let prev = {};
-    let knownDist = {};
+    let dist = Object.create(null);
+    let prev = Object.create(null);
+    let knownDist = Object.create(null);
 
     let { nodes, edges } = this.byGroup();
     edges.unmergeBy( ele => ele.isLoop() );
 
-    let getDist = node => dist[ node.id() ];
-
-    let setDist = ( node, d ) => {
-      dist[ node.id() ] = d;
-
-      Q.updateItem( node );
-    };
-
-    let Q = new Heap( (a, b) => getDist(a) - getDist(b) );
+    let Q = new Heap( (a, b) => dist[ a._private.data.id ] - dist[ b._private.data.id ] );
 
     for( let i = 0; i < nodes.length; i++ ){
       let node = nodes[ i ];
+      let nid = node._private.data.id;
 
-      dist[ node.id() ] = node.same( source ) ? 0 : Infinity;
-      Q.push( node );
+      dist[ nid ] = Infinity;
+      knownDist[ nid ] = Infinity;
     }
 
-    let distBetween = ( u, v ) => {
-      let uvs = ( directed ? u.edgesTo(v) : u.edgesWith(v) ).intersect( edges );
-      let smallestDistance = Infinity;
-      let smallestEdge;
+    if( source != null ){
+      let sid = source._private.data.id;
 
-      for( let i = 0; i < uvs.length; i++ ){
-        let edge = uvs[ i ];
-        let weight = weightFn( edge );
-
-        if( weight < smallestDistance || !smallestEdge ){
-          smallestDistance = weight;
-          smallestEdge = edge;
-        }
-      }
-
-      return {
-        edge: smallestEdge,
-        dist: smallestDistance
-      };
-    };
+      dist[ sid ] = 0;
+      Q.push( source );
+    }
 
     while( Q.size() > 0 ){
       let u = Q.pop();
-      let smalletsDist = getDist( u );
-      let uid = u.id();
+      let uid = u._private.data.id;
+      let smallestDist = dist[ uid ];
 
-      knownDist[ uid ] = smalletsDist;
+      knownDist[ uid ] = smallestDist;
 
-      if( smalletsDist === Infinity ){
-        continue;
+      if( smallestDist === Infinity ){
+        break;
       }
 
-      let neighbors = u.neighborhood().intersect( nodes );
-      for( let i = 0; i < neighbors.length; i++ ){
-        let v = neighbors[ i ];
-        let vid = v.id();
-        let vDist = distBetween( u, v );
+      let uEdges = u._private.edges;
+      for( let i = 0; i < uEdges.length; i++ ){
+        let edge = uEdges[ i ];
+        let edgeData = edge._private.data;
 
-        let alt = smalletsDist + vDist.dist;
+        if( !edges.hasElementWithId( edgeData.id ) ){ continue; }
 
-        if( alt < getDist( v ) ){
-          setDist( v, alt );
+        let src = edge._private.source;
+        let isOut = src === u;
+
+        if( directed && !isOut ){ continue; }
+
+        let v = isOut ? edge._private.target : src;
+        let vid = v._private.data.id;
+
+        if( vid === uid || !nodes.hasElementWithId( vid ) ){ continue; }
+
+        let alt = smallestDist + weightFn( edge );
+
+        if( alt < dist[ vid ] ){
+          dist[ vid ] = alt;
+
+          if( Q.has( v ) ){
+            Q.updateItem( v );
+          } else {
+            Q.push( v );
+          }
 
           prev[ vid ] = {
             node: u,
-            edge: vDist.edge
+            edge: edge
           };
         }
       } // for
@@ -111,17 +107,19 @@ let elesfn = ({
         let uid = u.id();
 
         if( target.length > 0 ){
-          S.unshift( target );
+          S.push( target );
 
           while( prev[ uid ] ){
             let p = prev[ uid ];
 
-            S.unshift( p.edge );
-            S.unshift( p.node );
+            S.push( p.edge );
+            S.push( p.node );
 
             u = p.node;
             uid = u.id();
           }
+
+          S.reverse();
         }
 
         return eles.spawn( S );

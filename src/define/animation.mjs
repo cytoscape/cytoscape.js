@@ -3,6 +3,17 @@ import Animation from '../animation.mjs';
 import * as math from '../math.mjs';
 import * as is from '../is.mjs';
 
+// animations that are dropped from a queue must be unhooked, otherwise a later play() would not put them back
+let unhook = function( anis ){
+  for( let i = 0; i < anis.length; i++ ){
+    let ani_p = anis[ i ]._private;
+
+    ani_p.hooked = false;
+    ani_p.playing = false;
+    ani_p.started = false;
+  }
+};
+
 let define = {
 
   animated: function(){
@@ -33,6 +44,8 @@ let define = {
 
       for( let i = 0; i < all.length; i++ ){
         let ele = all[ i ];
+
+        unhook( ele._private.animation.queue );
         ele._private.animation.queue = [];
       }
 
@@ -219,10 +232,12 @@ let define = {
 
         // clear the queue of future animations
         if( clearQueue ){
+          unhook( _p.animation.queue );
           _p.animation.queue = [];
         }
 
         if( !jumpToEnd ){
+          unhook( anis );
           _p.animation.current = [];
         }
       }

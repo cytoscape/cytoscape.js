@@ -97,7 +97,7 @@ CircleLayout.prototype.run = function(){
     return pos;
   };
 
-  eles.nodes().layoutPositions( this, options, getPos );
+  nodes.layoutPositions( this, options, getPos );
 
   return this; // chaining
 };

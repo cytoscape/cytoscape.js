@@ -206,7 +206,7 @@ describe('eles.markovClustering()', function() {
     }
   });
 
-  it('deduplicates clusters for each node order', function() {
+  it('keeps isolated nodes for each node order with and without self loops', function() {
     [
       [['a', 'b', 'c', 'x'], [['a', 'b', 'c'], ['x']]],
       [['x', 'a', 'b', 'c'], [['x'], ['a', 'b', 'c']]],
@@ -224,8 +224,10 @@ describe('eles.markovClustering()', function() {
         }
       });
 
-      let clusterIds = graph.elements().markovClustering().map(cluster => cluster.map(node => node.id()));
-      expect(clusterIds).to.deep.equal(expected);
+      for (let options of [{}, { multFactor: 0 }]) {
+        let clusters = graph.elements().markovClustering(options);
+        expect(clusters.map(cluster => cluster.map(node => node.id()))).to.deep.equal(expected);
+      }
       graph.destroy();
     });
   });

@@ -130,7 +130,15 @@ let define = {
       // override pan w/ center if set
       let center = properties.center || properties.centre;
       if( isCore && center != null ){
-        let centerPan = cy.getCenterPan( center.eles, properties.zoom );
+        let zoom = properties.zoom;
+
+        if( is.plainObject( zoom ) ){ // use the level that the zoom obj resolves to
+          let vp = cy.getZoomedViewport( zoom );
+
+          zoom = vp != null ? vp.zoom : undefined;
+        }
+
+        let centerPan = cy.getCenterPan( center.eles, zoom );
 
         if( centerPan != null ){
           properties.pan = centerPan;

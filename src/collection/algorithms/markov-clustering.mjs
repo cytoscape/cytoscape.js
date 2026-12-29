@@ -60,6 +60,11 @@ let normalize = function( M, n ) {
     for ( let row = 0; row < n; row++ ) {
       sum += M[row * n + col];
     }
+    // A walk with no outgoing weight stays at its current node.
+    if ( sum === 0 ) {
+      M[col * n + col] = 1;
+      continue;
+    }
     for ( let row = 0; row < n; row++ ) {
       M[row * n + col] = M[row * n + col] / sum;
     }

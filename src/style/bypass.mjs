@@ -146,8 +146,13 @@ styfn.removeBypasses = function( eles, props, updateTransitions ){
     let diffProps = {};
 
     for( let i = 0; i < props.length; i++ ){
-      let name = props[ i ];
+      let name = util.camel2dash( props[ i ] );
       let prop = this.properties[ name ];
+
+      if( !prop ){ continue; } // ignore unknown names, as when setting a bypass
+
+      if( prop.alias ){ prop = prop.pointsTo; }
+
       let prevProp = ele.pstyle( prop.name );
 
       if( !prevProp || !prevProp.bypass ){

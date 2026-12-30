@@ -20,7 +20,7 @@ let elesfn = ({
     let N = nodes.length;
     let Nsq = N * N;
 
-    let indexOf = node => nodes.indexOf(node);
+    let indexOf = node => node != null && nodes.has(node) ? nodes.indexOf(node) : -1;
     let atIndex = i => nodes[i];
 
     // Initialize distance matrix
@@ -48,6 +48,7 @@ let elesfn = ({
       let tgt = edge.target()[0];
 
       if( src === tgt ){ continue; } // exclude loops
+      if( !nodes.has(src) || !nodes.has(tgt) ){ continue; } // ignore edges to outside nodes
 
       let s = indexOf( src );
       let t = indexOf( tgt );
@@ -98,6 +99,7 @@ let elesfn = ({
       distance: function( from, to ){
         let i = indexOfArgEle(from);
         let j = indexOfArgEle(to);
+        if( i === -1 || j === -1 ){ return Infinity; }
 
         return dist[ i * N + j ];
       },
@@ -105,6 +107,7 @@ let elesfn = ({
       path: function( from, to ){
         let i = indexOfArgEle(from);
         let j = indexOfArgEle(to);
+        if( i === -1 || j === -1 ){ return cy.collection(); }
 
         let fromNode = atIndex(i);
 

@@ -34,8 +34,9 @@ describe('Layout breadthfirst', function(){
 
     var calls = 0;
     var nodes = cy.nodes();
-    var origNeighborhood = nodes[0].constructor.prototype.neighborhood;
-    nodes[0].constructor.prototype.neighborhood = function(){
+    var eleProto = Object.getPrototypeOf(nodes[0]);
+    var origNeighborhood = eleProto.neighborhood;
+    eleProto.neighborhood = function(){
       calls++;
       return origNeighborhood.apply(this, arguments);
     };
@@ -46,9 +47,10 @@ describe('Layout breadthfirst', function(){
         roots: roots.map(function( id ){ return '#' + id; }).join(', ')
       }).run();
     } finally {
-      nodes[0].constructor.prototype.neighborhood = origNeighborhood;
+      eleProto.neighborhood = origNeighborhood;
     }
 
+    expect( calls ).to.be.above( 0 );
     expect( calls ).to.be.at.most( nodes.length );
   });
 

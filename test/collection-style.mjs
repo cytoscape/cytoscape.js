@@ -803,6 +803,21 @@ describe('Collection style', function(){
       expect( getIds() ).to.deep.equal([ 'n1' ]);
     });
 
+    it('updates every element after eles.classes() set their classes together', function(){
+      var nodes = cy.$('#n1, #n2');
+      var ids = [];
+
+      nodes.classes('foo');
+      cy.on('class', 'node', function( e ){ ids.push( e.target.id() ); });
+
+      nodes.addClass('bar');
+      expect( ids ).to.deep.equal([ 'n1', 'n2' ]);
+
+      nodes.toggleClass('bar');
+      expect( ids ).to.deep.equal([ 'n1', 'n2', 'n1', 'n2' ]);
+      expect( nodes.map(function( n ){ return n.hasClass('bar'); }) ).to.deep.equal([ false, false ]);
+    });
+
     it('eles.addClass() adds class', function(){
       n1.addClass('foo');
 

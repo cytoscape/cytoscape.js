@@ -82,6 +82,51 @@ describe('Animation stop', function(){
     expect( node.position('x') ).to.equal( 100 );
   });
 
+  it('ele.stop() in a step callback lets another animation be replayed', async function(){
+    var stopped = false;
+    var first = node.animation({ position: { x: 50, y: 0 }, duration: 0 });
+    var second = node.animation({
+      position: { x: 10, y: 0 },
+      duration: 1000,
+      step: function(){
+        if( stopped ){ return; }
+
+        stopped = true;
+        node.stop();
+        first.play();
+      }
+    });
+
+    first.play();
+    second.play();
+    await first.promise();
+
+    expect( node.position('x') ).to.equal( 50 );
+    expect( node.animated() ).to.be.false;
+
+    // the queue still advances
+    await node.animation({ position: { x: 100, y: 0 }, duration: 30, queue: true }).play().promise();
+
+    expect( node.position('x') ).to.equal( 100 );
+  });
+
+  it('ele.stop() in a complete callback lets another animation be played', async function(){
+    var next = node.animation({ position: { x: 100, y: 0 }, duration: 30 });
+
+    node.animation({
+      position: { x: 50, y: 0 },
+      duration: 30,
+      complete: function(){
+        node.stop();
+        next.play();
+      }
+    }).play();
+
+    await next.promise();
+
+    expect( node.position('x') ).to.equal( 100 );
+  });
+
   it('ele.stop( false, true ) still jumps to the end', async function(){
     var ani = node.animation({ position: { x: 100, y: 0 }, duration: 100000 });
 

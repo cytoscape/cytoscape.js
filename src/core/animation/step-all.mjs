@@ -32,6 +32,9 @@ function stepAll( now, cy ){
 
     // step and remove if done
     for( let i = current.length - 1; i >= 0; i-- ){
+      // a callback may have called stop(), which replaces the list; use the new one on the next frame
+      if( _p.animation.current !== current ){ break; }
+
       let ani = current[ i ];
       let ani_p = ani._private;
 
@@ -83,7 +86,8 @@ function stepAll( now, cy ){
       ranAnis = true;
     }
 
-    if( !isCore && current.length === 0 && queue.length === 0 ){
+    // n.b. callbacks may have replaced the lists
+    if( !isCore && _p.animation.current.length === 0 && _p.animation.queue.length === 0 ){
       doneEles.push( ele );
     }
 

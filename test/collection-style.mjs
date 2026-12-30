@@ -135,6 +135,44 @@ describe('Collection style', function(){
       expect( n1.style('height') ).to.not.equal('999px');
     });
 
+    it('eles.removeStyle(names) clears only the specified properties', function(){
+      var n1 = cy.$('#n1');
+
+      n1.style({ height: '999px', width: '888px' });
+      n1.removeStyle('height');
+
+      expect( n1.style('height') ).to.not.equal('999px');
+      expect( n1.style('width') ).to.equal('888px');
+    });
+
+    it('eles.removeStyle(names) accepts camel case names', function(){
+      var n1 = cy.$('#n1');
+
+      n1.style('backgroundColor', 'rgb(1,2,3)');
+      n1.removeStyle('backgroundColor');
+
+      expect( n1.style('background-color') ).to.not.equal('rgb(1,2,3)');
+    });
+
+    it('eles.removeStyle(names) accepts property aliases', function(){
+      var n1 = cy.$('#n1');
+
+      n1.style('content', 'foo');
+      n1.removeStyle('content');
+
+      expect( n1.style('label') ).to.not.equal('foo');
+    });
+
+    it('eles.removeStyle(names) ignores unknown names and extra spaces', function(){
+      var n1 = cy.$('#n1');
+
+      n1.style({ height: '999px', width: '888px' });
+      n1.removeStyle(' height  not-a-property width ');
+
+      expect( n1.style('height') ).to.not.equal('999px');
+      expect( n1.style('width') ).to.not.equal('888px');
+    });
+
     it('eles.show() sets `display: element`', function(){
       var n1 = cy.$('#n1');
 

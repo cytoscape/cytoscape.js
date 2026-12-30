@@ -154,6 +154,32 @@ describe('Collection data', function(){
 
         expect( width ).to.equal(10);
       });
+
+      it('eles.removeData() does not update style when nothing is removed', function(){
+        var calls = 0;
+
+        a.removeData('big size');
+        a.on('style', function(){ calls++; });
+        a.removeData('big');
+        a.removeData('missing');
+        a.removeData();
+
+        expect( calls ).to.equal(0);
+      });
+
+      it('eles.removeScratch() can be called in a style handler', function(){
+        var calls = 0;
+
+        a.scratch('cache', 1);
+        a.on('style', function(){
+          calls++;
+          a.removeScratch('cache');
+        });
+        a.style('height', 5);
+
+        expect( calls ).to.equal(2); // from style() and from the one actual removal
+        expect( a.scratch('cache') ).to.be.undefined;
+      });
     });
 
   });

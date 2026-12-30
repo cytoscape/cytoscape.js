@@ -157,6 +157,7 @@ let define = {
       let self = this;
       let selfIsArrayLike = self.length !== undefined;
       let all = selfIsArrayLike ? self : [ self ]; // put in array if not array-like
+      let changed = false; // whether a defined value was removed
 
       // .removeData('foo bar')
       if( is.string( names ) ){ // then get the list of keys, and delete them
@@ -170,13 +171,16 @@ let define = {
           let valid = !p.immutableKeys[ key ]; // not valid if immutable
           if( valid ){
             for( let i_a = 0, l_a = all.length; i_a < l_a; i_a++ ){
-              all[ i_a ]._private[ p.field ][ key ] = undefined;
+              let _privateFields = all[ i_a ]._private[ p.field ];
+
+              changed = changed || _privateFields[ key ] !== undefined;
+              _privateFields[ key ] = undefined;
             }
           }
         }
 
         // update mappers if asked
-        if( p.updateStyle ){ self.updateStyle(); }
+        if( p.updateStyle && changed ){ self.updateStyle(); }
 
         if( p.triggerEvent ){
           self[ p.triggerFnName ]( p.event );
@@ -194,13 +198,14 @@ let define = {
             let validKeyToDelete = !p.immutableKeys[ key ];
 
             if( validKeyToDelete ){
+              changed = changed || _privateFields[ key ] !== undefined;
               _privateFields[ key ] = undefined;
             }
           }
         }
 
         // update mappers if asked
-        if( p.updateStyle ){ self.updateStyle(); }
+        if( p.updateStyle && changed ){ self.updateStyle(); }
 
         if( p.triggerEvent ){
           self[ p.triggerFnName ]( p.event );

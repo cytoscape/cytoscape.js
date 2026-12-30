@@ -86,17 +86,18 @@ let elesfn = ({
       for( let j = 0; j < classes.length; j++ ){
         let cls = classes[ j ];
         let hasClass = eleClasses.has(cls);
-        let changedNow = false;
+        let shouldHaveClass = toggleUndefd ? !hasClass : !!toggle;
+        let changedNow = shouldHaveClass !== hasClass;
 
-        if( toggle || (toggleUndefd && !hasClass) ){
+        if( !changedNow ){ continue; }
+
+        if( shouldHaveClass ){
           eleClasses.add(cls);
-          changedNow = true;
-        } else if( !toggle || (toggleUndefd && hasClass) ){
+        } else {
           eleClasses.delete(cls);
-          changedNow = true;
         }
 
-        if( !changedEle && changedNow ){
+        if( !changedEle ){
           changed.push( ele );
           changedEle = true;
         }

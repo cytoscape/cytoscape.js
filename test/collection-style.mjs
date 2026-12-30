@@ -773,6 +773,36 @@ describe('Collection style', function(){
       n2 = cy.$('#n2');
     });
 
+    it('emits `class` only on elements that change class', function(){
+      var ids = [];
+      var getIds = function(){ return ids.splice( 0, ids.length ); };
+
+      cy.on('class', 'node', function( e ){ ids.push( e.target.id() ); });
+
+      n1.addClass('foo');
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      cy.$('#n1, #n2').addClass('foo');
+      expect( getIds() ).to.deep.equal([ 'n2' ]);
+
+      n1.addClass('foo');
+      n1.toggleClass('foo', true);
+      n1.removeClass('bar');
+      n1.toggleClass('bar', false);
+      expect( getIds() ).to.deep.equal([]);
+
+      n1.addClass('foo bar');
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      n1.toggleClass('foo');
+      expect( n1.hasClass('foo') ).to.be.false;
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      n1.removeClass('foo bar');
+      expect( n1.hasClass('bar') ).to.be.false;
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+    });
+
     it('eles.addClass() adds class', function(){
       n1.addClass('foo');
 

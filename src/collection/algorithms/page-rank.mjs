@@ -44,6 +44,8 @@ let elesfn = ({
 
       // Don't include loops in the matrix
       if( srcId === tgtId ){ continue; }
+      // Ignore edges pointing to nodes outside the collection
+      if( !nodes.hasElementWithId( srcId ) || !nodes.hasElementWithId( tgtId ) ){ continue; }
 
       let s = nodes.indexOfId( srcId );
       let t = nodes.indexOfId( tgtId );
@@ -128,6 +130,7 @@ let elesfn = ({
     let res = {
       rank: function( node ){
         node = cy.collection(node)[0];
+        if( node == null || !nodes.has(node) ){ return undefined; }
 
         return eigenvector[ nodes.indexOf(node) ];
       }

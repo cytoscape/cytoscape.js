@@ -1116,4 +1116,26 @@ describe('Algorithms', function(){
     expect( res.betweenness(d) ).to.equal(2);
     expect( res.betweenness(e) ).to.equal(4);
   });
+
+  it('eles.floydWarshall() and eles.closenessCentralityNormalized(): subgraph ignores edges with endpoints outside collection', function(){
+    var sub = eles(a, b, c, ab, bc, cd);
+
+    var fw = sub.floydWarshall({ directed: true });
+    expect( fw.distance(a, c) ).to.equal(2);
+    expect( fw.path(a, c).stdFilter(isNode).map(ele2id) ).to.deep.equal(['a', 'b', 'c']);
+    expect( fw.distance(c, d) ).to.equal(Infinity);
+    expect( fw.path(c, d).length ).to.equal(0);
+
+    var ccn = sub.closenessCentralityNormalized({ directed: true });
+    expect( Number.isFinite( ccn.closeness(a) ) ).to.be.true;
+  });
+
+  it('eles.pageRank(): subgraph ignores edges with endpoints outside collection', function(){
+    var sub = eles(a, b, c, ab, bc, cd);
+    var pr = sub.pageRank({ iterations: 20 });
+
+    var sum = pr.rank(a) + pr.rank(b) + pr.rank(c);
+    expect( Math.abs(sum - 1) ).to.be.below(0.0001);
+    expect( pr.rank(d) ).to.equal(undefined);
+  });
 });

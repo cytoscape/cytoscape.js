@@ -115,39 +115,19 @@ let haveMatricesConverged = function( v1, v2, sensitivityThreshold ) {
   return true;
 };
 
-let seenBefore = function ( node, medoids, n ) {
-  for ( let i = 0; i < n; i++ ) {
-    if ( node === medoids[i] )
-      return true;
-  }
-  return false;
-};
-
+// Randomly select k distinct medoids from the nodes, using a partial Fisher-Yates shuffle.
 let randomMedoids = function( nodes, k ) {
-  let medoids = new Array(k);
+  let candidates = nodes.toArray();
 
-  // For small data sets, the probability of medoid conflict is greater,
-  // so we need to check to see if we've already seen or chose this node before.
-  if (nodes.length < 50) {
+  for ( let i = 0; i < k; i++ ) {
+    let j = i + Math.floor( Math.random() * (candidates.length - i) );
+    let node = candidates[j];
 
-    // Randomly select k medoids from the n nodes
-    for (let i = 0; i < k; i++) {
-      let node = nodes[ Math.floor( Math.random() * nodes.length ) ];
-
-      // If we've already chosen this node to be a medoid, don't choose it again (for small data sets).
-      // Instead choose a different random node.
-      while ( seenBefore( node, medoids, i ) ) {
-        node = nodes[ Math.floor( Math.random() * nodes.length ) ];
-      }
-      medoids[i] = node;
-    }
+    candidates[j] = candidates[i];
+    candidates[i] = node;
   }
-  else { // Relatively large data set, so pretty safe to not check and just select random nodes
-    for (let i = 0; i < k; i++) {
-      medoids[i] = nodes[ Math.floor( Math.random() * nodes.length ) ];
-    }
-  }
-  return medoids;
+
+  return candidates.slice( 0, k );
 };
 
 let findCost = function( potentialNewMedoid, cluster, attributes ) {
@@ -249,8 +229,6 @@ let kMedoids = function( options ) {
   let opts  = setOptions( options );
 
   // k distinct medoids are required, so k cannot exceed the number of nodes.
-  // Otherwise randomMedoids() can never pick k unique nodes and loops forever
-  // (e.g. an empty collection, where it also reads from an empty node list).
   if ( opts.k > nodes.length ) {
     util.error(`kMedoids: k (${opts.k}) cannot exceed the number of nodes (${nodes.length}).`);
   }

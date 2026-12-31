@@ -180,6 +180,29 @@ describe('Algorithms', function(){
       expect(clusters.map(cluster => cluster.size())).to.deep.equal([nodes.length, 0]);
     });
 
+    it('picks distinct initial medoids for 50 or more nodes', function() {
+      let largeCy = cytoscape({
+        headless: true,
+        elements: Array.from({ length: 50 }, (_, i) => ({ data: { id: `n${i}`, group: i % 2 } }))
+      });
+      let random = Math.random;
+      let clusters;
+
+      // Always choosing the first available node must not choose the same node twice.
+      Math.random = () => 0;
+
+      try {
+        clusters = largeCy.nodes().kMedoids({
+          k: 2,
+          attributes: [node => node.data('group')]
+        });
+      } finally {
+        Math.random = random;
+      }
+
+      expect(clusters.map(cluster => cluster.size())).to.deep.equal([25, 25]);
+    });
+
     it('clears membership when an initially occupied medoid loses its nodes', function() {
       // Node 4 moves to the first cluster after node 2 replaces node 1 as its medoid.
       let distances = [

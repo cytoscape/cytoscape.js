@@ -818,6 +818,23 @@ describe('Collection style', function(){
       expect( nodes.map(function( n ){ return n.hasClass('bar'); }) ).to.deep.equal([ false, false ]);
     });
 
+    it('eles.addClass() on one element keeps the classes of the others after eles.classes()', function(){
+      var n2 = cy.$('#n2');
+
+      cy.nodes().classes('foo');
+      n1.addClass('bar');
+
+      expect( n1.hasClass('bar') ).to.be.true;
+      expect( n2.hasClass('bar') ).to.be.false;
+    });
+
+    it('eles.toggleClass() toggles once for each time a class is given', function(){
+      n1.classes('');
+      n1.toggleClass('foo foo');
+
+      expect( n1.hasClass('foo') ).to.be.false;
+    });
+
     it('eles.addClass() adds class', function(){
       n1.addClass('foo');
 

@@ -77,7 +77,6 @@ let elesfn = ({
     let self = this;
     let toggleUndefd = toggle === undefined;
     let changed = []; // eles who had classes changed
-    let changes = []; // applied after all eles are checked, since eles.classes() can make eles share a set
 
     for( let i = 0, il = self.length; i < il; i++ ){
       let ele = self[ i ];
@@ -92,25 +91,22 @@ let elesfn = ({
 
         if( !changedNow ){ continue; }
 
-        changes.push({ eleClasses, cls, add: shouldHaveClass });
-
         if( !changedEle ){
+          // eles.classes() can make eles share a set, so change a copy
+          eleClasses = ele._private.classes = new Set( eleClasses );
+
           changed.push( ele );
           changedEle = true;
         }
 
+        if( shouldHaveClass ){
+          eleClasses.add(cls);
+        } else {
+          eleClasses.delete(cls);
+        }
+
       } // for j classes
     } // for i eles
-
-    for( let i = 0; i < changes.length; i++ ){
-      let { eleClasses, cls, add } = changes[ i ];
-
-      if( add ){
-        eleClasses.add(cls);
-      } else {
-        eleClasses.delete(cls);
-      }
-    }
 
     // trigger update style on those eles that had class changes
     if( changed.length > 0 ){

@@ -86,19 +86,23 @@ let elesfn = ({
       for( let j = 0; j < classes.length; j++ ){
         let cls = classes[ j ];
         let hasClass = eleClasses.has(cls);
-        let changedNow = false;
+        let shouldHaveClass = toggleUndefd ? !hasClass : !!toggle;
+        let changedNow = shouldHaveClass !== hasClass;
 
-        if( toggle || (toggleUndefd && !hasClass) ){
-          eleClasses.add(cls);
-          changedNow = true;
-        } else if( !toggle || (toggleUndefd && hasClass) ){
-          eleClasses.delete(cls);
-          changedNow = true;
-        }
+        if( !changedNow ){ continue; }
 
-        if( !changedEle && changedNow ){
+        if( !changedEle ){
+          // eles.classes() can make eles share a set, so change a copy
+          eleClasses = ele._private.classes = new Set( eleClasses );
+
           changed.push( ele );
           changedEle = true;
+        }
+
+        if( shouldHaveClass ){
+          eleClasses.add(cls);
+        } else {
+          eleClasses.delete(cls);
         }
 
       } // for j classes

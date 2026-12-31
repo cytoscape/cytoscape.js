@@ -773,6 +773,68 @@ describe('Collection style', function(){
       n2 = cy.$('#n2');
     });
 
+    it('emits `class` only on elements that change class', function(){
+      var ids = [];
+      var getIds = function(){ return ids.splice( 0, ids.length ); };
+
+      cy.on('class', 'node', function( e ){ ids.push( e.target.id() ); });
+
+      n1.addClass('foo');
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      cy.$('#n1, #n2').addClass('foo');
+      expect( getIds() ).to.deep.equal([ 'n2' ]);
+
+      n1.addClass('foo');
+      n1.toggleClass('foo', true);
+      n1.removeClass('bar');
+      n1.toggleClass('bar', false);
+      expect( getIds() ).to.deep.equal([]);
+
+      n1.addClass('foo bar');
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      n1.toggleClass('foo');
+      expect( n1.hasClass('foo') ).to.be.false;
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+
+      n1.removeClass('foo bar');
+      expect( n1.hasClass('bar') ).to.be.false;
+      expect( getIds() ).to.deep.equal([ 'n1' ]);
+    });
+
+    it('updates every element after eles.classes() set their classes together', function(){
+      var nodes = cy.$('#n1, #n2');
+      var ids = [];
+
+      nodes.classes('foo');
+      cy.on('class', 'node', function( e ){ ids.push( e.target.id() ); });
+
+      nodes.addClass('bar');
+      expect( ids ).to.deep.equal([ 'n1', 'n2' ]);
+
+      nodes.toggleClass('bar');
+      expect( ids ).to.deep.equal([ 'n1', 'n2', 'n1', 'n2' ]);
+      expect( nodes.map(function( n ){ return n.hasClass('bar'); }) ).to.deep.equal([ false, false ]);
+    });
+
+    it('eles.addClass() on one element keeps the classes of the others after eles.classes()', function(){
+      var n2 = cy.$('#n2');
+
+      cy.nodes().classes('foo');
+      n1.addClass('bar');
+
+      expect( n1.hasClass('bar') ).to.be.true;
+      expect( n2.hasClass('bar') ).to.be.false;
+    });
+
+    it('eles.toggleClass() toggles once for each time a class is given', function(){
+      n1.classes('');
+      n1.toggleClass('foo foo');
+
+      expect( n1.hasClass('foo') ).to.be.false;
+    });
+
     it('eles.addClass() adds class', function(){
       n1.addClass('foo');
 

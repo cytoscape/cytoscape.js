@@ -258,4 +258,39 @@ describe('Collection compound nodes', function(){
     expect(bb2.w).to.equal(bb1.w);
     expect(bb2.h).to.equal(bb1.h);
   });
+
+  it('positions() on sibling children emits bounds once per shared ancestor', function(){
+    var n2Direct = 0;
+    var n1Direct = 0;
+    var n1FromN2 = 0;
+
+    n2.on('bounds', function(evt){
+      if( evt.target === n2[0] ){ n2Direct++; }
+    });
+    n1.on('bounds', function(evt){
+      if( evt.target === n1[0] ){ n1Direct++; }
+      else if( evt.target === n2[0] ){ n1FromN2++; }
+    });
+
+    cy.nodes('#n3, #n4').positions({ x: 100, y: 100 });
+
+    expect(n2Direct).to.equal(1);
+    expect(n1Direct).to.equal(1);
+    expect(n1FromN2).to.equal(1);
+  });
+
+  it('forEachUp(), forEachDown(), and forEachUpAndDown() visit each node once', function(){
+    var collect = function(eles, method, includeSelf){
+      var ids = [];
+      eles[method](function(ele){ ids.push(ele.id()); }, includeSelf);
+      return ids;
+    };
+
+    expect(collect(n3.add(n4), 'forEachUp', true)).to.deep.equal(['n3', 'n4', 'n2', 'n1']);
+    expect(collect(n3.add(n4), 'forEachUp', false)).to.deep.equal(['n2', 'n1']);
+    expect(collect(n1.add(n2).add(n3), 'forEachDown', true)).to.deep.equal(['n1', 'n2', 'n3', 'n4']);
+    expect(collect(n1.add(n2), 'forEachDown', false)).to.deep.equal(['n2', 'n3', 'n4']);
+    expect(collect(n3.add(n4), 'forEachUpAndDown', true)).to.deep.equal(['n3', 'n4', 'n2', 'n1']);
+    expect(collect(n3.add(n4), 'forEachUpAndDown', false)).to.deep.equal(['n2', 'n1', 'n3', 'n4']);
+  });
 });

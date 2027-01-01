@@ -139,6 +139,15 @@ let elesfn = ({
   }
 });
 
+function enqueue( q, did, ele ){
+  let id = ele.id();
+
+  if( !did.has( id ) ){
+    did.add( id );
+    q.push( ele );
+  }
+}
+
 function forEachCompound( eles, fn, includeSelf, recursiveStep ){
   let q = [];
   let did = new Set();
@@ -149,7 +158,7 @@ function forEachCompound( eles, fn, includeSelf, recursiveStep ){
     let ele = eles[i];
 
     if( includeSelf ){
-      q.push( ele );
+      enqueue( q, did, ele );
     } else if( hasCompounds ){
       recursiveStep( q, did, ele );
     }
@@ -159,8 +168,6 @@ function forEachCompound( eles, fn, includeSelf, recursiveStep ){
     let ele = q.shift();
 
     fn( ele );
-
-    did.add( ele.id() );
 
     if( hasCompounds ){
       recursiveStep( q, did, ele );
@@ -175,11 +182,7 @@ function addChildren( q, did, ele ){
     let children = ele._private.children;
 
     for( let i = 0; i < children.length; i++ ){
-      let child = children[i];
-
-      if( !did.has( child.id() ) ){
-        q.push( child );
-      }
+      enqueue( q, did, children[i] );
     }
   }
 }
@@ -192,11 +195,7 @@ elesfn.forEachDown = function( fn, includeSelf = true ){
 
 function addParent( q, did, ele ){
   if( ele.isChild() ){
-    let parent = ele._private.parent;
-
-    if( !did.has( parent.id() ) ){
-      q.push( parent );
-    }
+    enqueue( q, did, ele._private.parent );
   }
 }
 

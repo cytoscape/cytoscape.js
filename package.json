@@ -120,7 +120,7 @@
     "bluebird": "^3.5.0",
     "chai": "^5.1.2",
     "cpy-cli": "^5.0.0",
-    "cross-env": "^7.0.0",
+    "cross-env": "^10.1.0",
     "download-cli": "^1.0.5",
     "eslint": "^9.18.0",
     "gh-pages": "^6.3.0",
